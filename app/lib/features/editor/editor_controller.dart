@@ -75,8 +75,24 @@ class EditorController extends AsyncNotifier<EditorState>
   final EditHistory<NoteDoc> _history = EditHistory();
   Timer? _saveTimer;
   bool _disposed = false;
+  bool _lifecycleAttached = false;
   bool _abandoned = false;
   Future<void>? _saveInFlight;
+
+  bool get _active => !_disposed && ref.mounted;
+
+  void _ensureLifecycle() {
+    if (_lifecycleAttached || !_active) return;
+    _lifecycleAttached = true;
+    ref.onDispose(() {
+      _saveTimer?.cancel();
+      final value = _latest;
+      _disposed = true;
+      if (value != null && value.saveState == SaveState.dirty && !_abandoned) {
+        unawaited(_startSave());
+      }
+    });
+  }
 
   /// The last value published to [state]. Riverpod 3 forbids reading `state`
   /// inside `onDispose`, so disposal uses this snapshot instead.
@@ -88,14 +104,7 @@ class EditorController extends AsyncNotifier<EditorState>
 
   @override
   Future<EditorState> build() async {
-    ref.onDispose(() {
-      _saveTimer?.cancel();
-      final value = _latest;
-      _disposed = true;
-      if (value != null && value.saveState == SaveState.dirty && !_abandoned) {
-        unawaited(_startSave());
-      }
-    });
+    _ensureLifecycle();
     final vault = await ref.read(vaultProvider.future);
     if (vault == null) throw StateError('No vault is open.');
     final doc = await vault.read(relativePath);
@@ -112,7 +121,7 @@ class EditorController extends AsyncNotifier<EditorState>
 
   /// Read-only snapshot for widgets (Riverpod keeps `state` protected).
   @override
-  EditorState? get current => state.value;
+  EditorState? get current => _active ? state.value : null;
 
   /// Replaces the whole document (e.g. after a history restore). The doc was
   /// already written to disk, so this only resyncs memory and resets undo.
@@ -131,14 +140,16 @@ class EditorController extends AsyncNotifier<EditorState>
     );
   }
 
-  EditorState? get _value => state.value;
+  EditorState? get _value => _active ? state.value : null;
   bool get canUndo => _history.canUndo;
   bool get canRedo => _history.canRedo;
   String? get undoLabel => _history.undoLabel;
   String? get redoLabel => _history.redoLabel;
 
   void _set(EditorState next) {
+    _ensureLifecycle();
     _latest = next;
+    if (!_active) return;
     state = AsyncData(next);
   }
 
@@ -550,8 +561,10 @@ class EditorController extends AsyncNotifier<EditorState>
   // ---- persistence -------------------------------------------------------
 
   void _scheduleSave() {
+    _ensureLifecycle();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 800), () {
+      if (!_active) return;
       final value = _value;
       if (value != null && value.saveState == SaveState.dirty) {
         unawaited(_startSave());
@@ -578,7 +591,7 @@ class EditorController extends AsyncNotifier<EditorState>
         while (!_abandoned) {
           final snapshot = _latest;
           if (snapshot == null) break;
-          if (!_disposed) _set(snapshot.copyWith(saveState: SaveState.saving));
+          if (_active) _set(snapshot.copyWith(saveState: SaveState.saving));
           try {
             final saved = await snapshot.vault.write(
               snapshot.doc,
@@ -588,7 +601,7 @@ class EditorController extends AsyncNotifier<EditorState>
             final current = _latest;
             if (current == null || _abandoned) break;
             if (identical(current.doc, snapshot.doc)) {
-              if (!_disposed) {
+              if (_active) {
                 _set(
                   current.copyWith(
                     doc: saved,
@@ -624,7 +637,7 @@ class EditorController extends AsyncNotifier<EditorState>
   }
 
   void _fail(String message) {
-    if (_disposed) return;
+    if (!_active) return;
     final current = _value;
     if (current == null) return;
     _set(current.copyWith(saveState: SaveState.failed, error: message));

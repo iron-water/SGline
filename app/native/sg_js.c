@@ -124,7 +124,7 @@ SG_EXPORT char *sg_js_run(const char *names_json, const char *body,
                           const char *args_json, size_t memory_limit,
                           int64_t timeout_ms, size_t stack_limit,
                           size_t max_output) {
-  Budget budget = {now_ns() + timeout_ms * 1000000, 0};
+  Budget budget = {INT64_MAX, 0};
   JSRuntime *rt = JS_NewRuntime();
   if (rt == NULL) return error_json("memory", "cannot create runtime");
   JS_SetMemoryLimit(rt, memory_limit);
@@ -163,6 +163,9 @@ SG_EXPORT char *sg_js_run(const char *names_json, const char *body,
     out = exception_json(ctx, &budget);
     goto done;
   }
+  // Start the script execution budget after runtime/bootstrap initialization
+  // so cold startup or scheduler jitter does not steal user script time.
+  budget.deadline_ns = now_ns() + timeout_ms * 1000000;
   JSValueConst argv[3] = {names, source, args};
   result = JS_Call(ctx, boot, JS_UNDEFINED, 3, argv);
   if (JS_IsException(result)) {
