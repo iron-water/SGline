@@ -1,0 +1,34 @@
+name: Privacy Guard
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  privacy-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run privacy guard
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/ci/privacy-guard.ps1
+      - name: Run public docs link check
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/check-docs.ps1
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

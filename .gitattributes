@@ -1,0 +1,14 @@
+# Normalize line endings across Windows / Linux / Android toolchains.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.bin binary
+*.apk binary
+*.aab binary
+*.so binary
+*.dll binary

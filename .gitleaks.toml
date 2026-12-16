@@ -1,0 +1,4 @@
+title = "SGline privacy guard gitleaks config"
+
+[extend]
+useDefault = true

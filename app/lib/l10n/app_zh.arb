@@ -1,0 +1,350 @@
+{
+  "@@locale": "zh",
+  "penTalkTextFollowUp": "文字追问",
+  "penTalkTextOnly": "只发送你的问题和这条回答，不发送手写图或页面其他内容。",
+  "penTalkTextQuestion": "你的问题",
+  "penTalkTextSend": "发送文字",
+  "appName": "SGline",
+  "libraryTitle": "书架",
+  "searchNotes": "搜索笔记",
+  "newNote": "新建笔记",
+  "noNotesTitle": "书架还是空的",
+  "noNotesBody": "新建一篇笔记就可以开始写。墨迹、公式与文字都以你能直接打开的普通文件保存。",
+  "createFirstNote": "创建第一篇笔记",
+  "untitled": "未命名",
+  "notePages": "{count} 页",
+  "@notePages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noResults": "没有匹配「{query}」的笔记",
+  "@noResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "settings": "设置",
+  "appearance": "外观",
+  "handwriting": "手写",
+  "ai": "AI",
+  "vault": "笔记库",
+  "about": "关于",
+  "themeSystem": "跟随系统",
+  "themeLight": "浅色",
+  "themeDark": "深色",
+  "penOnly": "仅用触控笔书写",
+  "penOnlyHint": "手指用于平移与缩放，不留下笔迹。推荐开启以减少误触。",
+  "paperStyle": "纸张",
+  "paperBlank": "空白",
+  "paperDot": "点阵",
+  "paperRule": "横线",
+  "paperGrid": "方格",
+  "paperGraph": "坐标纸",
+  "pen": "钢笔",
+  "highlighter": "荧光笔",
+  "eraser": "橡皮",
+  "lasso": "选择",
+  "textTool": "文本",
+  "mathTool": "公式",
+  "aiTool": "AI",
+  "undo": "撤销",
+  "redo": "重做",
+  "more": "更多",
+  "export": "导出",
+  "exportSvg": "导出本页为 SVG",
+  "exportPng": "导出本页为 PNG",
+  "exportPdf": "导出整篇为 PDF",
+  "exportMarkdown": "复制为 Markdown",
+  "deleteNote": "删除笔记",
+  "deleteNoteConfirm": "将「{title}」移入废纸篓？",
+  "@deleteNoteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "删除",
+  "cancel": "取消",
+  "save": "保存",
+  "done": "完成",
+  "retry": "重试",
+  "close": "关闭",
+  "insertBelow": "插入到下方",
+  "replaceInk": "替换笔迹",
+  "copy": "复制",
+  "editFormula": "编辑公式",
+  "formula": "公式",
+  "preview": "预览",
+  "insert": "插入",
+  "cannotRenderFormula": "此公式无法渲染",
+  "showSource": "查看源码",
+  "transcribe": "识别",
+  "transcribing": "正在读取手写…",
+  "selectRegionFirst": "框选后可只识别选中部分。",
+  "transcribePage": "识别整页",
+  "transcribeSelection": "识别选中内容",
+  "copyMarkdown": "复制为 Markdown",
+  "saveMarkdownFile": "保存 .md 文件",
+  "aiNotConfigured": "请先在 设置 → AI 中填写接口地址与密钥。",
+  "openAiSettings": "打开 AI 设置",
+  "aiEndpoint": "接口地址",
+  "aiEndpointHint": "留空则使用预设地址",
+  "aiKey": "API 密钥",
+  "aiKeyStored": "密钥已加密保存在本机",
+  "aiModel": "模型",
+  "aiPrompt": "系统提示词",
+  "aiPromptHint": "留空则使用内置识别提示词",
+  "aiProvider": "服务商",
+  "testConnection": "测试连接",
+  "discoverModels": "获取 Magpie 模型",
+  "connectionOk": "连接成功——模型 {model} 已响应。",
+  "@connectionOk": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "removeKey": "删除密钥",
+  "vaultLocation": "笔记库位置",
+  "changeVault": "更换文件夹",
+  "openVault": "打开文件夹",
+  "vaultExplanation": "每篇笔记是一个文件夹，内含 Markdown 文件、墨迹文件与图片，任何编辑器都能读取。",
+  "formatSpec": "文件格式说明",
+  "saved": "已保存",
+  "saving": "保存中…",
+  "unsavedChanges": "有未保存的修改",
+  "externalChange": "这篇笔记在应用外被修改了。",
+  "reload": "重新载入",
+  "saveCopy": "另存副本",
+  "textHint": "输入文字与 $行内公式$",
+  "mathHint": "frac(a,b)",
+  "pageOf": "第 {page} 页，共 {total} 页",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "strokeCount": "{count} 笔",
+  "@strokeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drawSomething": "写一个公式、一张草图或一个符号。",
+  "selectAll": "全选",
+  "duplicate": "复制一份",
+  "bringForward": "上移一层",
+  "sendBackward": "下移一层",
+  "loading": "载入中…",
+  "errorLoadNote": "无法打开这篇笔记：{message}",
+  "@errorLoadNote": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSaveNote": "保存失败：{message}",
+  "@errorSaveNote": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "discardChanges": "放弃未保存的修改？",
+  "keepEditing": "继续编辑",
+  "discard": "放弃",
+  "exportWholeNoteMarkdown": "整篇识别为 Markdown",
+  "exportHtml": "导出为 HTML",
+  "newShelf": "新建书架",
+  "newShelfHint": "书架名称（如：高等代数）",
+  "editMetadata": "编辑信息",
+  "metadataAuthor": "作者（可选）",
+  "metadataTagsHint": "标签（逗号分隔）",
+  "dockMove": "移动 dock",
+  "dockCollapse": "收起 dock",
+  "dockExpand": "展开 dock",
+  "historyTitle": "版本历史",
+  "historyBackend": "后端：{backend}",
+  "@historyBackend": {
+    "placeholders": {
+      "backend": {
+        "type": "String"
+      }
+    }
+  },
+  "historyMessage": "提交说明",
+  "historyDefaultMessage": "手动存档",
+  "historyCommit": "存档",
+  "historyEmpty": "还没有历史版本",
+  "historyRestore": "恢复",
+  "historyRestored": "已恢复到「{message}」",
+  "@historyRestored": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "transcribingPage": "第 {page} / {total} 页…",
+  "transcribeCancel": "取消",
+  "transcribeCancelled": "已取消，完成 {done} / {total} 页。",
+  "transcribeDone": "已导出 {pages} 页。",
+  "transcribePartial": "{ok} / {total} 页识别成功，{failed} 页失败。",
+  "shareMarkdown": "分享 .md",
+  "saveToVault": "保存到笔记文件夹",
+  "pageFailed": "第 {page} 页失败：{error}",
+  "@transcribingPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@transcribeCancelled": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@transcribeDone": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "@transcribePartial": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "@pageFailed": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "primaryNotes": "笔记",
+  "primaryTalk": "笔谈",
+  "lassoAskAi": "套索·问 AI",
+  "pagesOverview": "页面总览",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "renameNote": "重命名笔记",
+  "showGuideLines": "A4 参考线",
+  "guideLinesHint": "淡色边框标示无限画布上每张 A4 的边界。",
+  "canvasPreparing": "正在准备画布…",
+  "aiPenTalkOn": "实时笔谈已开启",
+  "aiPenTalkReplying": "AI 正在纸面回复",
+  "penTalkTitle": "笔谈",
+  "penTalkOn": "开启实时笔谈",
+  "penTalkEnabled": "实时笔谈已开启",
+  "penTalkInterrupted": "回复中断，已保存部分回答。",
+  "penTalkOff": "关闭实时笔谈",
+  "penTalkPaused": "笔谈已暂停",
+  "penTalkStoppedStatus": "上一轮已停止",
+  "penTalkRetryLast": "重试上一轮",
+  "penTalkRetryFromBar": "请在上方笔谈栏重试或打开设置。",
+  "penTalkStop": "停止",
+  "penTalkStoppedSuffix": "已停止",
+  "penTalkReading": "AI 正在读你的字…",
+  "penTalkWriting": "AI 正在纸面回复…",
+  "penTalkHint": "在纸上写问题，AI 会在这里接着写。",
+  "penTalkErrorTitle": "笔谈遇到问题",
+  "penTalkEmpty": "AI 没有返回内容，重试一次。",
+  "penTalkQueued": "AI 正在回复，你的问题已排到下一轮。",
+  "penTalkTurnCount": "{count} 轮",
+  "@penTalkTurnCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "penTalkTurnLabel": "笔谈 · 第 {turn} 轮",
+  "@penTalkTurnLabel": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "penTalkMore": "更多笔谈操作",
+  "penTalkAskPage": "就本页提问",
+  "penTalkAskSelection": "就选中笔迹提问",
+  "penTalkTranscribePage": "识别整页（转写）",
+  "penTalkDeleteTurn": "删除最后一轮回复",
+  "penTalkClear": "清除本页笔谈",
+  "penTalkClearConfirm": "删除本页所有 AI 回复？手写笔迹不会受影响。",
+  "penTalkClearAction": "清除",
+  "penTalkCleared": "已清除本页笔谈",
+  "penTalkCopied": "已复制回复",
+  "penTalkEditReply": "编辑回复",
+  "penTalkModeTitle": "AI 该怎么回答？",
+  "penTalkScopePage": "AI 会读取整页笔迹。",
+  "penTalkScopeSelection": "AI 只读取选中的 {count} 笔。",
+  "@penTalkScopeSelection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "penTalkModeSolve": "解答",
+  "penTalkModeHint": "只给提示",
+  "penTalkModeCheck": "检查我的步骤",
+  "penTalkModeExplain": "讲解思路",
+  "penTalkModeSolveHint": "完整解出这道题，列出关键步骤。",
+  "penTalkModeHintHint": "只给下一步提示，不揭晓答案。",
+  "penTalkModeCheckHint": "检查推导，指出第一处错误。",
+  "penTalkModeExplainHint": "讲解相关概念和方法。",
+  "penTalkSettingsHint": "实时笔谈会在你停笔后直接在纸面上回答。这里设置默认回答方式；套索提问时可以临时改。",
+  "penTalkDefaultMode": "自动回答方式",
+  "penTalkDetail": "回答长度",
+  "penTalkDetailConcise": "简洁",
+  "penTalkDetailDetailed": "详细",
+  "penTalkLanguage": "回答语言",
+  "penTalkLanguageAuto": "跟随手写",
+  "penTalkLanguageZh": "中文",
+  "penTalkLanguageEn": "English",
+
+  "penInteractionCheck": "检查答案",
+  "penInteractionMatch": "与参考答案一致",
+  "penInteractionMismatch": "与参考答案不同",
+  "penInteractionRetry": "再试一次"
+}

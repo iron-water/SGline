@@ -1,0 +1,33 @@
+# Tooling & session data
+.claude/
+.fufucode/
+.playwright-mcp/
+tmp/
+out/
+logs/
+
+# Flutter / Dart build artifacts
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/.idea/
+**/.flutter-plugins*
+**/local.properties
+**/key.properties
+**/*.keystore
+**/*.jks
+**/*.log
+**/coverage/
+**/*.apk
+**/*.aab
+**/*.dll
+**/*.so
+**/*.dylib
+
+# Secrets & local-only variants
+**/.env
+**/.env.*
+**/secrets/
+**/credentials*.json
+**/*.local.*
+**/*.local/
