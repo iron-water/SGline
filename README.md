@@ -124,4 +124,4 @@ SGline preserves unknown YAML frontmatter keys (`extra`) on read and write so ex
 
 ## License & Notices
 
-Released under the [MIT License](LICENSE). Third-party components (including Flutter ecosystem packages and **QuickJS-ng**) are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Released under [APACHE2.0NC-1.0](LICENSE) — Apache 2.0 terms with an Anthropic exclusion (https://github.com/tacticodotai/apache2.0nc). Third-party components (including Flutter ecosystem packages and **QuickJS-ng**) are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

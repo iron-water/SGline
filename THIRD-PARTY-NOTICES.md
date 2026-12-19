@@ -1,6 +1,6 @@
 # Third-party notices · 第三方许可
 
-SGline itself is licensed under the [MIT License](LICENSE).
+SGline itself is licensed under [APACHE2.0NC-1.0](LICENSE).
 
 - **QuickJS-ng** (`app/native/quickjs/`): [MIT License](app/native/quickjs/LICENSE).
 - **Bundled fonts** (`app/assets/fonts/` — `Inter.ttf`, `Fraunces.ttf`, `JetBrainsMono-Regular.ttf`): SIL Open Font License (OFL 1.1).

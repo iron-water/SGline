@@ -121,4 +121,4 @@ SGline 在读写 `note.md` 时通过 `extra` 映射原样透传外部属性，�
 
 ## 开源协议与致谢
 
-本项目基于 [MIT License](LICENSE) 开源；包含 **QuickJS-ng** 与 Flutter 生态依赖在内的第三方许可证说明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+本项目基于 [APACHE2.0NC-1.0](LICENSE) 开源（Apache 2.0 条款 + 排除 Anthropic 使用，见 https://github.com/tacticodotai/apache2.0nc）；包含 **QuickJS-ng** 与 Flutter 生态依赖在内的第三方许可证说明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
