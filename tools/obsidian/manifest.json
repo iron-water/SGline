@@ -1,0 +1,9 @@
+{
+  "id": "sgline",
+  "name": "SGline",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "SGline 桌面同步、文章指纹提问面板、续写与 Starry 主题回写（只区网，不连外网）。",
+  "author": "SGline",
+  "isDesktopOnly": true
+}

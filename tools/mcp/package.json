@@ -1,0 +1,17 @@
+{
+  "name": "sgline-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SGline MCP server (stdio): paired LAN transfer with the tablet (G-lan) + local Starry rebuild/ways",
+  "main": "server.js",
+  "bin": {
+    "sgline-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

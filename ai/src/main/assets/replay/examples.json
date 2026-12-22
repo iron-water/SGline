@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "kind": "offline-example",
+  "offline": true,
+  "synthetic": true,
+  "realModel": false,
+  "realSample": false,
+  "example": "fₙ(x) = xⁿ 在 [0, 1] 上交換極限與積分",
+  "source": "公开设计文档的工具调用示例与画面示例；统一数学示例：fₙ(x) = xⁿ 在 [0, 1] 上交換極限與積分",
+  "notice": "离线示例回放（offline example）：按公开设计示例合成，仅用于模拟器与测试；不是真实模型输出，也不是真实样本。",
+  "placeholder": "L17",
+  "verbs": {
+    "ask": {
+      "note": "普通问：先圈出目标，再写一短一长两条回答；长答超过 48 字，收进纸缝。",
+      "calls": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "可以交換：用控制收斂即可，不必一致收斂。"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "對 fₙ(x) = xⁿ（0 ≤ x ≤ 1），|fₙ| ≤ 1，且逐點極限 f 在 x < 1 時為 0、在 x = 1 時為 1。由控制收斂定理，lim ∫₀¹ xⁿ dx = ∫₀¹ f dx = 0；這裡交換極限與積分不必一致收斂，一致收斂只是充分條件，不是必要條件。"
+          }
+        }
+      ]
+    },
+    "hint": {
+      "note": "提示：只给出下一步方向（逐点极限与控制收敛），不直接给答案。",
+      "calls": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "先求 fₙ 的逐點極限，再檢查能否用控制收斂定理。"
+          }
+        }
+      ]
+    },
+    "check": {
+      "note": "检查：指出「积分等于 1/n」有误，并附 n = 1 的反例与正确公式 1/(n+1)。",
+      "calls": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "反例：n = 1 時 ∫₀¹ x dx = 1/2，但 1/n = 1；正確是 1/(n+1)。"
+          }
+        }
+      ]
+    },
+    "explain": {
+      "note": "讲解：统一示例 fₙ(x) = xⁿ 在 [0, 1] 上，说明控制收敛足以交换极限与积分，一致收敛不是必要条件。",
+      "calls": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "逐點極限 f 在 x < 1 時為 0、在 x = 1 時為 1，故 ∫₀¹ f dx = 0；而 ∫₀¹ xⁿ dx = 1/(n+1) → 0。雖然 fₙ 在 [0, 1] 上不一致收斂，但由 |fₙ| ≤ 1 與控制收斂定理，仍可交換極限與積分：一致收斂是充分條件，不是必要條件。"
+          }
+        }
+      ]
+    },
+    "draw": {
+      "note": "画图：同一示例 fₙ(x) = xⁿ，n = 20 的函数图用 plot 收进纸缝。",
+      "calls": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "n = 20 時 fₙ(x) = xⁿ 在 [0, 1] 上的圖。"
+          }
+        },
+        {
+          "name": "plot",
+          "arguments": {
+            "near": "L17",
+            "expr": "x^20",
+            "x": [0, 1]
+          }
+        }
+      ]
+    }
+  }
+}

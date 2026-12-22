@@ -1,0 +1,65 @@
+{
+  "note": "calc 样本的期望结果：两台装置 pad / pc 离线各写各的，合并后由 Starry.rebuild 算出。tools/starry/test.js 逐项核对；F 阶段可复用为回放基线。",
+  "brief": { "version": 1, "nodes": 15, "edges": 7, "claims": 2, "bad": 10 },
+  "problems": {
+    "pc16": "merge-apart",
+    "pc24": "src-back",
+    "pc25": "src-empty",
+    "pc26": "src-unknown",
+    "pc27": "rel-kind",
+    "pc28": "rel-why",
+    "pc29": "prop-rule",
+    "pc30": "concept-def",
+    "pc33": "merge-rule",
+    "pc34": "rename-pinned"
+  },
+  "alias": { "c-bundle": "c-pt", "c-uni2": "c-uni" },
+  "splits": { "c-bundle": ["c-pt", "c-uni2"] },
+  "nodes": {
+    "p-int": {
+      "kind": "proposition",
+      "name": "逐项积分定理",
+      "needs": ["c-cont", "c-uni"],
+      "level": 3,
+      "wrong": true,
+      "conds": [["每项连续", 0, false], ["一致收敛", 3, true]],
+      "claims": { "pad7": "live", "pad8": "void->pc1", "pc1": "live" },
+      "facts": { "pad7": true, "pad8": false, "pc1": false }
+    },
+    "p-pp": {
+      "kind": "proposition",
+      "name": "和函数连续定理",
+      "names": ["和函数连续定理", "和函数连续性定理"],
+      "level": 4,
+      "wrong": false,
+      "conds": [["每项连续", 4, false], ["一致收敛", 0, false]]
+    },
+    "p-dini": { "kind": "proposition", "level": 1, "wrong": false },
+    "c-uni": { "kind": "concept", "name": "一致收敛", "names": ["一致收敛"], "needs": ["c-pt"] },
+    "c-pt": { "kind": "concept", "names": ["函数项级数收敛", "逐点收敛"] }
+  },
+  "ways": {
+    "goal": "可逐项积分",
+    "known": ["每项连续", "闭区间"],
+    "expect": [
+      { "need": ["一致收敛"], "via": ["逐项积分定理"] },
+      { "need": ["|uₙ(x)| ≤ Mₙ", "ΣMₙ 收敛"], "via": ["逐项积分定理", "Weierstrass 判别法"] },
+      { "need": ["每项非负", "和函数连续"], "via": ["逐项积分定理", "Dini 定理"] },
+      { "need": ["|uₙ(x)| ≤ Mₙ", "Mₙ ≤ C/n^p", "p>1"], "via": ["逐项积分定理", "Weierstrass 判别法", "比较判别法"] }
+    ]
+  },
+  "remember": {
+    "node": "p-int",
+    "include": [
+      "逐项积分定理",
+      "每项连续且一致收敛，则积分与求和可交换",
+      "还需要一致收敛：每项连续且一致收敛才可逐项积分",
+      "原文",
+      "pad-w3",
+      "talk-ask1"
+    ],
+    "exclude": [
+      "每项连续即可逐项积分"
+    ]
+  }
+}

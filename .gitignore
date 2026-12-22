@@ -31,3 +31,17 @@ logs/
 **/credentials*.json
 **/*.local.*
 **/*.local/
+
+# Local SDK, IDE and native outputs
+**/.cxx/
+**/.kotlin/
+**/target/
+**/__pycache__/
+**/node_modules/
+**/*.iml
+**/*.pyc
+**/*.local*
+/app/android/
+/app/device-*.png
+/app/ring-menu-base.png
+/app/lib/l10n/app_localizations*.dart

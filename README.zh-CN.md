@@ -1,124 +1,53 @@
 # SGline
 
-[English](README.md) · [应用说明](app/README.md) · [开放文件格式](app/docs/format.md) · [纸边笔谈规格](app/docs/PEN_TALK.md)
+[English](README.md) · [页面格式](store/FORMAT.md) · [公式引擎](math/README.md) · [笔谈协议](ai/src/main/assets/harness/PROTOCOL.md) · [Starry 规则](ai/src/main/assets/starry/PROTOCOL.md)
 
-**SGline** 是一款聚焦**有限 A4 手写推演**、**纸边 AI 笔谈**、**QuickJS-ng 本地计算沙箱**与**开放 Markdown / 墨迹文件夹**的本地优先数学笔记应用。
+SGline 是本地优先的 Android 数学笔记原型。Kotlin、Jetpack Compose 和 Jetpack Ink 提供固定 595 × 842 pt 的 A4 纸面。在 x86_64 模拟器上用鼠标即可操作。应用 ID 为 `sgline.app`，首次启动从空书架开始，旧 Flutter 笔记不会自动迁移。
 
-项目遵循 MIT 公理设计（Axiomatic Design）与严格下三角依赖矩阵，将书写可靠性、开放文件存储与上层 AI 编排彻底正交隔离。
+## 试写一页
 
----
+1. 从书架点 **新的一頁**，在纸上拖动写两笔。点 **圓盤** 在最近光标位置打开工具，也可以直接用工具条和菜单。按住 **復原** 拖动可倒带。
+2. 点 **問 AI**，看圈画、绿色短答和可展开的纸缝长答。试试 **留下**、**改指向** 和 **只看我寫的**。内置离线示例使用固定题目演示落笔位置，不识别手写内容，也不连接模型。在 **AI 設定** 可载入本机录制的工具响应。
+3. 点 **插入** 添加 LaTeX 公式、选择、填空、分步提示、函数图、几何图、思维导图或 [QuickJS 自制元件](app/src/main/kotlin/sgline/app/custom/PROTOCOL.md)。点 **背面** 写草稿，翻回正面，再翻页重开。
+4. 在 **側欄** 搜索或打开 **課程與主題**。从示例课程的十个主题选择一个，给当前页追加学习证据，到 **AI 記得的** 查看、修改或删除摘要。**整理成一頁** 会另存一份整理稿。
+5. 点 **傳到電腦** 启动[配对网页](app/src/main/kotlin/sgline/app/transfer/PROTOCOL.md)。服务使用明文 HTTP，请仅在可信网络使用，用完关闭面板。模拟器可用 `adb forward tcp:0 tcp:<应用显示的端口>` 转发，在电脑浏览器打开返回的本机端口，输入六位配对码。
 
-## 核心特性
+## Windows 构建
 
-- **有限 A4 纸面与稳定手势（`595 × 842 pt`）**：每页按 `page_grid` 组织；单指主动拉过页边可切换邻页或松手新增一页；双指连续缩放单页、三指捏合连续缩放全本总览；书写与 AI 回复绝不自动扩画布或推挤既有排版。
-- **保留式分块墨迹引擎**：压感钢笔与荧光笔（`perfect_freehand`）、手掌误触抑制、笔画/区域橡皮擦、套索选区、撤销/重做、S Pen 侧键橡皮、192 pt 保留纸砖 `PaperTiles` 与独立 isolate 墨迹编解码。
-- **数学公式、Markdown 与声明式计算组件**：支持行内 `$…$` 与块级 LaTeX 公式（`flutter_math_fork`）及符号键盘实时预览；支持声明式 `sgline-ui`（`plot`、`slider`、`reveal`、`choice`、`buttons`、`result`）与 **QuickJS-ng**（`app/native/sg_js.c`）隔离求值 `sgline-compute`。
-- **纸边 AI 笔谈（Pen Talk，BYOK）**：圈选或指定页边问题向兼容 OpenAI 多模态接口发起流式请求（密钥托管于 Android Keystore / 平台安全存储）；回答直接作为普通 Markdown/LaTeX 块落在提问下方，支持纯文本上下文追问及停止/重试/清理。
-- **开放文件互操作与零锁定**：每篇笔记就是普通文件夹（`note.md` + `ink/*.ink.json` + `assets/`），无私有数据库锁死。对未知 frontmatter 字段（包括伴侣星图应用 [**Starry**](https://github.com/iron-water/Starry) 写入的 `sgline.concepts` 概念锚点）原样无损保留。
-
----
-
-## 架构概览（严格下三角矩阵）
-
-```mermaid
-flowchart LR
-    DP1["DP1 core/model<br/>NoteDoc · PageGrid · InkStroke"] --> DP2["DP2 core/{format,vault,history,math,ai,compute}"]
-    DP2 --> DP3["DP3 ui + l10n<br/>Palette · PaperPainter · ARB"]
-    DP1 --> DP4["DP4 ink/*<br/>输入 · 擦除套索 · PaperTiles · SVG"]
-    DP3 --> DP4
-    DP2 --> DP5["DP5 features/*<br/>编辑器 · 笔谈状态机 · 书架 · 设置"]
-    DP4 --> DP5
-    DP5 --> DP6["DP6 app.dart + main.dart<br/>GoRouter (/canvas, /settings)"]
-```
-
-- `app/lib/ink/` 严格禁止反向引入 `features/`、`core/ai/`、`core/compute/`、`core/vault/` 或 `flutter_riverpod`（由 [scripts/check-architecture.ps1](scripts/check-architecture.ps1) 机械检查）。
-
----
-
-## 仓库目录
-
-| 路径 | 职责 |
-|---|---|
-| [`app/lib/core/`](app/lib/core) | 纯 Dart 数据模型、`note.md` 与墨迹编解码、笔记目录存储、版本历史、AI 接口传输、QuickJS FFI 沙箱 |
-| [`app/lib/ink/`](app/lib/ink) | 独立墨迹子系统：几何采样、防误触与触控笔按键、擦除/套索算子、分块保留渲染、SVG 导出 |
-| [`app/lib/features/`](app/lib/features) | 业务模块：`editor/`（有限 A4 编辑器、笔谈控制器、计算卡渲染、PNG/PDF/Markdown 导出）、`library/`、`settings/` |
-| [`app/lib/ui/`](app/lib/ui) | `"Ink & Vellum"` 纸墨主题、横线/方格/点阵纸纹、矢量图标 |
-| [`app/native/`](app/native) | QuickJS-ng 引擎与 `sg_js.c` 沙箱封装 |
-| [`app/test/`](app/test) | 宿主机单元测试与 Widget 测试（编解码往返、有限 A4 手势、保留渲染、QuickJS、笔谈状态机等） |
-| [`app/tool/`](app/tool) | 宿主机 QuickJS 动态库构建脚本与可选网关探测工具 |
-| [`scripts/`](scripts) | 架构下三角守卫（`check-architecture.ps1`）、离线回归入口（`test-offline.ps1`）、隐私守卫（`ci/privacy-guard.ps1`） |
-
----
-
-## 快速开始
-
-### 环境要求
-
-- **Flutter** `>= 3.47.0` / **Dart** `>= 3.13.0`
-- **PowerShell (`pwsh`)**（用于执行仓库离线校验脚本）
-- 可选 C 工具链（Windows MSVC Build Tools 或 POSIX `gcc`/`clang`）：仅当需要在宿主机实跑 QuickJS 原生沙箱用例时编译 `sg_js`
-
-### 获取依赖并运行
-
-```bash
-cd app
-flutter pub get
-flutter gen-l10n
-flutter run -d <device-id>
-```
-
-应用 ID：`app.sgline.notes`。
-
-安卓真机帧率与手感评估请使用 AOT Profile 构建（勿以 Debug JIT 衡量流畅度）：
-
-```bash
-cd app
-flutter build apk --profile --target-platform android-arm64 --dart-define=SG_PERF=true
-```
-
-### 编译宿主机 QuickJS 沙箱动态库
-
-```bat
-app\tool\build_js_sandbox_host.cmd
-```
-
-执行后会在 `app/build/native/` 生成 `sg_js.dll`，宿主机测试将真实执行 QuickJS 隔离计算断言而非跳过。
-
----
-
-## 离线验证
-
-在仓库根目录执行：
+需要 PowerShell 7、JDK 21、Android SDK 36、NDK 27.0.12077973、CMake 3.22.1、Rust 和 Cargo、rustup、Python 3.10+ 及 Node.js 20+。环境脚本优先使用 Android Studio 自带的 JBR 与当前用户目录下的 Android SDK。其他安装方式请配置 `JAVA_HOME` 与 `ANDROID_HOME`。在仓库根目录执行下列命令。
 
 ```powershell
-pwsh -NoProfile -File scripts/test-offline.ps1
-pwsh -NoProfile -File scripts/ci/privacy-guard.ps1
+. ./scripts/android-env.ps1
+rustup target add x86_64-linux-android
+./gradlew.bat --no-daemon :app:assembleDebug
+adb install -r -t app/build/android/outputs/apk/debug/app-debug.apk
+adb shell am start -n sgline.app/.MainActivity
 ```
 
-`test-offline.ps1` 会依次检查：
-1. 严格下三角无环模块依赖矩阵（`scripts/check-architecture.ps1`）。
-2. `flutter analyze`（零警告零提示）。
-3. `flutter test --no-pub` 离线单元与组件测试集（未配置 `SGLINE_LIVE_BASE` 与 `SGLINE_LIVE_MODEL` 环境变量时，联网多模态实测自动跳过并计入提示）。
+最后两条命令适用于已启动且只连接了一台 x86_64 模拟器的情况。最低 API 28，目标 API 36。本原型只在 API 36 x86_64 验收。真笔延迟、真实手写圈准率、平板帧率和长期可靠性仍待实测。
 
----
+## 自动验证
 
-## 开放文件与星图协同
+离线验证需预先缓存 Gradle 和 Cargo 依赖，包括测试依赖。全新环境在上述构建后联网执行 `cargo fetch --locked --manifest-path math/native/Cargo.toml` 与 `./gradlew.bat --no-daemon testDebugUnitTest :scene:test :store:test assembleDebugAndroidTest`。通过 `emulator -list-avds` 查找已安装的 x86_64 模拟器。
 
-每篇笔记在磁盘上保持人类可读的目录结构：
-
-```text
-<note-folder>/
-  note.md               # YAML frontmatter + 锚点区块 + Markdown / LaTeX
-  ink/
-    page-001.ink.json   # 页面物理尺寸与向量笔画
-  assets/               # 附件资源
-  preview.jpg           # 可选封面缩略图
+```powershell
+pwsh -NoProfile -File scripts/test-offline.ps1 -Avd '<AVD 名称>' -Output out/verification
+python scripts/verify-run.py out/verification app/build/android/outputs/apk/debug/app-debug.apk
 ```
 
-SGline 在读写 `note.md` 时通过 `extra` 映射原样透传外部属性，可与独立星图应用 [**Starry**](https://github.com/iron-water/Starry) 无缝挂载同一笔记目录互操作。格式细节见 [app/docs/format.md](app/docs/format.md)。
+省略 `-Avd` 时，执行宿主回归并编译设备测试。传入 `-Avd` 后，脚本还会启动只读模拟器，执行设备测试、界面操作、配对互传和连续 20 次写完一笔即强停重开。每轮请使用新的输出目录。要在下一次构建后复核，请留存同轮 APK 并把路径传给验证器。验证器核对安装包摘要、设备结果、页面日志、互传文件、操作记录与强停恢复证据。
 
----
+## 代码入口
 
-## 开源协议与致谢
+| 模块 | 职责 |
+| --- | --- |
+| `scene` | 纸面坐标、编号、编辑、目标与历史 |
+| `store` | `.sgp` 追加事务、快照与残尾恢复 |
+| `math` | RaTeX 分叉、Rust/JNI 二进制排版、绘制与子式外框 |
+| `canvas` | 输入适配、Jetpack Ink、五层合成与离屏渲染 |
+| `ai` | QuickJS-ng、JS harness、会话日志、工具响应回放与 Starry 规则 |
+| `app` | Compose 界面、笔记管理、落纸校验、元件、学习与互传 |
 
-本项目基于 [MIT License](LICENSE) 开源；包含 **QuickJS-ng** 与 Flutter 生态依赖在内的第三方许可证说明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+原始页面日志可能含有背面草稿、已撤销记录和临时回答，应保留在本机。对外分享使用过滤后的导出。另见 [SGP 工具](tools/sgp/README.md)、[独立校验器](tools/checks/README.md)、[Starry 重算](tools/starry/README.md)、[MCP 服务](tools/mcp/README.md) 和 [Obsidian 插件原型](tools/obsidian/README.md)。
+
+[MIT 许可证](LICENSE) · [第三方许可](THIRD-PARTY-NOTICES.md)

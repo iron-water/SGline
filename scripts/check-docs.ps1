@@ -7,7 +7,7 @@
 $ErrorActionPreference = 'Stop'
 $Root = [System.IO.Path]::GetFullPath($Root)
 
-$skipDirsRegex = '(?i)[/\\](?:\.git|\.dart_tool|build|\.fufucode|\.claude|\.playwright-mcp|ephemeral|standalone|legacy)[/\\]'
+$skipDirsRegex = '(?i)[/\\](?:\.git|\.dart_tool|build|\.gradle|\.cxx|node_modules|dist|target|out|\.fufucode|\.claude|\.playwright-mcp|ephemeral|standalone|legacy)[/\\]'
 $skipDocsRegex = '(?i)[/\\]docs[/\\](?:evidence|review-[^/\\]+)[/\\]'
 $archiveRecordRegex = '(?i)^docs/archive/records/\d{4}-\d{2}/'
 
@@ -79,11 +79,12 @@ $warns  = New-Object 'System.Collections.Generic.List[pscustomobject]'
 
 # Collect public markdown files
 $publicMd = New-Object 'System.Collections.Generic.List[System.IO.FileInfo]'
-foreach ($name in @('README.md', 'README.zh-CN.md')) {
+foreach ($name in @('README.md', 'README.zh-CN.md', 'THIRD-PARTY-NOTICES.md')) {
     $p = Join-Path $Root $name
     if (Test-Path -LiteralPath $p) { $publicMd.Add((Get-Item -LiteralPath $p)) }
 }
-foreach ($sub in @('app', 'packages')) {
+$publicRoots = @('scene', 'store', 'math', 'canvas', 'ai', 'app', 'tools', 'scripts', 'packages')
+foreach ($sub in $publicRoots) {
     $subPath = Join-Path $Root $sub
     if (Test-Path -LiteralPath $subPath) {
         foreach ($f in (Get-ChildItem -LiteralPath $subPath -Recurse -File -Filter *.md -ErrorAction SilentlyContinue)) {
@@ -199,9 +200,28 @@ foreach ($f in @($docsMd + $rootAgentMd)) {
     $adjacency[$key] = Check-LinksInFile -File $f -IsPublic $false
 }
 
-# Header check on currentDocs
+# Imported documents may need to remain byte-identical to an upstream archive.
+# Keep their metadata outside the imported tree and bind it to the exact file.
+$sourceHeaders = @{}
+$sourceManifest = Join-Path $docsDir '.source-headers.json'
+if ([System.IO.File]::Exists($sourceManifest)) {
+    $sourceHeaders = [IO.File]::ReadAllText($sourceManifest) | ConvertFrom-Json -AsHashtable
+    foreach ($rel in $sourceHeaders.Keys) {
+        if ($rel -notin @($currentDocs | ForEach-Object { Get-RelPath $_.FullName })) {
+            $errors.Add([pscustomobject]@{ Check='header'; File=$rel; Line=1; Detail='Source metadata has no matching document' })
+        }
+    }
+}
 foreach ($f in $currentDocs) {
     $rel = Get-RelPath $f.FullName
+    if ($sourceHeaders.Contains($rel)) {
+        $header = $sourceHeaders[$rel]
+        $digest = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        if ($header.sha256 -ne $digest -or $header.status -notmatch '^(current|proposal|historical|draft|deprecated)$' -or $header.date -notmatch '^20\d\d-\d\d-\d\d$') {
+            $errors.Add([pscustomobject]@{ Check='header'; File=$rel; Line=1; Detail='Invalid source metadata or SHA-256 mismatch' })
+        }
+        continue
+    }
     $headLines = ([System.IO.File]::ReadAllText($f.FullName) -split "`r?`n") | Select-Object -First 15
     $headText = $headLines -join "`n"
     $hasStatus = $headText -match '(?m)^status:\s*(current|proposal|historical|draft|deprecated)\b'
@@ -309,13 +329,12 @@ foreach ($f in @($currentDocs + $publicMd)) {
 }
 
 # Code reference check: public code/scripts must not link into missing or top-level private docs/
-$appLocalDocs = @('docs/format.md', 'docs/PEN_TALK.md', 'docs/KNOWLEDGE.md')
-$codeRoots = @('app/lib', 'app/test', 'app/tool', 'app/docs', 'packages', 'scripts', 'tools') |
+$codeRoots = $publicRoots |
     ForEach-Object { Join-Path $Root ($_ -replace '/', [System.IO.Path]::DirectorySeparatorChar) } |
     Where-Object { [System.IO.Directory]::Exists($_) }
 
 foreach ($dir in $codeRoots) {
-    $codeFiles = Get-ChildItem -LiteralPath $dir -Recurse -File -Include *.dart, *.md, *.ps1, *.py, *.cmd, *.sh -ErrorAction SilentlyContinue
+    $codeFiles = Get-ChildItem -LiteralPath $dir -Recurse -File -Include *.kt, *.kts, *.rs, *.js, *.cjs, *.mjs, *.c, *.cpp, *.md, *.ps1, *.py, *.cmd, *.sh -ErrorAction SilentlyContinue
     foreach ($f in $codeFiles) {
         if ($f.FullName -match $skipDirsRegex) { continue }
         if ($f.Name -in @('check-docs.ps1', 'privacy-guard.ps1')) { continue }
@@ -327,7 +346,6 @@ foreach ($dir in $codeRoots) {
                 $idx = $m.Index
                 if ($idx -gt 0 -and $line[$idx - 1] -match '[A-Za-z0-9_\-/\\.]') { continue }
                 $ref = $m.Value
-                if ($ref -in $appLocalDocs) { continue }
                 $errors.Add([pscustomobject]@{
                     Check  = 'coderef'
                     File   = $rel

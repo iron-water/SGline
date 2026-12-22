@@ -1,0 +1,14 @@
+{
+  "name": "sgline-obsidian",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SGline Obsidian 外掛：桌面同步、文章指紋提問面板、續寫、Starry 主題回寫。無第三方依賴。",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test/run.js",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "simulate": "node scripts/simulate-10-pages.mjs"
+  }
+}

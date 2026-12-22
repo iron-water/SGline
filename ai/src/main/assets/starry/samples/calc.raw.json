@@ -1,0 +1,96 @@
+[
+  {
+    "id": "art-pp",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "若函数项级数 Σuₙ(x) 的每一项在区间 I 上连续，且 Σuₙ(x) 在 I 上一致收敛，则和函数在 I 上连续。"
+  },
+  {
+    "id": "art-ws",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "Weierstrass 判别法：若 |uₙ(x)| ≤ Mₙ 且 ΣMₙ 收敛，则 Σuₙ(x) 一致收敛。"
+  },
+  {
+    "id": "art-dini",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "Dini 定理：闭区间上每项连续、每项非负，和函数连续，则一致收敛。"
+  },
+  {
+    "id": "art-cmp",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "比较判别法：正项级数，若 Mₙ ≤ C/n^p 且 p>1，则 ΣMₙ 收敛。"
+  },
+  {
+    "id": "art-diff",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "逐项求导定理：每项连续可导，导函数级数一致收敛，某点收敛，则可逐项求导。"
+  },
+  {
+    "id": "art-int",
+    "kind": "article",
+    "by": "article",
+    "side": "front",
+    "file": "calculus/ch12.md",
+    "text": "逐项积分定理：每项连续且一致收敛，则可逐项积分。"
+  },
+  {
+    "id": "pad-w1",
+    "kind": "page",
+    "by": "me",
+    "side": "front",
+    "page": 3,
+    "text": "（手写）一致收敛的定义：∀ε>0 ∃N，与 x 无关"
+  },
+  {
+    "id": "pad-w2",
+    "kind": "page",
+    "by": "me",
+    "side": "front",
+    "page": 4,
+    "text": "（手写）和函数连续：每项连续 + 一致收敛"
+  },
+  {
+    "id": "pad-w3",
+    "kind": "page",
+    "by": "me",
+    "side": "front",
+    "page": 4,
+    "text": "（手写）核对一致收敛时忘了用 Weierstrass 判别法"
+  },
+  {
+    "id": "pad-back",
+    "kind": "page",
+    "by": "me",
+    "side": "back",
+    "page": 4,
+    "text": "（背面草稿）乱写：把一致收敛当成逐点收敛"
+  },
+  {
+    "id": "talk-ask1",
+    "kind": "talk",
+    "by": "me",
+    "side": "front",
+    "text": "问：逐项积分为什么需要一致收敛？"
+  },
+  {
+    "id": "talk-ai1",
+    "kind": "talk",
+    "by": "ai",
+    "side": "front",
+    "text": "AI 答：一致收敛比逐点收敛强，才能交换求和与积分。"
+  }
+]
