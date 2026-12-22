@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 root = Path(__file__).resolve().parent.parent
 run = Path(sys.argv[1])
@@ -18,6 +19,32 @@ if not (report['passed'] is True and report['finished'] is True and report['mode
 apk = Path(sys.argv[2]) if len(sys.argv)>2 else root/'app/build/android/outputs/apk/debug/app-debug.apk'
 if hashlib.sha256(apk.read_bytes()).hexdigest() != report['apk'].lower():
     raise SystemExit('The APK differs from the tested build')
+def verify_formula_assets(package):
+    files = set(package.namelist())
+    if 'lib/x86_64/libsg_js.so' not in files:
+        raise SystemExit('Missing QuickJS-ng library')
+    prefix = 'assets/sgmath/'
+    assets = root/'math/src/main/assets/sgmath'
+    expected = {prefix + asset.relative_to(assets).as_posix() for asset in assets.rglob('*') if asset.is_file()}
+    if expected != {name for name in files if name.startswith(prefix) and not name.endswith('/')}:
+        raise SystemExit('Unexpected or missing formula assets in the APK')
+    for asset in assets.rglob('*'):
+        if asset.is_file():
+            key = prefix + asset.relative_to(root/'math/src/main/assets/sgmath').as_posix()
+            if package.read(key) != asset.read_bytes():
+                raise SystemExit('Formula asset differs from source ' + key)
+    if package.read(prefix+'licenses/huarangmeng-latex-MIT.txt') != (root/'math/LICENSE-latex.txt').read_bytes():
+        raise SystemExit('Missing or modified upstream license')
+
+# A saved run from before the formula probes can still be verified against its archived APK.
+with zipfile.ZipFile(apk) as package:
+    has_probes = 'assets/sgmath/licenses/huarangmeng-latex-MIT.txt' in package.namelist()
+    if has_probes or report.get('formulaEvidence'):
+        if report.get('formulaEvidence') != 1 or not has_probes:
+            raise SystemExit('Formula evidence version does not match the APK')
+        if report.get('abi') != 'x86_64' or str(report.get('api')) != '36':
+            raise SystemExit('Expected an x86_64 API 36 verification run')
+        verify_formula_assets(package)
 for module in ('ai','math','canvas','app'):
     output = (run/f'{module}.txt').read_text(encoding='utf-8-sig')
     count = re.search(r'(?m)^OK \(([1-9]\d*) tests?\)',output)
@@ -51,7 +78,19 @@ for key, marker in {'md': b'SGline roundtrip', 'tex': b'\\frac', 'png': b'\x89PN
         raise SystemExit('Invalid transfer for '+key)
 screens = ('shelf ink answer seam formula disk back reopened after-transfer courses topic record '
            'memory choice answered-choice fill steps plot figure mindmap component organized final').split()
-for image in [full / (name + '.png') for name in screens] + [run / 'stress/after-20.png']:
+timings = (run/'formula-timing.tsv').read_text(encoding='utf8').splitlines() if has_probes else []
+if has_probes and len(timings) != 3:
+    raise SystemExit('Expected all three timing series')
+for row, expected in zip(timings, ('layout', 'layout-and-draw', 'cached-and-draw')):
+    name, median, p95, raw = row.split('\t')
+    samples = sorted(map(int, raw.split(',')))
+    if name != expected or len(samples) != 1000 or samples[0] < 0 or (samples[499], samples[949]) != (int(median), int(p95)):
+        raise SystemExit('Timing sample count or percentiles disagree for ' + expected)
+    print(f'{name} on emulator debug build, median {int(median)/1e6:.4f} ms, p95 {int(p95)/1e6:.4f} ms')
+images = [full / (name + '.png') for name in screens] + [run / 'stress/after-20.png']
+if has_probes:
+    images.extend([run/'formula-sheet.png', run/'formula-circle.png'])
+for image in images:
     data = image.read_bytes()
     if not data.startswith(b'\x89PNG\r\n\x1a\n') or not data.endswith(b'IEND\xaeB`\x82'):
         raise SystemExit('Missing or truncated screenshot '+image.name)

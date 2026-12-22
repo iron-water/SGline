@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Avd,
     [string]$Output = 'out/emulator',
-    [ValidateSet('native','paper','complete','stress','app','all')][string]$Mode = 'complete',
+    [ValidateSet('native','paper','complete','stress','app','formula','all')][string]$Mode = 'complete',
     [int]$Port = 5582,
     [ValidateRange(30,1200)][int]$BootTimeoutSeconds = 480
 )
@@ -21,7 +21,7 @@ if ($server.HasExited) { throw 'Private ADB server failed to start' }
 if ((adb devices) -match "^$serial\s") { throw 'Selected emulator port is already in use' }
 $exe = Join-Path $env:ANDROID_HOME 'emulator/emulator.exe'
 $apk = 'app/build/android/outputs/apk/debug/app-debug.apk'
-$report = [ordered]@{ mode=$Mode; apk=(Get-FileHash $apk).Hash; stages=[ordered]@{}; finished=$false; passed=$false }
+$report = [ordered]@{ formulaEvidence=1; mode=$Mode; apk=(Get-FileHash $apk).Hash; stages=[ordered]@{}; finished=$false; passed=$false }
 function Save-EmulatorReport {
     $report | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 "$Output/result.json"
 }
@@ -61,6 +61,7 @@ try {
     $modules = @()
     if ($Mode -in 'native','all') { $modules += 'ai','math','canvas' }
     if ($Mode -in 'app','all') { $modules += 'app' }
+    if ($Mode -eq 'formula') { $modules += 'math','app' }
     foreach ($module in $modules) {
         $build = "$module/build"
         if ($module -eq 'app') {
@@ -72,12 +73,44 @@ try {
         if (!(Test-Path $path)) { throw "Build $path before running native tests" }
         adb -s $serial install -r -t $path
         if ($LASTEXITCODE) { throw "Install failed for $module" }
-        $result = adb -s $serial shell am instrument -w "sgline.$module.test/androidx.test.runner.AndroidJUnitRunner"
+        $filterArgs = @()
+        if ($Mode -eq 'formula' -and $module -eq 'app') {
+            $filterArgs = @('-e','class','sgline.app.DocumentTest#scaledFormulaDenominatorSurvivesSnapshotAndOfflineCircle')
+        }
+        $result = adb -s $serial shell am instrument -w @filterArgs "sgline.$module.test/androidx.test.runner.AndroidJUnitRunner"
         $exit = $LASTEXITCODE
         $result | Set-Content "$Output/$module.txt"
         $result | Select-Object -Last 9
-        $report.stages[$module] = $exit -eq 0 -and [bool]($result -match '^OK \(\d+ tests?\)') -and !($result -match 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed')
+        $report.stages[$module] = $exit -eq 0 -and [bool]($result -match '^OK \([1-9]\d* tests?\)') -and !($result -match 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed')
         Save-EmulatorReport
+        if ($module -in 'math','app') {
+            # The render tests write only generated samples into the test sandbox.
+            $package = if ($module -eq 'math') { 'sgline.math.test' } else { 'sgline.app' }
+            $files = if ($module -eq 'math') { 'files/formula-sheet.png','files/formula-timing.tsv' } else { 'cache/formula-circle.png' }
+            foreach ($sample in $files) {
+                $dest = Join-Path $Output ([IO.Path]::GetFileName($sample))
+                $process = [Diagnostics.Process]::new()
+                $process.StartInfo.FileName = 'adb'
+                $process.StartInfo.UseShellExecute = $false
+                $process.StartInfo.RedirectStandardOutput = $true
+                foreach ($arg in @('-s',$serial,'exec-out','run-as',$package,'cat',$sample)) { $process.StartInfo.ArgumentList.Add($arg) }
+                $file = [IO.File]::Create($dest)
+                try {
+                    [void]$process.Start()
+                    $process.StandardOutput.BaseStream.CopyTo($file)
+                    $process.WaitForExit()
+                    if ($process.ExitCode -ne 0 -or $file.Length -eq 0) { $report.stages[$module] = $false }
+                } finally { $file.Dispose(); $process.Dispose() }
+                if ($sample.EndsWith('.png')) {
+                    $bytes = [IO.File]::ReadAllBytes($dest)
+                    if ($bytes.Length -lt 8 -or [BitConverter]::ToString($bytes,0,8) -ne '89-50-4E-47-0D-0A-1A-0A') {
+                        $report.stages[$module] = $false
+                    }
+                } elseif (@(Get-Content -LiteralPath $dest -Encoding utf8).Count -ne 3) {
+                    $report.stages[$module] = $false
+                }
+            }
+        }
     }
     $flows = @()
     if ($Mode -in 'complete','paper','stress') { $flows += $Mode }
