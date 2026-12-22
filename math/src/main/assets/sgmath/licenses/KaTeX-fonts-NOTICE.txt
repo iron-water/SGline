@@ -1,21 +1,11 @@
 KaTeX Font Software — attribution and license notice
 ========================================================
 
-This repository bundles the KaTeX mathematical fonts (files named KaTeX_* with
-extensions .ttf, .woff, or .woff2) for rendering. They are unmodified binaries
-from the KaTeX project: https://github.com/KaTeX/KaTeX
+SGline bundles 19 unmodified KaTeX TrueType fonts in assets/sgmath/fonts/.
+Source https://github.com/KaTeX/KaTeX
 
-These font files are NOT licensed under the MIT License in the repository root
-LICENSE file. They are licensed under the SIL Open Font License, Version 1.1.
-
-Locations in this repository (non-exhaustive; mirrors may exist per platform):
-
-  fonts/
-  platforms/web/fonts/
-  platforms/android/src/main/assets/fonts/
-  platforms/ios/Sources/Ratex/Fonts/
-  platforms/flutter/lib/fonts/
-  platforms/react-native/android/src/main/assets/fonts/
+The SIL Open Font License, Version 1.1 covers these fonts. The adjacent
+KaTeX-MIT.txt covers the KaTeX font metrics data used by the renderer.
 
 Copyright and license notice (verbatim from font metadata; each face uses the
 same copyright holders and OFL reference, and names its own Reserved Font Name

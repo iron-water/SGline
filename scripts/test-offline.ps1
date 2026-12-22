@@ -1,4 +1,4 @@
-﻿# Requires a populated Gradle and Cargo cache. Instrumentation is a separate, explicit mode.
+﻿# Requires a populated Gradle cache. Instrumentation is a separate, explicit mode.
 [CmdletBinding()]
 param([string]$Avd = '', [string]$Output = 'out/verification')
 $ErrorActionPreference = 'Stop'
@@ -16,8 +16,6 @@ try {
     foreach ($test in @('ai/src/test/js/harness.test.cjs','tools/starry/test.js','tools/mcp/test/run.js','tools/obsidian/test/run.js','tools/obsidian/scripts/check.mjs','tools/obsidian/scripts/build.mjs','tools/obsidian/scripts/smoke.mjs','tools/obsidian/scripts/simulate-10-pages.mjs')) {
         Invoke-VerifiedCommand node @($test)
     }
-    $env:CARGO_NET_OFFLINE = 'true'
-    Invoke-VerifiedCommand cargo @('test','--manifest-path','math/native/Cargo.toml','--workspace','--locked','--offline','-j','2')
     $gradle = if ($IsWindows) { './gradlew.bat' } else { './gradlew' }
     $targets = @(':scene:test',':store:test',':ai:testDebugUnitTest',':canvas:testDebugUnitTest',':math:testDebugUnitTest',':app:testDebugUnitTest',':app:assembleDebug',':app:assembleDebugAndroidTest',':ai:assembleDebugAndroidTest',':math:assembleDebugAndroidTest',':canvas:assembleDebugAndroidTest')
     Invoke-VerifiedCommand $gradle (@('--offline','--no-daemon','--console=plain','--no-watch-fs','--max-workers=2') + $targets)

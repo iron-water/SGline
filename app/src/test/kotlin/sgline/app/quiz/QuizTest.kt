@@ -146,7 +146,7 @@ class QuizTest {
 
     @Test fun brokenFormulaProviderDegradesToTextWithoutLosingOptions() {
         val o = obj("choice", """{"question":"選","options":["${'$'}\\frac{1}{2}${'$'}","乙"]}""")
-        prepare(o) { error("RaTeX 不在") }
+        prepare(o) { error("公式引擎不可用") }
         val parts = Quiz.parts(o)
         assertEquals(setOf("C1.question", "C1.option1", "C1.option2"), parts.keys)
         val layout = Quiz.layout(o)!!
