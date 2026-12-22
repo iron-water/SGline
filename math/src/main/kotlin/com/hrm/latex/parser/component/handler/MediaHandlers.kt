@@ -30,20 +30,26 @@ import com.hrm.latex.parser.model.LatexNode
 import com.hrm.latex.parser.model.SourceRange
 import com.hrm.latex.parser.tokenizer.LatexToken
 
+private val htmlId = Regex("[A-Za-z_][A-Za-z0-9_-]{0,254}")
 private val dataKey = Regex("[A-Za-z0-9_-]+")
 private val simpleColor = Regex("[A-Za-z]+|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}")
 
 internal fun CommandRegistry.installMediaHandlers() {
     register("htmlClass", "htmlId", "htmlData", "htmlStyle") { command, ctx, stream ->
         val range = stream.peek(-1)?.range ?: SourceRange.EMPTY
-        val value = stream.readArgumentTokens().rawText().trim()
+        val tokens = stream.readArgumentTokens()
+        // Prevent unsupported control sequences or row separators from silently vanishing
+        // during text conversion and joining two fragments into a different valid ID.
+        val value = if (command == "htmlId") {
+            if (tokens.all { it is LatexToken.Text && !it.literal || it is LatexToken.Subscript }) tokens.rawText() else ""
+        } else tokens.rawText().trim()
         val body = ctx.parseArgument()
             ?: return@register invalidMetadata(ctx, range, "Missing \\$command content")
         val content = (body as? LatexNode.Group)?.children ?: listOf(body)
         var color: String? = null
         val attributes = when (command) {
             "htmlClass" -> mapOf("class" to value)
-            "htmlId" -> mapOf("id" to value)
+            "htmlId" -> value.takeIf(htmlId::matches)?.let { mapOf("id" to it) }
             "htmlData" -> parsePairs(value)?.mapKeys { (key, _) -> "data-$key" }
             else -> {
                 // 只接受单个颜色声明。

@@ -25,7 +25,6 @@ package com.hrm.latex.parser
 
 import com.hrm.latex.base.log.HLog
 import com.hrm.latex.parser.component.handler.ACTIVE_MATH_CODE
-import com.hrm.latex.parser.component.ChemicalParser
 import com.hrm.latex.parser.component.CommandParser
 import com.hrm.latex.parser.component.CustomCommand
 import com.hrm.latex.parser.component.CustomEnvironment
@@ -40,9 +39,17 @@ import com.hrm.latex.parser.model.SourceRange
 import com.hrm.latex.parser.model.contentRange
 import com.hrm.latex.parser.tokenizer.LatexToken
 import com.hrm.latex.parser.tokenizer.LatexTokenizer
+import com.hrm.latex.parser.tokenizer.slice
+import com.hrm.latex.parser.util.codePointWidthAt
 
 private const val TEX_MATH_ITALIC_GREEK = "ΓΔΘΛΞΠΣΥΦΨΩαβγδεζηθικλμνξοπρστυφχψωϵϑϖϱςϕ"
 private const val TEX_MATH_SYMBOLS = "−·×∗÷⋄±∓⊕⊖⊗⊘⊙○∘•"
+
+// Literal Unicode operators in pasted math consume limits exactly like their command forms.
+private val operatorCommands = listOf(
+    "sum", "prod", "coprod", "int", "iint", "iiint", "oint", "bigcap", "bigcup", "bigvee", "bigwedge",
+    "bigoplus", "bigotimes", "bigsqcup", "bigodot", "biguplus",
+).mapNotNull { name -> SymbolMap.getSymbol(name)?.let { it to name } }.toMap()
 
 /** What a formula the parser could not finish shows as, its source in the error colour. */
 internal const val UNFINISHED_PARSE_MESSAGE = "Formula could not be parsed"
@@ -286,8 +293,7 @@ internal class ParseSession(
     override val diagnostics: MutableList<ParseDiagnostic> = mutableListOf()
 
     private val environmentParser = EnvironmentParser(this)
-    private val chemicalParser = ChemicalParser(this)
-    private val commandParser = CommandParser(this, chemicalParser)
+    private val commandParser = CommandParser(this)
 
     init {
         tokenStream.commandParser = commandParser
@@ -339,7 +345,7 @@ internal class ParseSession(
      * Each scope (a group, an environment or one of its cells) and each command or script holding
      * an argument puts a tree level above everything parsed inside it. Other constructs that parse
      * children through their own entry points (optional bracketed arguments, `\left...\right`,
-     * `\substack`, `\ce`, cell-wrapped environments) charge their levels with [enterTreeLevels].
+     * `\substack`, cell-wrapped environments) charge their levels with [enterTreeLevels].
      * A level that would leave no room for the next node rejects the formula now, before the
      * parser recurses any deeper, rather than once the tree is built. A command that unwraps or
      * discards its braced argument builds fewer levels than it is charged, but recurses as deep as
@@ -364,7 +370,12 @@ internal class ParseSession(
     override fun parseExpression(): LatexNode? = nested { parseExpressionAtDepth() }
 
     private fun parseExpressionAtDepth(): LatexNode? {
-        var node = parseFactor() ?: return null
+        // TeX permits a leading script on an empty nucleus, as in ^{14}C. Keep the marker
+        // for the same argument parser so a dangling script still produces a diagnostic.
+        val first = tokenStream.peek()
+        var node: LatexNode = if (first is LatexToken.Superscript || first is LatexToken.Subscript) {
+            LatexNode.Text("", SourceRange(first.range.start, first.range.start))
+        } else parseFactor() ?: return null
         var wraps = 0
         while (true) {
             if (!inTextMode && node !is LatexNode.Space && tokenStream.peek() is LatexToken.Whitespace) {
@@ -381,7 +392,7 @@ internal class ParseSession(
                     primes.add(LatexNode.Symbol("prime", "′", sourceRange = prime.range))
                 }
                 if (node.hasSuperscript()) {
-                    reportDoubleSuperscript(token.range)
+                    reportDoubleScript(token.range, "superscript")
                 } else {
                     chargeScript(++wraps)
                     node = LatexNode.Superscript(
@@ -398,7 +409,7 @@ internal class ParseSession(
                     if (node.hasPrimeOnlySuperscript()) {
                         node.appendToPrimeSuperscript(exponent, range)
                     } else if (node.hasSuperscript()) {
-                        reportDoubleSuperscript(token.range)
+                        reportDoubleScript(token.range, "superscript")
                         node
                     } else {
                         chargeScript(++wraps)
@@ -411,6 +422,7 @@ internal class ParseSession(
             } else if (token is LatexToken.Subscript) {
                 tokenStream.advance()
                 val index = parseScriptContent()
+                if (node.hasSubscript()) reportDoubleScript(token.range, "subscript")
                 chargeScript(++wraps)
                 node = LatexNode.Subscript(
                     node, index,
@@ -463,8 +475,16 @@ internal class ParseSession(
         when (this) {
             is LatexNode.Superscript -> true
             is LatexNode.Subscript -> base.hasSuperscript()
+            is LatexNode.BigOperator -> superscript != null
             else -> false
         }
+
+    private fun LatexNode.hasSubscript(): Boolean = when (this) {
+        is LatexNode.Subscript -> true
+        is LatexNode.Superscript -> base.hasSubscript()
+        is LatexNode.BigOperator -> subscript != null
+        else -> false
+    }
 
     private fun LatexNode.hasPrimeOnlySuperscript(): Boolean =
         this is LatexNode.Superscript && exponent.isPrimeOnly()
@@ -485,11 +505,11 @@ internal class ParseSession(
             sourceRange = range
         )
 
-    private fun reportDoubleSuperscript(range: SourceRange) {
+    private fun reportDoubleScript(range: SourceRange, kind: String) {
         diagnostics.add(
             ParseDiagnostic(
                 range = range,
-                message = "Double superscript",
+                message = "Double $kind",
                 severity = ParseDiagnostic.Severity.ERROR,
                 category = ParseDiagnostic.Category.INVALID_ARGUMENT
             )
@@ -519,9 +539,26 @@ internal class ParseSession(
     private fun parseFactorAtDepth(): LatexNode? {
         when (val token = tokenStream.peek()) {
             is LatexToken.Text -> {
-                tokenStream.advance()
-                return if (token.literal) LatexNode.TextMode(token.content, sourceRange = token.range)
-                    else mathText(token)
+                // Split a source argument once, in linear time. The following script then attaches
+                // to the last math atom and each rendered atom retains its own UTF-16 range.
+                if (token.fromArgument && !inTextMode && token.content.length > token.content.codePointWidthAt(0)) {
+                    tokenStream.replaceHead(buildList {
+                        var offset = 0
+                        while (offset < token.content.length) {
+                            val end = offset + token.content.codePointWidthAt(offset)
+                            add(token.slice(offset, end))
+                            offset = end
+                        }
+                    })
+                }
+                val text = tokenStream.advance() as LatexToken.Text
+                if (!inTextMode && !text.literal && text.content.firstOrNull()?.code?.let { it > 127 } == true) {
+                    val operator = operatorCommands[text.content]
+                    if (operator != null && text.content.first() !in mathCodes) {
+                        return commandParser.parseCommand(operator)?.withSourceRange(tokenStream.rangeFrom(text.range))
+                    }
+                }
+                return if (text.literal) LatexNode.TextMode(text.content, sourceRange = text.range) else mathText(text)
             }
 
             is LatexToken.Command -> {
@@ -829,7 +866,6 @@ internal class ParseSession(
     }
 
     private fun parseMathMode(openToken: LatexToken.MathShift): LatexNode {
-        val startOffset = openToken.range.start
         val count = openToken.count
         tokenStream.advance()
 
@@ -845,7 +881,7 @@ internal class ParseSession(
                 ParseDiagnostic.Severity.ERROR, ParseDiagnostic.Category.UNEXPECTED_TOKEN))
         }
 
-        val range = tokenStream.rangeFrom(startOffset)
+        val range = tokenStream.rangeFrom(openToken.range)
         return if (count == 2) {
             LatexNode.DisplayMath(children, sourceRange = range)
         } else {

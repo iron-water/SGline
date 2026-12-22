@@ -9,7 +9,7 @@ class FormulaStream internal constructor(
     private val lineGapEm: Float,
     prepare: (String) -> FormulaLayout,
 ) {
-    private val cache = FormulaLineCache(prepare, FormulaLayout::packetSize, MAX_FORMULA_PACKET_BYTES)
+    private val cache = FormulaLineCache(prepare, FormulaLayout::estimatedBytes, MAX_LAYOUT_BYTES)
 
     /**
      * Replace the current lines, reusing layouts for equal source text.

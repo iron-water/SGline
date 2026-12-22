@@ -37,7 +37,6 @@ import com.hrm.latex.parser.util.codePointWidthAt
 
 internal class CommandParser(
     private val context: LatexParserContext,
-    private val chemicalParser: ChemicalParser
 ) {
     private var expansionStream: LatexTokenStream? = null
     private val tokenStream get() = expansionStream ?: context.tokenStream
@@ -47,7 +46,7 @@ internal class CommandParser(
     val hasMathCodes: Boolean get() = context.mathCodes.isNotEmpty()
 
     fun isBuiltin(name: String): Boolean = registry.hasHandler(name) ||
-        SymbolMap.getSymbol(name) != null || name in expansionCommands || name in chemicalCommands
+        SymbolMap.getSymbol(name) != null || name in expansionCommands
 
     fun isDefined(name: String): Boolean {
         val macro = context.customCommands[name] ?: return isBuiltin(name)
@@ -57,13 +56,13 @@ internal class CommandParser(
     }
 
     companion object {
-        private val chemicalCommands = setOf("ce", "cf")
         private val expansionCommands = setOf(
         "expandafter", "noexpand", "csname", "endcsname", "ifdefined", "ifx", "else", "fi", "mathpalette", "sp", "sb",
         "@firstoftwo", "@secondoftwo", "@ifstar", "@ifnextchar"
     )
 
         private const val TAG = "CommandParser"
+        private const val MAX_EXPANDED_TOKENS = 100_000
         private val manualDelimiterSizes = setOf("big", "Big", "bigg", "Bigg")
 
         /**
@@ -110,12 +109,7 @@ internal class CommandParser(
             return registryResult
         }
 
-        // 3. 化学公式（需要 chemicalParser 实例，不适合放入通用 handler）
-        if (cmdName in chemicalCommands) {
-            return chemicalParser.parseChemicalArgument()
-        }
-
-        // 4. 回退：符号查找或通用命令
+        // 3. 回退至符号查找或通用命令
         return parseSymbolOrGenericCommand(cmdName)
     }
 
@@ -439,7 +433,7 @@ internal class CommandParser(
     private fun emit(tokens: List<LatexToken>, range: SourceRange) {
         expansionCount++
         expandedTokenCount += tokens.size
-        if (expansionCount > 10_000 || expandedTokenCount > 100_000) {
+        if (expansionCount > 10_000 || expandedTokenCount > MAX_EXPANDED_TOKENS) {
             macroError(range, "Macro expansion limit exceeded")
             // Drop only this replacement; definitions and following source remain intact.
             return
@@ -453,7 +447,12 @@ internal class CommandParser(
 
     /** A parameter's original delimiters are consumed by TeX, but still belong to its source range.
      * A default has no spelling at the call site and maps to the invocation, like the macro body. */
-    private class Argument(val tokens: List<LatexToken>, val range: SourceRange?)
+    private class Argument(val tokens: List<LatexToken>, val range: SourceRange?) {
+        // Charge the worst-case number of extra atoms before repeating a long text parameter.
+        val extraAtoms = if (range == null) 0 else tokens.sumOf {
+            if (it is LatexToken.Text && !it.literal && it.expansion == null) (it.content.length - 1).coerceAtLeast(0) else 0
+        }
+    }
 
     private fun readArgument(default: List<LatexToken>? = null): Argument {
         val stream = tokenStream
@@ -563,6 +562,13 @@ internal class CommandParser(
                 val number = next?.content?.toIntOrNull()
                 if (number != null && number in 1..args.size) {
                     val argument = args[number - 1]
+                    // Check before copying repeated parameters. A single expansion can exceed
+                    // the session budget long before the completed replacement reaches emit().
+                    if (argument.tokens.size + argument.extraAtoms > MAX_EXPANDED_TOKENS - expandedTokenCount - size) {
+                        clear()
+                        macroError(range, "Macro expansion limit exceeded")
+                        return@buildList
+                    }
                     index++
                     val open = tokens.getOrNull(index - 3)
                     val close = tokens.getOrNull(index)
@@ -571,8 +577,15 @@ internal class CommandParser(
                     if (wrapped && argument.range != null) {
                         this[lastIndex] = generated(requireNotNull(open), argument.range)
                     }
-                    if (argument.range == null) argument.tokens.forEach { add(generated(it)) }
-                    else addAll(argument.tokens)
+                    expandedTokenCount += argument.extraAtoms
+                    for (part in argument.tokens) {
+                        add(when {
+                            argument.range == null -> generated(part)
+                            part is LatexToken.Text && part.content.length > 1 && !part.literal && part.expansion == null ->
+                                part.copy().also { it.fromArgument = true }
+                            else -> part
+                        })
+                    }
                     if (wrapped && argument.range != null) {
                         add(generated(requireNotNull(close), argument.range))
                         index++

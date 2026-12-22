@@ -26,6 +26,7 @@ package com.hrm.latex.parser.tokenizer
 import com.hrm.latex.base.log.HLog
 import com.hrm.latex.parser.SymbolMap
 import com.hrm.latex.parser.model.SourceRange
+import com.hrm.latex.parser.util.codePointWidthAt
 
 /**
  * LaTeX 词法分析器
@@ -217,8 +218,8 @@ class LatexTokenizer(private val input: String, startOffset: Int = 0) {
             // 处理特殊符号，如 \{, \}, \$, \% 等
             val char = peek()
             if (char != null && !char.isWhitespace()) {
-                advance()
-                tokens.add(LatexToken.Command(char.toString(), SourceRange(start, position)))
+                advance(input.codePointWidthAt(position))
+                tokens.add(LatexToken.Command(input.substring(cmdStart, position), SourceRange(start, position)))
             } else if (char != null) {
                 // \ 代表显式空格命令。这里消费该空白字符，避免后续生成额外 Whitespace token，
                 // 否则会在 AST / 渲染层留下一个未知空命令节点。

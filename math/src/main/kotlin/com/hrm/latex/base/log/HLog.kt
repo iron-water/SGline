@@ -24,14 +24,14 @@
 package com.hrm.latex.base.log
 
 /**
- * 日志门面，通过 LatexSDK 初始化时注入实现
+ * 默认不输出日志。仅在显式注入实现后启用。
  */
 object HLog {
     @PublishedApi
     internal var loggerImpl: ILogger? = null
 
     /**
-     * 设置日志实现，由 SDK 初始化时调用
+     * 设置日志实现，传入 null 可关闭日志。
      */
     fun setLogger(logger: ILogger?) {
         loggerImpl = logger

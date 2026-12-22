@@ -131,7 +131,7 @@ private fun invalidColor(ctx: LatexParserContext, specification: String): String
     return null
 }
 
-private val mixColors = mapOf(
+internal val mixColors = mapOf(
     "black" to 0x000000, "white" to 0xffffff, "gray" to 0x808080,
     "darkgray" to 0x404040, "lightgray" to 0xbfbfbf, "grey" to 0x808080,
     "red" to 0xff0000, "green" to 0x00ff00, "blue" to 0x0000ff,

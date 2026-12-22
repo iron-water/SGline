@@ -43,6 +43,9 @@ sealed class LatexToken {
     abstract fun withRange(newRange: SourceRange): LatexToken
 
     data class Text(val content: String, override val range: SourceRange = SourceRange.EMPTY, val literal: Boolean = false) : LatexToken() {
+        // Keep source-backed macro parameters coalesced until the parser knows whether a
+        // token is math, literal text, a unit, or syntax consumed by a command handler.
+        internal var fromArgument = false
         override fun withRange(newRange: SourceRange) = copy(range = newRange)
     }
     /** expandable is the one-step noexpand marker; builtin preserves a let snapshot across redefinition. */
@@ -108,5 +111,7 @@ internal fun LatexToken.Text.slice(start: Int, end: Int): LatexToken.Text {
     val part = if (expansion == null && content.length == range.length) {
         SourceRange(range.start + start, range.start + end)
     } else range
-    return copy(content = content.substring(start, end), range = part).inheritExpansion(this)
+    return copy(content = content.substring(start, end), range = part).inheritExpansion(this).also {
+        it.fromArgument = fromArgument
+    }
 }

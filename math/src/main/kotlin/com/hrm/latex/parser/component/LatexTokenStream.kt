@@ -274,6 +274,10 @@ class LatexTokenStream(private val initialTokens: List<LatexToken>) {
     }
 
     internal fun consumeTextPrefix(token: LatexToken.Text, length: Int): LatexToken.Text {
+        if (length == token.content.length) {
+            advance()
+            return token
+        }
         val atom = token.slice(0, length)
 
         advance()

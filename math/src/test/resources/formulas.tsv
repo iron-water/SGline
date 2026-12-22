@@ -1,0 +1,190 @@
+E=mc^2	sup=2
+a^2+b^2=c^2	sup=2	sup2=2
+\frac{a+b}{c}	num={a+b}	den={c}
+x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}	num={-b\pm\sqrt{b^2-4ac}}	den={2a}	radicand={b^2-4ac}	sup=2
+\int_0^1 x^2\,dx=\frac{1}{3}	lower=0	upper=1	den={3}	num={1}
+\sum_{i=1}^{n} i=\frac{n(n+1)}{2}	lower={i=1}	upper={n}	num={n(n+1)}	den={2}
+\sqrt{x^2+y^2}	radicand={x^2+y^2}	sup=2
+\lim_{x \to 0}\frac{\sin x}{x}=1	lower={x \to 0}	num={\sin x}	den={x}
+e^{i\pi}+1=0	sup={i\pi}
+\begin{pmatrix} a & b \\ c & d \end{pmatrix}	r1c1=a	r1c2=b	r2c1=c	r2c2=d
+\binom{n}{k}=\frac{n!}{k!(n-k)!}	num={n}	den={k}	num2={n!}	den2={k!(n-k)!}
+\sin^2\theta+\cos^2\theta=1	sup=2	sup2=2
+(a+b)^2=a^2+2ab+b^2	sup=2	sup2=2	sup3=2
+(a-b)(a+b)=a^2-b^2	sup=2	sup2=2
+a^3-b^3=(a-b)(a^2+ab+b^2)	sup=3	sup2=3	sup3=2	sup4=2
+\frac{a}{b}+\frac{c}{d}=\frac{ad+bc}{bd}	num={a}	den={b}	num2={c}	den2={d}	num3={ad+bc}	den3={bd}
+\frac{1}{x}+\frac{1}{y}=\frac{x+y}{xy}	den={x}	den2={y}	den3={xy}	num3={x+y}
+\frac{x}{y}\cdot\frac{y}{x}=1	num={x}	den={y}	num2={y}	den2={x}
+\frac{a+b}{2}\geq\sqrt{ab}	num={a+b}	den={2}	radicand={ab}
+\frac{a}{b}=\frac{c}{d}\Rightarrow ad=bc	num={a}	den={b}	num2={c}	den2={d}
+\sqrt{a^2}=|a|	radicand={a^2}	sup=2
+\sqrt[3]{x^3}=x	index=[3]	radicand={x^3}	sup=3
+\sqrt[n]{a^m}=a^{\frac{m}{n}}	index=[n]	radicand={a^m}	sup=m	sup2={\frac{m}{n}}	num={m}	den={n}
+(a^m)^n=a^{mn}	sup=m	sup2=n	sup3={mn}
+\frac{a^2-b^2}{a-b}=a+b	num={a^2-b^2}	den={a-b}	sup=2	sup2=2
+\frac{x^3-1}{x-1}=x^2+x+1	num={x^3-1}	den={x-1}	sup=3	sup2=2
+\frac{a^m}{a^n}=a^{m-n}	num={a^m}	den={a^n}	sup=m	sup2=n	sup3={m-n}
+\sqrt{a}\sqrt{b}=\sqrt{ab}	radicand={a}	radicand2={b}	radicand3={ab}
+\sqrt{\frac{a}{b}}=\frac{\sqrt{a}}{\sqrt{b}}	radicand={\frac{a}{b}}	num={a}	den={b}	num2={\sqrt{a}}	den2={\sqrt{b}}	radicand2={a}	radicand3={b}
+\sqrt{x^2+1}	radicand={x^2+1}	sup=2
+\frac{\sqrt{x}}{2}	num={\sqrt{x}}	den={2}	radicand={x}
+\frac{x}{x+1}+\frac{1}{x+1}=1	num={x}	den={x+1}	num2={1}	den2={x+1}
+\frac{a}{b}\div\frac{c}{d}=\frac{ad}{bc}	num={a}	den={b}	num2={c}	den2={d}	num3={ad}	den3={bc}
+\frac{a}{b}\times\frac{c}{d}=\frac{ac}{bd}	num={a}	den={b}	num2={c}	den2={d}	num3={ac}	den3={bd}
+\frac{1}{x-1}+\frac{1}{x+1}=\frac{2x}{x^2-1}	den={x-1}	den2={x+1}	den3={x^2-1}	sup=2
+A=\pi r^2	sup=2
+V=\frac{4}{3}\pi r^3	num={4}	den={3}	sup=3
+A=\frac{1}{2}bh	num={1}	den={2}
+c^2=a^2+b^2-2ab\cos C	sup=2	sup2=2	sup3=2
+S=\frac{a+b}{2}h	num={a+b}	den={2}
+\frac{x^2}{a^2}+\frac{y^2}{b^2}=1	num={x^2}	den={a^2}	num2={y^2}	den2={b^2}
+\frac{x^2}{a^2}-\frac{y^2}{b^2}=1	num={x^2}	den={a^2}	num2={y^2}	den2={b^2}
+(x-h)^2+(y-k)^2=r^2	sup=2	sup2=2	sup3=2
+\frac{x}{a}+\frac{y}{b}=1	num={x}	den={a}	num2={y}	den2={b}
+V=\frac{1}{3}\pi r^2 h	num={1}	den={3}	sup=2
+A=\sqrt{s(s-a)(s-b)(s-c)}	radicand={s(s-a)(s-b)(s-c)}
+\sin^2 x+\cos^2 x=1	sup=2	sup2=2
+\frac{\sin\theta}{\cos\theta}=\tan\theta	num={\sin\theta}	den={\cos\theta}
+\sin^2\theta=\frac{1-\cos 2\theta}{2}	sup=2	num={1-\cos 2\theta}	den={2}
+\cos^2\theta=\frac{1+\cos 2\theta}{2}	sup=2	num={1+\cos 2\theta}	den={2}
+\tan^2\theta+1=\sec^2\theta	sup=2	sup2=2
+\frac{\sin A}{a}=\frac{\sin B}{b}=\frac{\sin C}{c}	num={\sin A}	den={a}	num2={\sin B}	den2={b}	num3={\sin C}	den3={c}
+a^2=b^2+c^2-2bc\cos A	sup=2	sup2=2	sup3=2
+\cos^2 x-\sin^2 x=\cos 2x	sup=2	sup2=2
+\tan\theta=\frac{\sin\theta}{\cos\theta}	num={\sin\theta}	den={\cos\theta}
+\sin\frac{\pi}{6}=\frac{1}{2}	num={\pi}	den={6}	num2={1}	den2={2}
+\cos\frac{\pi}{3}=\frac{1}{2}	num={\pi}	den={3}	num2={1}	den2={2}
+\frac{\sin(\alpha+\beta)}{\cos\alpha\cos\beta}=\tan\alpha+\tan\beta	num={\sin(\alpha+\beta)}	den={\cos\alpha\cos\beta}
+\lim_{x \to \infty}\left(1+\frac{1}{x}\right)^x=e	lower={x \to \infty}	num={1}	den={x}	sup=x
+\lim_{x \to 0}\frac{1-\cos x}{x^2}=\frac{1}{2}	lower={x \to 0}	num={1-\cos x}	den={x^2}	num2={1}	den2={2}
+\frac{d}{dx}x^n=nx^{n-1}	num={d}	den={dx}	sup=n	sup2={n-1}
+\frac{d}{dx}\sin x=\cos x	num={d}	den={dx}
+\frac{d}{dx}e^x=e^x	num={d}	den={dx}	sup=x	sup2=x
+\frac{d}{dx}\ln x=\frac{1}{x}	num={d}	den={dx}	num2={1}	den2={x}
+\int x^n\,dx=\frac{x^{n+1}}{n+1}+C	sup=n	sup2={n+1}	num={x^{n+1}}	den={n+1}
+\int e^x\,dx=e^x+C	sup=x	sup2=x
+\int \frac{1}{x}\,dx=\ln|x|+C	num={1}	den={x}
+\int_0^\infty e^{-x}\,dx=1	lower=0	upper=\infty	sup=\infty	sup2={-x}
+\int_a^b f(x)\,dx=F(b)-F(a)	lower=a	upper=b	sub=a	sup=b
+\frac{\partial f}{\partial x}=\lim_{h \to 0}\frac{f(x+h)-f(x)}{h}	num={\partial f}	den={\partial x}	lower={h \to 0}	num2={f(x+h)-f(x)}	den2={h}
+\frac{\partial^2 u}{\partial x^2}+\frac{\partial^2 u}{\partial y^2}=0	num={\partial^2 u}	den={\partial x^2}	num2={\partial^2 u}	den2={\partial y^2}	sup=2	sup2=2	sup3=2	sup4=2
+\nabla \cdot \vec{E}=\frac{\rho}{\varepsilon_0}	num={\rho}	den={\varepsilon_0}	sub=0
+\nabla \times \vec{B}=\mu_0\vec{J}+\mu_0\varepsilon_0\frac{\partial \vec{E}}{\partial t}	num={\partial \vec{E}}	den={\partial t}	sub=0	sub2=0	sub3=0
+\frac{dy}{dx}=\frac{dy}{du}\cdot\frac{du}{dx}	num={dy}	den={dx}	num2={dy}	den2={du}	num3={du}	den3={dx}
+\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}	lower={n=1}	upper={\infty}	num={1}	den={n^2}	sup={\infty}	sup2=2
+\sum_{k=0}^{n}\binom{n}{k}=2^n	lower={k=0}	upper={n}	num={n}	den={k}	sup2=n
+\sum_{k=1}^{n}k=\frac{n(n+1)}{2}	lower={k=1}	upper={n}	num={n(n+1)}	den={2}
+\sum_{k=0}^{\infty}\frac{x^k}{k!}=e^x	lower={k=0}	upper={\infty}	num={x^k}	den={k!}	sup2=k	sup3=x
+\prod_{i=1}^{n}i=n!	lower={i=1}	upper={n}
+\prod_{k=1}^{n}\frac{k}{k+1}=\frac{1}{n+1}	lower={k=1}	upper={n}	num={k}	den={k+1}	num2={1}	den2={n+1}
+\int_0^{2\pi}\sin x\,dx=0	lower=0	upper={2\pi}	sup={2\pi}	sub=0
+\int_0^1\frac{1}{1+x^2}\,dx=\frac{\pi}{4}	lower=0	upper=1	num={1}	den={1+x^2}	num2={\pi}	den2={4}
+\int \sec^2 x\,dx=\tan x+C	sup=2
+\int \frac{dx}{\sqrt{1-x^2}}=\arcsin x+C	num={dx}	den={\sqrt{1-x^2}}	radicand={1-x^2}
+\int \frac{dx}{1+x^2}=\arctan x+C	num={dx}	den={1+x^2}
+\int x e^x\,dx=(x-1)e^x+C	sup=x	sup2=x
+f'(x)=\lim_{h \to 0}\frac{f(x+h)-f(x)}{h}	lower={h \to 0}	num={f(x+h)-f(x)}	den={h}
+\frac{d^2 y}{dx^2}=f''(x)	num={d^2 y}	den={dx^2}	sup=2	sup2=2
+e^{ix}=\cos x+i\sin x	sup={ix}
+\log_a b=\frac{\ln b}{\ln a}	sub=a	num={\ln b}	den={\ln a}
+a^{\log_a b}=b	sup={\log_a b}	sub=a
+\lim_{x \to 0}\frac{a^x-1}{x}=\ln a	lower={x \to 0}	num={a^x-1}	den={x}	sup=x
+\lim_{n \to \infty}\left(1+\frac{1}{n}\right)^n=e	lower={n \to \infty}	num={1}	den={n}	sup=n
+\lim_{x \to 0}\frac{e^x-1}{x}=1	lower={x \to 0}	num={e^x-1}	den={x}	sup=x
+\lim_{x \to \infty}\frac{1}{x}=0	lower={x \to \infty}	num={1}	den={x}
+\frac{d}{dx}\tan x=\sec^2 x	num={d}	den={dx}	sup=2
+\frac{d}{dx}\cos x=-\sin x	num={d}	den={dx}
+\frac{d}{dx}\sqrt{x}=\frac{1}{2\sqrt{x}}	num={d}	den={dx}	num2={1}	den2={2\sqrt{x}}	radicand={x}
+\frac{d}{dx}\left(e^x\right)=e^x	num={d}	den={dx}	sup=x	sup2=x
+\int_1^e\frac{1}{x}\,dx=1	lower=1	upper=e	num={1}	den={x}
+\int_0^{\pi}\sin x\,dx=2	lower=0	upper={\pi}	sup={\pi}	sub=0
+\int_{-1}^{1}x^2\,dx=\frac{2}{3}	lower={-1}	upper={1}	num={2}	den={3}
+\int_0^1 (x+1)\,dx=\frac{3}{2}	lower=0	upper=1	num={3}	den={2}
+\int \frac{1}{\sqrt{a^2-x^2}}\,dx=\arcsin\frac{x}{a}+C	num={1}	den={\sqrt{a^2-x^2}}	radicand={a^2-x^2}	num2={x}	den2={a}
+\frac{d}{dx}(uv)=u\frac{dv}{dx}+v\frac{du}{dx}	num={d}	den={dx}	num2={dv}	den2={dx}	num3={du}	den3={dx}
+\frac{d}{dx}\left(\frac{u}{v}\right)=\frac{u'v-uv'}{v^2}	num={d}	den={dx}	num2={u}	den2={v}	num3={u'v-uv'}	den3={v^2}
+\frac{\partial^2 u}{\partial t^2}=c^2\frac{\partial^2 u}{\partial x^2}	num={\partial^2 u}	den={\partial t^2}	num2={\partial^2 u}	den2={\partial x^2}
+\sum_{n=1}^{\infty}\frac{1}{n(n+1)}=1	lower={n=1}	upper={\infty}	num={1}	den={n(n+1)}
+\sum_{n=0}^{\infty}\frac{x^n}{n!}=e^x	lower={n=0}	upper={\infty}	num={x^n}	den={n!}	sup2=n	sup3=x
+\sum_{n=1}^{\infty}\frac{(-1)^{n+1}}{n}=\ln 2	lower={n=1}	upper={\infty}	num={(-1)^{n+1}}	den={n}	sup2={n+1}
+\sum_{k=0}^{n}ar^k=\frac{a(1-r^{n+1})}{1-r}	lower={k=0}	upper={n}	num={a(1-r^{n+1})}	den={1-r}	sup2=k	sup3={n+1}
+\sum_{n=0}^{\infty}r^n=\frac{1}{1-r}	lower={n=0}	upper={\infty}	num={1}	den={1-r}	sup2=n
+\frac{1}{1-x}=\sum_{n=0}^{\infty}x^n	num={1}	den={1-x}	lower={n=0}	upper={\infty}	sup2=n
+\lim_{n \to \infty}\frac{n+1}{n}=1	lower={n \to \infty}	num={n+1}	den={n}
+\frac{a_{n+1}}{a_n}=q	num={a_{n+1}}	den={a_n}	sub={n+1}	sub2=n
+\sum_{i=1}^{n}i^2=\frac{n(n+1)(2n+1)}{6}	lower={i=1}	upper={n}	num={n(n+1)(2n+1)}	den={6}	sup2=2
+\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}	r1c1=1	r1c2=0	r2c1=0	r2c2=1
+\begin{vmatrix} a & b \\ c & d \end{vmatrix}=ad-bc	r1c1=a	r1c2=b	r2c1=c	r2c2=d
+\begin{pmatrix} a & b \\ c & d \end{pmatrix}\begin{pmatrix} x \\ y \end{pmatrix}	r1c1=a	r1c2=b	r1c1_2=x	r2c1_2=y
+\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}^{-1}=\frac{1}{-2}\begin{pmatrix} 4 & -2 \\ -3 & 1 \end{pmatrix}	r1c1=1	sup={-1}	num={1}	den={-2}	r1c1_2=4	r1c2_2=-2	r2c1_2=-3	r2c2_2=1
+\det\begin{pmatrix} a & b \\ c & d \end{pmatrix}=ad-bc	r1c1=a	r1c2=b	r2c1=c	r2c2=d
+\begin{pmatrix} a & b \\ c & d \end{pmatrix}\begin{pmatrix} e & f \\ g & h \end{pmatrix}	r1c1=a	r1c2=b	r2c2=d	r1c1_2=e	r1c2_2=f	r2c2_2=h
+\begin{Bmatrix} x & y \\ z & w \end{Bmatrix}	r1c1=x	r2c2=w
+\begin{Vmatrix} 1 & 2 \\ 3 & 4 \end{Vmatrix}	r1c1=1	r2c2=4
+\begin{matrix} a & b & c \\ d & e & f \end{matrix}	r1c3=c	r2c1=d
+\begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 9 \end{pmatrix}	r1c1=1	r2c2=5	r3c3=9
+\begin{array}{cc} a & b \\ c & d \end{array}	r1c1=a	r2c2=d
+\begin{cases} x & x\geq 0 \\ -x & x<0 \end{cases}	r1c1=x	r1c2=x\geq 0	r2c1=-x	r2c2=x<0
+\bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i	num={1}	den={n}	lower={i=1}	upper={n}	sub={i=1}	sub2=i
+\sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2	sup=2	num={1}	den={N}	lower={i=1}	upper={N}	sub={i=1}	sub2=i
+P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}	num={n}	den={k}	sup=k	sup2={n-k}
+E(X)=\sum_{i=1}^{n}x_ip_i	lower={i=1}	upper={n}	sub={i=1}	sub2=i	sub3=i
+\mu=\frac{1}{n}\sum_{i=1}^{n}x_i	num={1}	den={n}	lower={i=1}	upper={n}	sub={i=1}	sub2=i
+\mathrm{Var}(X)=E(X^2)-[E(X)]^2	sup=2	sup2=2
+z=\frac{x-\mu}{\sigma}	num={x-\mu}	den={\sigma}
+\Phi(z)=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^{z}e^{-t^2/2}\,dt	num={1}	den={\sqrt{2\pi}}	radicand={2\pi}	lower={-\infty}	upper={z}	sup2={-t^2/2}	sup3=2
+\bar{x}=\frac{\sum_{i=1}^{n}x_i}{n}	num={\sum_{i=1}^{n}x_i}	den={n}	lower={i=1}	upper={n}	sub={i=1}	sub2=i
+s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2	sup=2	num={1}	den={n-1}	lower={i=1}	upper={n}	sub2=i
+\left|z\right|=\sqrt{a^2+b^2}	radicand={a^2+b^2}	sup=2	sup2=2
+e^{i\theta}=\cos\theta+i\sin\theta	sup={i\theta}
+(a+bi)(a-bi)=a^2+b^2	sup=2	sup2=2
+\frac{z_1}{z_2}=\frac{z_1\overline{z_2}}{|z_2|^2}	num={z_1}	den={z_2}	sub=1	sub2=2	num2={z_1\overline{z_2}}	den2={|z_2|^2}	sup=2
+\sqrt{-1}=i	radicand={-1}
+e^{i\pi}=-1	sup={i\pi}
+\frac{1}{z}=\frac{a-bi}{a^2+b^2}	num={1}	den={z}	num2={a-bi}	den2={a^2+b^2}	sup=2	sup2=2
+\frac{z_1}{z_2}=\frac{r_1}{r_2}e^{i(\theta_1-\theta_2)}	num={z_1}	den={z_2}	num2={r_1}	den2={r_2}	sup={i(\theta_1-\theta_2)}
+F=\frac{dp}{dt}	num={dp}	den={dt}
+E=\frac{1}{2}mv^2	num={1}	den={2}	sup=2
+P=\frac{W}{t}	num={W}	den={t}
+v=\frac{s}{t}	num={s}	den={t}
+a=\frac{\Delta v}{\Delta t}	num={\Delta v}	den={\Delta t}
+F=G\frac{m_1m_2}{r^2}	num={m_1m_2}	den={r^2}	sub=1	sub2=2	sup=2
+\lambda=\frac{h}{p}	num={h}	den={p}
+\frac{P_1V_1}{T_1}=\frac{P_2V_2}{T_2}	num={P_1V_1}	den={T_1}	num2={P_2V_2}	den2={T_2}	sub=1	sub2=1	sub3=1	sub4=2	sub5=2	sub6=2
+c=\frac{1}{\sqrt{\varepsilon_0\mu_0}}	num={1}	den={\sqrt{\varepsilon_0\mu_0}}	radicand={\varepsilon_0\mu_0}	sub=0	sub2=0
+E^2=(pc)^2+(mc^2)^2	sup=2	sup2=2	sup3=2	sup4=2
+\frac{1}{2}mv^2+\frac{1}{2}kx^2=E	num={1}	den={2}	sup=2	num2={1}	den2={2}	sup2=2
+\Delta x\,\Delta p\geq\frac{\hbar}{2}	num={\hbar}	den={2}
+i\hbar\frac{\partial}{\partial t}\Psi=\hat{H}\Psi	num={\partial}	den={\partial t}
+\frac{\partial^2 \psi}{\partial x^2}=\frac{1}{c^2}\frac{\partial^2 \psi}{\partial t^2}	num={\partial^2 \psi}	den={\partial x^2}	num2={1}	den2={c^2}	num3={\partial^2 \psi}	den3={\partial t^2}
+R=\frac{U}{I}	num={U}	den={I}
+\frac{1}{R}=\frac{1}{R_1}+\frac{1}{R_2}	num={1}	den={R}	num2={1}	den2={R_1}	num3={1}	den3={R_2}	sub=1	sub2=2
+C=\frac{Q}{U}	num={Q}	den={U}
+2\text{H}_2+\text{O}_2\to 2\text{H}_2\text{O}	sub=2	sub2=2	sub3=2
+|\mathcal{P}(A)|=2^{|A|}	sup={|A|}
+\binom{n}{0}=1	num={n}	den={0}
+\binom{n}{k}=\binom{n}{n-k}	num={n}	den={k}	num2={n}	den2={n-k}
+\frac{n!}{k!(n-k)!}	num={n!}	den={k!(n-k)!}
+P(A)=\frac{|A|}{|\Omega|}	num={|A|}	den={|\Omega|}
+P(A\mid B)=\frac{P(A\cap B)}{P(B)}	num={P(A\cap B)}	den={P(B)}
+\textcolor{blue}{\frac{x}{2}}	num={x}	den={2}
+\color{red}{x^2+y^2}	sup=2	sup2=2
+\frac{\htmlId{top}{x}}{\sqrt{n+1}}	top={x}	num={\htmlId{top}{x}}	den={\sqrt{n+1}}	radicand={n+1}
+\htmlId{num}{a}+\frac{x}{y}	num={a}	num2={x}	den={y}
+\htmlId{answer}{x^2+y^2}	answer={x^2+y^2}	sup=2	sup2=2
+\left(\frac{a}{b}\right)^2	sup=2	num={a}	den={b}
+\left[\frac{x}{y}\right]	num={x}	den={y}
+\left\{\frac{1}{2}\right\}	num={1}	den={2}
+\left|\frac{a}{b}\right|	num={a}	den={b}
+\hat{x}^2+\hat{y}^2=1	sup=2	sup2=2
+\overline{x}=\frac{1}{n}\sum_{i=1}^{n}x_i	num={1}	den={n}	lower={i=1}	upper={n}	sub={i=1}	sub2=i
+\vec{v}=\frac{d\vec{r}}{dt}	num={d\vec{r}}	den={dt}
+\frac{\mathrm{d}y}{\mathrm{d}x}=f'(x)	num={\mathrm{d}y}	den={\mathrm{d}x}
+\frac{\mathrm{d}}{\mathrm{d}x}\sin x=\cos x	num={\mathrm{d}}	den={\mathrm{d}x}
+\frac{\vec{F}}{m}=\vec{a}	num={\vec{F}}	den={m}
+\hat{x}=\frac{1}{n}\sum_{i=1}^{n}x_i	num={1}	den={n}	lower={i=1}	upper={n}	sub={i=1}	sub2=i
+\text{Area}=\pi r^2	sup=2
+∑_{i=1}^{n}i=\frac{n(n+1)}{2}	lower={i=1}	upper={n}	num={n(n+1)}	den={2}
+𝐀+\frac{x}{y}	num={x}	den={y}
+\frac{\frac{a}{b}}{c}	num={\frac{a}{b}}	num2={a}	den={b}	den2={c}

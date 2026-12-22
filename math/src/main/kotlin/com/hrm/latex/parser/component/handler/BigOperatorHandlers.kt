@@ -66,7 +66,7 @@ internal fun CommandRegistry.installBigOperatorHandlers() {
             subscript = sub,
             superscript = sup,
             limitsMode = if (limitsMode == LatexNode.BigOperator.LimitsMode.AUTO &&
-                cmdName in setOf("smallint", "intop", "ointop", "plim")) {
+                (cmdName == "smallint" || cmdName == "intop" || cmdName == "ointop" || cmdName == "plim")) {
                 LatexNode.BigOperator.LimitsMode.LIMITS
             } else limitsMode,
             limitsInDisplay = cmdName in displayLimitOperators

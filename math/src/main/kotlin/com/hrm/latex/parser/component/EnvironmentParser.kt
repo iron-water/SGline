@@ -83,7 +83,6 @@ internal class EnvironmentParser(private val context: LatexParserContext) {
     fun parseEnvironment(): LatexNode? {
         val beginToken = tokenStream.advance() as? LatexToken.BeginEnvironment ?: return null
         val envName = beginToken.name
-        val startOffset = beginToken.range.start
 
         HLog.d(TAG) { "解析环境: $envName" }
 
@@ -120,7 +119,7 @@ internal class EnvironmentParser(private val context: LatexParserContext) {
                     ParseDiagnostic.Severity.ERROR, ParseDiagnostic.Category.MISMATCHED_ENVIRONMENT
                 ))
             }
-            result.withSourceRange(tokenStream.rangeFrom(startOffset))
+            result.withSourceRange(tokenStream.rangeFrom(beginToken.range))
         } finally { context.popScope() }
     }
 

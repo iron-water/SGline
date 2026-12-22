@@ -248,8 +248,8 @@ internal fun CommandRegistry.installStyleHandlers() {
         val argument = ctx.parseTextArgument() ?: LatexNode.Text("")
         val content = (if (argument is LatexNode.Group) argument.children else listOf(argument)).map(::asTextContent)
         val plain = content.all { it is LatexNode.TextMode && it.content.isEmpty() }
-        if (plain) LatexNode.TextMode(content.joinToString("") { (it as LatexNode.TextMode).text })
-        else LatexNode.TextMode("", content = content)
+        val text = if (plain) content.joinToString("") { (it as LatexNode.TextMode).text } else ""
+        return@register LatexNode.TextMode(text, content = content)
     }
 }
 

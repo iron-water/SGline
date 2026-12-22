@@ -180,7 +180,7 @@ object MathSpacing {
     }
 
     fun effectiveAtomType(nodes: List<LatexNode>, index: Int): AtomType {
-        return MathAtomSequence(nodes).typeAt(index, 0, nodes.size)
+        return MathAtomSequence(nodes)[index] ?: AtomType.ORD
     }
 
     /**
@@ -256,7 +256,7 @@ object MathSpacing {
             if (ch == ')' || ch == ']' || ch == '!') return AtomType.CLOSE
             if (ch == '+' || ch == '-' || ch == '*') return AtomType.BIN
             if (ch == '=' || ch == '<' || ch == '>' || ch == ':') return AtomType.REL
-            if (ch == '.') return AtomType.ORD
+            if (ch == '.' || ch == '|') return AtomType.ORD
             return mapMathClass(MathAtomSymbols.classify("", content))
         }
         return AtomType.ORD

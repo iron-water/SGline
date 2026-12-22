@@ -2,11 +2,7 @@ package sgline.math
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.Typeface
-import android.util.LruCache
-import java.nio.ByteBuffer
+import com.hrm.latex.renderer.font.GlyphMetrics
 import sgline.scene.Box
 
 internal const val MAX_FORMULA_SOURCE_LENGTH = 65_536
@@ -14,30 +10,37 @@ internal const val MAX_FORMULA_SOURCE_LENGTH = 65_536
 /** A half-open range of UTF-16 offsets in the original LaTeX String. */
 data class SourceRange(val start: Int, val endExclusive: Int)
 
-class FormulaEngine(context: Context) {
-    private val fonts = FormulaFonts(context.assets)
-    private val layouts = object : LruCache<String, FormulaLayout>(2 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: FormulaLayout): Int = value.packetSize + key.length * 2
-    }
-    private val metricPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        typeface = Typeface.DEFAULT
-        textSize = GLYPH_SAMPLE_SIZE
-    }
-    private val metricBounds = Rect()
+class FormulaEngine private constructor(private val fonts: FormulaFonts?) {
+    constructor(context: Context) : this(FormulaFonts(context.assets))
 
-    init {
-        System.loadLibrary("sg_math")
-    }
+    /** Unit tests use the real typesetter without loading Android's graphics runtime. */
+    internal constructor() : this(null as FormulaFonts?)
 
+    private val typesetter = Typesetter { cp -> fonts?.fallback(cp) ?: GlyphMetrics(1f, .8f, .2f) }
+    // The engine has one style (display). Geometry, paths and text metrics are normalized to em.
+    // Zoom and page size therefore never require another parse or measurement.
+    private class Cached(val line: FormulaLayout) {
+        var size = Float.NaN
+        var scaled: Formula? = null
+    }
+    private val layouts = LinkedHashMap<String, Cached>(32, .75f, true)
+    private var weight = 0
+
+    @Synchronized
     fun layout(latex: String, size: Float): Formula {
         checkSize(size)
-        return Formula(listOf(prepare(latex)), size)
+        val entry = prepare(latex)
+        if (entry.size == size) return checkNotNull(entry.scaled)
+        return Formula(listOf(entry.line), size).also {
+            entry.size = size
+            entry.scaled = it
+        }
     }
 
     fun stream(size: Float, lineGapEm: Float = 0.2f): FormulaStream {
         checkSize(size)
         require(lineGapEm.isFinite() && lineGapEm >= 0f) { "Formula line gap must be finite and nonnegative" }
-        return FormulaStream(size, lineGapEm, ::prepare)
+        return FormulaStream(size, lineGapEm) { prepare(it).line }
     }
 
     private fun checkSize(size: Float) {
@@ -45,35 +48,27 @@ class FormulaEngine(context: Context) {
     }
 
     @Synchronized
-    private fun prepare(latex: String): FormulaLayout {
+    private fun prepare(latex: String): Cached {
         require(latex.length <= MAX_FORMULA_SOURCE_LENGTH) { "Formula exceeds the input size limit" }
-        return layouts[latex] ?: decode(latex).also { layouts.put(latex, it) }
-    }
-
-    private fun decode(latex: String): FormulaLayout {
-        val buffer = layoutNative(latex)
-        try {
-            return FormulaLayout.decode(buffer, fonts, latex.length)
-        } finally {
-            releaseNative(buffer)
+        layouts[latex]?.let { return it }
+        val entry = Cached(FormulaLayout(typesetter.layout(latex), fonts))
+        val bytes = entry.line.estimatedBytes + latex.length * 2
+        if (bytes <= CACHE_BYTES) {
+            layouts[latex] = entry
+            weight += bytes
+            if (weight > CACHE_BYTES) {
+                val oldest = layouts.entries.iterator()
+                while (weight > CACHE_BYTES) {
+                    val removed = oldest.next()
+                    weight -= removed.value.line.estimatedBytes + removed.key.length * 2
+                    oldest.remove()
+                }
+            }
         }
+        return entry
     }
 
-    // RaTeX calls this when its bundled metrics lack a character. The fallback
-    // Paint has the same typeface and reference size as the fallback draw pass.
-    @Suppress("unused")
-    private fun fallbackMetrics(codePoint: Int): FloatArray {
-        val text = String(Character.toChars(codePoint))
-        metricPaint.getTextBounds(text, 0, text.length, metricBounds)
-        return floatArrayOf(
-            metricPaint.measureText(text) / GLYPH_SAMPLE_SIZE,
-            -metricBounds.top / GLYPH_SAMPLE_SIZE,
-            metricBounds.bottom / GLYPH_SAMPLE_SIZE,
-        )
-    }
-
-    private external fun layoutNative(latex: String): ByteBuffer
-    private external fun releaseNative(buffer: ByteBuffer)
+    private companion object { const val CACHE_BYTES = 4 * 1024 * 1024 }
 }
 
 class Formula internal constructor(

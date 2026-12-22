@@ -29,6 +29,7 @@ import com.hrm.latex.parser.ParseDiagnostic
 import com.hrm.latex.parser.model.LatexNode
 import com.hrm.latex.parser.model.LatexNode.DiagramConnector.Kind
 import com.hrm.latex.parser.model.SourceRange
+import com.hrm.latex.parser.model.contentRange
 import com.hrm.latex.parser.tokenizer.LatexToken
 import com.hrm.latex.parser.tokenizer.slice
 
@@ -198,7 +199,7 @@ internal class CommutativeDiagramParser(
         dropLastWhile { it is LatexNode.Space && it.type == LatexNode.Space.SpaceType.SOURCE }
 
     private fun group(content: List<LatexNode>, start: Int, end: Int): LatexNode.Group? =
-        if (content.isEmpty()) null else LatexNode.Group(content, SourceRange(start, (content.last().sourceRange?.end ?: end).coerceAtLeast(start)))
+        if (content.isEmpty()) null else LatexNode.Group(content, content.contentRange() ?: SourceRange(start, maxOf(start, end)))
 
     private fun splitAtConnectors(token: LatexToken?): Boolean {
         if (token !is LatexToken.Text || token.literal) return false
