@@ -4,6 +4,8 @@
 
 SGline is a local mathematics notebook for Android. This prototype uses Kotlin, Jetpack Compose and Jetpack Ink. Each page has a fixed 595 × 842 pt writing area. You can try it with a mouse on an x86_64 emulator. The app ID is `sgline.app` and the debug build starts with an empty shelf. It does not migrate Flutter notebooks.
 
+Formula layout is pure Kotlin, forked from [huarangmeng/latex](https://github.com/huarangmeng/latex) release-1.9.1 and adapted for SGline in `math/`. QuickJS-ng retains its C/JNI bridge.
+
 ## Try a page
 
 1. Choose **新的一頁** on the shelf and drag twice on the page. Open **圓盤** at the last pointer position or use the toolbar and menus. Hold **復原** and drag to rewind.
@@ -14,21 +16,20 @@ SGline is a local mathematics notebook for Android. This prototype uses Kotlin, 
 
 ## Build on Windows
 
-Use PowerShell 7, JDK 21, Android SDK 36, NDK 27.0.12077973, CMake 3.22.1, Rust with Cargo and rustup, Python 3.10+ and Node.js 20+. The environment script prefers the installed Android Studio runtime and the Android SDK under the current Windows profile. Set `JAVA_HOME` and `ANDROID_HOME` when using other locations. Run from the repository root.
+Use PowerShell 7, JDK 21, Android SDK 36, NDK 27.0.12077973, CMake 3.22.1, Python 3.10+ and Node.js 20+. The environment script prefers the installed Android Studio runtime and the Android SDK under the current Windows profile. Set `JAVA_HOME` and `ANDROID_HOME` when using other locations. Run from the repository root.
 
 ```powershell
 . ./scripts/android-env.ps1
-rustup target add x86_64-linux-android
 ./gradlew.bat --no-daemon :app:assembleDebug
 adb install -r -t app/build/android/outputs/apk/debug/app-debug.apk
 adb shell am start -n sgline.app/.MainActivity
 ```
 
-The last two commands assume a single running x86_64 emulator. The project targets API 36 and supports API 28 or later at build time. Only API 36 x86_64 was exercised for this prototype. Physical pen latency, recognition accuracy, tablet frame timing and long-term durability remain unmeasured.
+The NDK and CMake build QuickJS-ng. The formula engine paints directly to Android Canvas. The last two commands assume a single running x86_64 emulator. The project targets API 36 and supports API 28 or later at build time. Only API 36 x86_64 has been exercised so far. Physical pen latency, recognition accuracy, tablet frame timing and long-term durability remain unmeasured.
 
 ## Verify
 
-The offline suite requires a populated Gradle and Cargo cache, including test dependencies. For a first checkout, run `cargo fetch --locked --manifest-path math/native/Cargo.toml` and `./gradlew.bat --no-daemon testDebugUnitTest :scene:test :store:test assembleDebugAndroidTest` with network access after setting up the build environment. Choose an installed x86_64 AVD from `emulator -list-avds`.
+The offline suite requires a populated Gradle cache, including test dependencies, and the NDK/CMake toolchain. For a first checkout, run `./gradlew.bat --no-daemon testDebugUnitTest :scene:test :store:test assembleDebugAndroidTest` with network access after setting up the build environment. Choose an installed x86_64 AVD from `emulator -list-avds`.
 
 ```powershell
 pwsh -NoProfile -File scripts/test-offline.ps1 -Avd '<avd-name>' -Output out/verification
@@ -37,15 +38,17 @@ python scripts/verify-run.py out/verification app/build/android/outputs/apk/debu
 
 With no `-Avd`, the script runs host checks and builds the device tests. Supplying `-Avd` also starts a read-only emulator overlay, runs instrumentation, exercises the UI and paired transfer, and force-stops the app after each of 20 strokes. Use a fresh output directory for each run. Keep the APK alongside its report if you need to verify it after rebuilding. The verifier checks the APK hash, instrumented test output, page history, transfers, interactions and recovery records.
 
+The [formula module](math/README.md) tests 190 mathematical examples, subexpression placement and streaming updates on the JVM. Android instrumentation exercises the same examples on Canvas and checks subexpression selection with offline AI replay. The optional [KaTeX comparison](tools/layout_compare/README.md) uses a local browser and the official KaTeX package. The [font generator](tools/math-fonts/README.md) verifies all 19 bundled faces and rebuilds their metrics.
+
 ## Source map
 
 | Module | Responsibility |
 | --- | --- |
 | `scene` | Page geometry, item IDs, editing, targets and history |
 | `store` | Append-only `.sgp` transactions, snapshots and interrupted-tail recovery |
-| `math` | RaTeX fork, Rust/JNI binary layout, drawing and subexpression bounds |
+| `math` | Parsing, layout, drawing, subexpression boxes and source ranges in the Kotlin fork of huarangmeng/latex |
 | `canvas` | Input adapters, Jetpack Ink, five-layer rendering and page snapshots |
-| `ai` | QuickJS-ng, JS harness, session journal, recorded calls and Starry rules |
+| `ai` | QuickJS-ng (C/JNI), JS harness, session journal, recorded calls and Starry rules |
 | `app` | Compose screens, notebook lifecycle, validated paper edits, components, study and sharing |
 
 Raw page logs may contain private drafts, discarded edits and temporary responses. Keep them local. Use the filtered export for sharing. See the [SGP tools](tools/sgp/README.md), [independent checks](tools/checks/README.md), [Starry replay](tools/starry/README.md), [MCP server](tools/mcp/README.md) and [Obsidian plugin prototype](tools/obsidian/README.md).

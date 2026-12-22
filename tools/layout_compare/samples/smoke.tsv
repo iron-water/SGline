@@ -1,0 +1,16 @@
+x	assert=ok
+a+b=c	assert=ok
+\frac{a}{b}	assert=ok
+\sqrt{x}	assert=ok
+\sum_{i=1}^{n} i	assert=ok
+\int_0^1 x^2\,dx	assert=ok
+\begin{pmatrix}a&b\\c&d\end{pmatrix}	assert=ok
+\left(\frac{a}{b}\right)	assert=ok
+\lim_{x\to 0}\frac{\sin x}{x}	assert=ok
+\hat{x}+\vec{a}+\overline{AB}	assert=ok
+\binom{n}{k}	assert=ok
+\text{hello world}	assert=ok
+a \\ b	assert=multiline
+\begin{aligned}a&=b\\c&=d\end{aligned}	assert=aligned
+\ce{H2O}	assert=unsupported-by-katex
+\unknowncommand{x}	assert=unsupported-by-katex
