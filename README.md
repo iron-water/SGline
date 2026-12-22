@@ -50,4 +50,4 @@ With no `-Avd`, the script runs host checks and builds the device tests. Supplyi
 
 Raw page logs may contain private drafts, discarded edits and temporary responses. Keep them local. Use the filtered export for sharing. See the [SGP tools](tools/sgp/README.md), [independent checks](tools/checks/README.md), [Starry replay](tools/starry/README.md), [MCP server](tools/mcp/README.md) and [Obsidian plugin prototype](tools/obsidian/README.md).
 
-[MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+[APACHE2.0NC-1.0](LICENSE) (Apache 2.0 terms with an Anthropic exclusion: https://github.com/tacticodotai/apache2.0nc) · [Third-party notices](THIRD-PARTY-NOTICES.md)

@@ -1,6 +1,6 @@
 # Third-party notices
 
-SGline's own code is distributed under the [MIT license](LICENSE). The following components retain their own notices and terms.
+SGline's own code is distributed under [APACHE2.0NC-1.0](LICENSE) (Apache 2.0 terms with an Anthropic exclusion: https://github.com/tacticodotai/apache2.0nc). The following components retain their own notices and terms.
 
 | Component | Material in this tree | License and attribution |
 | --- | --- | --- |

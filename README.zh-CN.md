@@ -50,4 +50,4 @@ python scripts/verify-run.py out/verification app/build/android/outputs/apk/debu
 
 原始页面日志可能含有背面草稿、已撤销记录和临时回答，应保留在本机。对外分享使用过滤后的导出。另见 [SGP 工具](tools/sgp/README.md)、[独立校验器](tools/checks/README.md)、[Starry 重算](tools/starry/README.md)、[MCP 服务](tools/mcp/README.md) 和 [Obsidian 插件原型](tools/obsidian/README.md)。
 
-[MIT 许可证](LICENSE) · [第三方许可](THIRD-PARTY-NOTICES.md)
+[APACHE2.0NC-1.0](LICENSE)（Apache 2.0 条款 + 排除 Anthropic 使用：https://github.com/tacticodotai/apache2.0nc）· [第三方许可](THIRD-PARTY-NOTICES.md)
