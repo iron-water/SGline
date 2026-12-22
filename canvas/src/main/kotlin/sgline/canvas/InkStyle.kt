@@ -1,11 +1,15 @@
 package sgline.canvas
 
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
 import android.util.LruCache
 import androidx.ink.brush.Brush as InkBrush
 import androidx.ink.brush.InputToolType
 import androidx.ink.brush.SelfOverlap
 import androidx.ink.brush.StockBrushes
+import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
 import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke as InkStroke
 import androidx.ink.strokes.StrokeInput
@@ -22,7 +26,7 @@ internal class InkStyle {
 
     fun brush(style: Brush, dark: Boolean, author: Author = Author.USER, kept: Boolean = true): InkBrush {
         val color = strokeColor(style, dark, author, kept)
-        val width = style.width.takeIf { it.isFinite() && it > 0f }?.coerceIn(.1f, 128f) ?: defaultBrush.width
+        val width = safeWidth(style)
         val key = style.copy(color = color, width = width)
         return brushes.get(key) ?: InkBrush.createWithColorIntArgb(
             if (style.tool == Tool.HIGHLIGHTER) marker else pen,
@@ -32,7 +36,41 @@ internal class InkStyle {
         ).also { brushes.put(key, it) }
     }
 
-    fun replay(stroke: Stroke, dark: Boolean): InkStroke? {
+    fun replay(stroke: Stroke, dark: Boolean, handedOff: InkStroke? = null): PreparedInk? {
+        // Generated marks are geometric paths. Their point indices carry ordering only.
+        // Treating them as stylus samples makes Ink smooth away the far end of small ellipses.
+        if (stroke.author == Author.AI && stroke.brush.tool == Tool.PEN) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = safeWidth(stroke.brush)
+                color = strokeColor(stroke.brush, dark, stroke.author, stroke.kept)
+            }
+            val path = Path()
+            var first: Pt? = null
+            for (p in stroke.points) {
+                if (!p.x.isFinite() || !p.y.isFinite()) continue
+                if (first == null) {
+                    first = p
+                    path.moveTo(p.x, p.y)
+                } else path.lineTo(p.x, p.y)
+            }
+            val start = first ?: return null
+            return PreparedInk { canvas, _, _ ->
+                if (path.isEmpty) canvas.drawPoint(start.x, start.y, paint) else canvas.drawPath(path, paint)
+            }
+        }
+        val brush = brush(stroke.brush, dark, stroke.author, stroke.kept)
+        val ink = when {
+            handedOff == null -> fromPoints(stroke, brush) ?: return null
+            handedOff.brush == brush -> handedOff
+            else -> handedOff.copy(brush)
+        }
+        return PreparedInk { canvas, renderer, transform -> renderer.draw(canvas, ink, transform) }
+    }
+
+    private fun fromPoints(stroke: Stroke, brush: InkBrush): InkStroke? {
         val inputs = MutableStrokeInputBatch()
         var previous: Pt? = null
         for (raw in stroke.points) {
@@ -43,11 +81,13 @@ internal class InkStyle {
             previous = point
         }
         if (inputs.isEmpty()) return null
-        return InkStroke(brush(stroke.brush, dark, stroke.author, stroke.kept), inputs)
+        return InkStroke(brush, inputs)
     }
 
     companion object {
         private val defaultBrush = Brush()
+        private fun safeWidth(brush: Brush) =
+            brush.width.takeIf { it.isFinite() && it > 0f }?.coerceIn(.1f, 128f) ?: defaultBrush.width
 
         private fun strokeColor(style: Brush, dark: Boolean, author: Author, kept: Boolean): Int {
             val rgb = style.color and 0x00ffffff
@@ -64,6 +104,10 @@ internal class InkStyle {
             return (opacity shl 24) or color
         }
     }
+}
+
+internal fun interface PreparedInk {
+    fun draw(canvas: Canvas, renderer: CanvasStrokeRenderer, transform: Matrix)
 }
 
 // The stored format carries pressure and tilt for every point. Replay uses the same Ink tool

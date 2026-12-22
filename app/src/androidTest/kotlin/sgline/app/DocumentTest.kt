@@ -7,9 +7,14 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.*
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import sgline.ai.replay.Replay
+import sgline.ai.session.Session
 import sgline.app.export.Export
+import sgline.app.operations.Operations
+import sgline.app.snapshot.Sheets
 import sgline.app.library.Library
 import sgline.scene.*
 import sgline.store.PageLog
@@ -22,6 +27,62 @@ class DocumentTest {
             val d = Document.open(library,null,1)
             runBlocking { withTimeout(15000) { test(library,d) } }
         } finally { root.deleteRecursively() }
+    }
+
+    @Test fun scaledFormulaDenominatorSurvivesSnapshotAndOfflineCircle() = runWithBook { _, d ->
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val cache = Objects(ctx, d.dir)
+        val source = """\frac{x}{\sqrt{n+1}}"""
+        val formula = cache.formula(source)
+        val scale = .75f
+        val obj = Obj("F4", "formula", Box(100f, 160f, 100f + formula.width * scale, 160f + formula.height * scale), source)
+        cache.prepare(obj)
+        assertSame(formula, cache.formula(source))
+        val items = listOf(obj)
+        val index = Targets.index(items) + cache.parts(items)
+        val key = "F4.den"
+        val den = index.getValue(key)
+        val local = formula.parts.getValue("den")
+        assertEquals(100f + local.cx * scale, den.cx, .01f)
+        assertEquals(160f + local.cy * scale, den.cy, .01f)
+        assertEquals(local.width * scale, den.width, .01f)
+        val range = formula.sourceRanges.getValue("den")
+        assertEquals("""{\sqrt{n+1}}""", source.substring(range.start, range.endExclusive))
+        val capture = Sheets.capture(items, index, "", 1, den, Paper.PLAIN) { c, o -> cache.draw(c, o, false) }
+        val snapshot = capture.getJSONObject("snapshot")
+        val entry = snapshot.getJSONArray("objects").getJSONObject(0)
+        assertEquals(source, entry.getString("tex"))
+        val parts = entry.getJSONArray("parts")
+        val part = (0 until parts.length()).map { parts.getJSONObject(it) }.single { it.getString("id") == key }
+        assertEquals(den.left.toDouble(), part.getJSONObject("box").getDouble("left"), .01)
+        val session = Session(ctx, d.dir)
+        val request = session.event("ask", JSONObject().put("target", key).put("verb", "ask").put("context", snapshot)).single()
+        val call = Replay(ctx).calls("ask", key).first().put("req", request.getLong("id")).put("id", "c0")
+        val apply = session.event("call", call).single()
+        val stroke = Operations.plan(listOf(apply), items, index, d::fresh).put.single() as Stroke
+        assertEquals(Author.AI, stroke.author)
+        assertFalse(stroke.kept)
+        assertEquals(den.cx, stroke.box.cx, .01f)
+        assertEquals(den.cy, stroke.box.cy, .01f)
+        assertTrue(stroke.box.width > den.width && stroke.box.height > den.height)
+        assertEquals(stroke.points.first().x, stroke.points.last().x, .01f)
+        assertEquals(stroke.points.first().y, stroke.points.last().y, .01f)
+        val bitmap = Sheets.render(items + stroke, Paper.PLAIN) { c, o -> cache.draw(c, o, false) }
+        try {
+            fun hasPixel(box: Box, test: (Int) -> Boolean) = (box.top.toInt()..box.bottom.toInt()).any { y ->
+                (box.left.toInt()..box.right.toInt()).any { x -> test(bitmap.getPixel(x, y)) }
+            }
+            assertTrue(hasPixel(den) { Color.red(it) < 100 && Color.green(it) < 100 })
+            // Validate the rendered contour on all sides. A smoothed, displaced oval can still
+            // intersect some pixels inside the expected box while excluding the radical.
+            for (point in listOf(0, 8, 16, 24).map(stroke.points::get)) {
+                val edge = Box(point.x, point.y, point.x, point.y).pad(1.5f)
+                assertTrue("Missing circle edge at $point", hasPixel(edge) { Color.green(it) > Color.red(it) + 25 })
+            }
+            File(ctx.cacheDir, "formula-circle.png").outputStream().use {
+                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally { bitmap.recycle() }
     }
 
     @Test fun importedPagesCannotChangeSidesOrBooks() = runWithBook { library,d ->

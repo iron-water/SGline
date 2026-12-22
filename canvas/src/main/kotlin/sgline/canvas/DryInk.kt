@@ -19,11 +19,7 @@ internal class DryInk(private val style: InkStyle, private val renderer: () -> C
         private val handedOff: InkStroke?) {
         val bounds = source.box.pad(maxOf(2f, source.brush.width.takeIf(Float::isFinite) ?: 0f))
         val ink by lazy(LazyThreadSafetyMode.NONE) {
-            if (handedOff == null) style.replay(source, dark)
-            else {
-                val brush = style.brush(source.brush, dark, source.author, source.kept)
-                if (handedOff.brush == brush) handedOff else handedOff.copy(brush)
-            }
+            style.replay(source, dark, handedOff)
         }
 
         fun matches(stroke: Stroke, dark: Boolean, ink: InkStroke?): Boolean =
@@ -102,7 +98,7 @@ internal class DryInk(private val style: InkStyle, private val renderer: () -> C
         val canvas = Canvas(bitmap)
         canvas.concat(transform)
         for (line in lines) {
-            line.ink?.let { renderer().draw(canvas, it, transform) }
+            line.ink?.draw(canvas, renderer(), transform)
         }
         return Tile(scale, rasterBounds, bitmap)
     }

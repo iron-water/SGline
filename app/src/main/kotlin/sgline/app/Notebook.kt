@@ -232,11 +232,13 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
         if (at != null && panel != "correct" && interact(at,p)) return true
         if (at != null && at.qa.isNotEmpty()) { answer = at.qa; return true }
         if (panel == "correct" || target != null) {
-            val id = objects.parts(shown).filterValues { it.contains(p.x, p.y) }.minByOrNull { it.value.width * it.value.height }?.key
+            val parts = objects.parts(shown)
+            val id = parts.entries.asSequence().filter { it.value.contains(p.x, p.y) }
+                .minByOrNull { it.value.width * it.value.height }?.key
                 ?: Targets.pick(shown, emptyList(), p)
             if (id != null) {
                 val correcting = panel == "correct"; panel = ""
-                flash(id, (Targets.index(shown) + objects.parts(shown))[id]); if (correcting) dialog?.ask("ask")
+                flash(id, parts[id] ?: Targets.index(shown)[id]); if (correcting) dialog?.ask("ask")
                 return true
             }
         }

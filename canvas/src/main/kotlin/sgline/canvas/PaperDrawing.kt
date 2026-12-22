@@ -68,7 +68,7 @@ internal class PaperDrawing(private val style: InkStyle) {
                         val area = Box(clip.left.toFloat(), clip.top.toFloat(), clip.right.toFloat(), clip.bottom.toFloat())
                         val transform = Matrix(pageToBitmap).apply { preTranslate(0f, offset) }
                         for ((bounds, stroke) in layer) {
-                            if (bounds.intersects(area)) stroke.value?.let { renderer.draw(canvas, it, transform) }
+                            if (bounds.intersects(area)) stroke.value?.draw(canvas, renderer, transform)
                         }
                     }
                 }

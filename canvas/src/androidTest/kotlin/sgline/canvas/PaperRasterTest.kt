@@ -1,13 +1,19 @@
 package sgline.canvas
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import sgline.scene.Author
 import sgline.scene.Box
+import sgline.scene.Brush
+import sgline.scene.Pt
+import sgline.scene.Stroke
 import sgline.scene.Obj
 import sgline.scene.PAGE_H
 import sgline.scene.PAGE_W
@@ -49,6 +55,32 @@ class PaperRasterTest {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    @Test fun generatedCircleKeepsItsFourExtremaAcrossTilesAndSnapshots() {
+        val points = List(33) { i ->
+            val a = Math.PI * 2 * i / 32
+            Pt(192f + 27f * kotlin.math.cos(a).toFloat(), 112f + 11f * kotlin.math.sin(a).toFloat(), ms = i)
+        }
+        val stroke = Stroke("A1", points, Brush(width = 1.8f), author = Author.AI, kept = false)
+        val layout = PaperLayout.of(emptyMap())
+        val drawing = PaperDrawing(InkStyle())
+        val live = Bitmap.createBitmap(300, 180, Bitmap.Config.ARGB_8888)
+        try {
+            for (kept in listOf(false, true)) {
+                val items = listOf(stroke.copy(kept = kept))
+                drawing.update(items, items, false, emptyMap())
+                drawing.draw(Canvas(live), layout, Paper.PLAIN, false, null, 1f)
+                val snapshot = drawing.snapshot(items, layout, Paper.PLAIN, false)
+                try {
+                    for (image in listOf(live, snapshot)) for (i in listOf(0, 8, 16, 24)) {
+                        val p = points[i]
+                        val pixel = image.getPixel(p.x.toInt(), p.y.toInt())
+                        assertTrue("Missing contour at $p", Color.green(pixel) > Color.red(pixel) + 25)
+                    }
+                } finally { snapshot.recycle() }
+            }
+        } finally { live.recycle() }
     }
 
     private fun draw(canvas: Canvas, obj: Obj) {
