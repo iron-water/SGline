@@ -26,7 +26,16 @@ foreach ($module in $edges.Keys) {
     if (!$files) { $issues.Add("No production Kotlin for $module") }
     foreach ($file in $files) {
         $code = [IO.File]::ReadAllText($file.FullName)
-        if ($code -notmatch "(?m)^package sgline\.$module\b") { $issues.Add("Package mismatch $module/$($file.Name)") }
+        $relative = [IO.Path]::GetRelativePath("$base/src/main/kotlin", $file.FullName).Replace('\','/')
+        $expected = "sgline\.$module\b"
+        if ($module -eq 'math' -and $relative -cmatch '^com/hrm/latex/(base|parser|renderer)/') {
+            $package = $relative.Substring(0, $relative.LastIndexOf('/')).Replace('/','.')
+            $expected = [Regex]::Escape($package) + '\s*$'
+        }
+        if ($code -cnotmatch "(?m)^package $expected") { $issues.Add("Package mismatch $module/$relative") }
+        if ($module -ne 'math' -and $code -match '(?m)^import com\.hrm\.latex\.') {
+            $issues.Add("$module/$relative uses the formula implementation directly")
+        }
         foreach ($match in [regex]::Matches($code, '(?m)^import sgline\.([a-z]+)\b')) {
             if ($match.Groups[1].Value -notin $permitted) { $issues.Add("$module/$($file.Name) imports $($match.Groups[1].Value)") }
         }
