@@ -14,6 +14,37 @@ import org.junit.rules.TemporaryFolder
 class SessionJournalTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    private val assets = HarnessAssets("builtin", "script", "system", "[]")
+    private val idle = """{"state":{"req":0,"timerId":0,"strokes":0,"fresh":[],"erased":[],"touch":[],"round":null,"held":null,"timer":null},"effects":[]}"""
+
+    @Test fun reducerTimeoutRetriesBeforeWritingExactlyOneTransaction() {
+        val dir = temporary.newFolder()
+        val inputs = mutableListOf<String>()
+        val session = Session(dir, assets, { expression ->
+            inputs.add(expression)
+            if (inputs.size == 1) throw IllegalArgumentException("line", IllegalArgumentException("JavaScript execution timed out"))
+            idle
+        })
+        assertTrue(session.event("restart").isEmpty())
+        assertEquals(2, inputs.size)
+        assertEquals(inputs.first(), inputs.last())
+        assertEquals(1, File(dir, "session.jsonl").readLines().count { JSONObject(it).has("event") })
+    }
+
+    @Test fun reducerRetryIsBoundedAndScriptsAreNeverRetried() {
+        for ((message, attempts) in listOf("JavaScript execution timed out" to 2, "invalid operation" to 1)) {
+            val dir = temporary.newFolder()
+            var calls = 0
+            val session = Session(dir, assets, { calls++; throw IllegalArgumentException(message) })
+            assertTrue(runCatching { session.event("restart") }.isFailure)
+            assertEquals(attempts, calls)
+            assertTrue(File(dir, "session.jsonl").readLines().none { JSONObject(it).has("event") })
+            val script = JSONObject("""{"type":"script","arguments":{"code":"return 0"}}""")
+            assertFalse(session.runScript(script).getBoolean("ok"))
+            assertEquals(attempts + 1, calls)
+        }
+    }
+
     @Test fun checkpointAndTailRestoreTheSamePrefix() {
         val directory = temporary.newFolder()
         val journal = SessionJournal(directory)

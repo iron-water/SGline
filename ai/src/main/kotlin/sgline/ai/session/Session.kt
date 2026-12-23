@@ -9,6 +9,9 @@ import org.json.JSONException
 import org.json.JSONObject
 import sgline.ai.QuickJs
 
+private fun IllegalArgumentException.isEngineTimeout() =
+    (cause ?: this).message == "JavaScript execution timed out"
+
 internal data class HarnessAssets(val reducer: String, val script: String, val prompt: String, val tools: String) {
     constructor(context: Context) : this(
         context.harnessAsset("harness.js"), context.harnessAsset("script.js"),
@@ -152,7 +155,15 @@ class Session internal constructor(
         metadata: JSONObject,
         config: JSONObject,
     ): SessionTransaction<List<JSONObject>> {
-        val reduced = invoke(source, input)
+        // The built-in reducer is pure and no effect has been dispatched yet. If its
+        // wall-clock budget expires, a fresh VM can replay this exact input once.
+        // Overrides and user scripts always have a single attempt.
+        val reduced = try {
+            invoke(source, input)
+        } catch (failure: IllegalArgumentException) {
+            if (!profile.startsWith("builtin") || !failure.isEngineTimeout()) throw failure
+            invoke(source, input)
+        }
         val state = reduced.getJSONObject("state")
         val effects = reduced.getJSONArray("effects")
         val nextMeta = metadata.copyFields().put("profile", profile).put("config", config)
