@@ -1,5 +1,6 @@
 package sgline.app.shelf
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,19 +46,20 @@ import sgline.app.design.sgClickable
 
 @Composable
 internal fun ContinueCard(book: Book, c: SGlineColors, onOpen: () -> Unit) {
+    val ui = LocalUiLanguage.current
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.paper).sgClickable(onClick = onOpen),
     ) {
         PagePreview(book, c, Modifier.fillMaxWidth().height(152.dp), maxWidthPx = 1200)
         Row(
-            Modifier.fillMaxWidth().background(c.ink).padding(horizontal = SGlineSpacing.lg, vertical = SGlineSpacing.md),
+            Modifier.fillMaxWidth().background(c.cover).padding(horizontal = SGlineSpacing.lg, vertical = SGlineSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(SGlineSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("继续写", color = c.paper, style = MaterialTheme.typography.titleMedium)
+            Text(ui.resume, color = c.onCover, style = MaterialTheme.typography.titleMedium)
             Text(
-                ShelfLogic.continueCaption(book),
-                color = c.paper.copy(alpha = 0.84f),
+                ShelfLogic.continueCaption(book, ui),
+                color = c.onCover.copy(alpha = 0.84f),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -105,6 +107,7 @@ internal fun BookCard(
     onOpen: (String) -> Unit,
     onAction: (String, String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(c.paper).sgClickable { onOpen(book.id) }) {
         Box(Modifier.matchParentSize()) {
             Spacer(Modifier.width(SGlineSpacing.sm).fillMaxHeight().background(c.spines[ShelfLogic.spineTone(book)]))
@@ -117,14 +120,14 @@ internal fun BookCard(
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             Column(Modifier.padding(SGlineSpacing.lg), verticalArrangement = Arrangement.spacedBy(SGlineSpacing.xs)) {
                 Text(
-                    ShelfLogic.displayTitle(book),
+                    ShelfLogic.displayTitle(book, ui),
                     color = c.ink,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    ShelfLogic.meta(book, now, zone),
+                    ShelfLogic.meta(book, now, zone, ui),
                     color = c.mute,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
@@ -137,24 +140,25 @@ internal fun BookCard(
 
 @Composable
 private fun BookMenu(book: Book, c: SGlineColors, onAction: (String, String) -> Unit, modifier: Modifier) {
+    val ui = LocalUiLanguage.current
     var open by remember(book.id) { mutableStateOf(false) }
     Box(modifier) {
         Box(
             Modifier.size(SGlineSpacing.touch).clip(CircleShape).background(c.paper).sgClickable { open = true },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(SGlineIcons.More, "${ShelfLogic.displayTitle(book)}的选项", tint = c.mute)
+            Icon(SGlineIcons.More, ui.bookOptions(ShelfLogic.displayTitle(book, ui)), tint = c.mute)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("改名") },
+                text = { Text(ui.rename) },
                 onClick = {
                     open = false
                     onAction(ShelfAction.RENAME, book.id)
                 },
             )
             DropdownMenuItem(
-                text = { Text("移到回收站") },
+                text = { Text(ui.moveToTrash) },
                 onClick = {
                     open = false
                     onAction(ShelfAction.TRASH, book.id)
@@ -166,13 +170,14 @@ private fun BookMenu(book: Book, c: SGlineColors, onAction: (String, String) -> 
 
 @Composable
 internal fun EmptyShelf(c: SGlineColors) {
+    val ui = LocalUiLanguage.current
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.paper).padding(SGlineSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(SGlineSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(SGlineIcons.Shelf, contentDescription = null, modifier = Modifier.size(40.dp), tint = c.mute)
-        Text("还没有笔记", color = c.ink, style = MaterialTheme.typography.titleLarge)
-        Text("点「新的一頁」开始写。", color = c.mute, style = MaterialTheme.typography.bodyMedium)
+        Text(ui.emptyShelf, color = c.ink, style = MaterialTheme.typography.titleLarge)
+        Text(ui.startWriting, color = c.mute, style = MaterialTheme.typography.bodyMedium)
     }
 }

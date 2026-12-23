@@ -1,5 +1,6 @@
 package sgline.app.notes
 
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Stroke
 
 /** 搜尋介面的純邏輯（不依賴 Compose / Android，可單元測試）。 */
@@ -40,15 +41,15 @@ internal object SearchModel {
     }
 
     /** 結果下方的來源標籤：「數學分析，第 3 頁」。 */
-    fun from(title: String, number: Int): String =
-        "${title.trim().ifEmpty { "未命名筆記" }}，第 $number 頁"
+    fun from(title: String, number: Int, ui: UiLanguage = UiLanguage.Chinese): String =
+        ui.sourcePage(title.trim().ifEmpty { ui.untitledBook }, number)
 
     /** 結果數的副標題。 */
-    fun summary(searching: Boolean, done: Boolean, failed: Boolean, count: Int): String = when {
-        failed -> "搜尋未完成"
-        searching -> "正在搜尋…"
-        !done -> "手寫式子或打字，找原筆跡和文字片段"
-        count == 0 -> "沒有找到符合的內容"
-        else -> "手寫和文章裡找到 $count 段"
+    fun summary(searching: Boolean, done: Boolean, failed: Boolean, count: Int, ui: UiLanguage = UiLanguage.Chinese): String = when {
+        failed -> ui.searchFailed
+        searching -> ui.searching
+        !done -> ui.searchHelp
+        count == 0 -> ui.noMatches
+        else -> ui.matchCount(count)
     }
 }

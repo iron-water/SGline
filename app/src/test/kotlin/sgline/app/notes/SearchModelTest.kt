@@ -41,16 +41,16 @@ class SearchModelTest {
 
     @Test
     fun fromLabelFallsBackToUnnamedNote() {
-        assertEquals("數學分析，第 3 頁", SearchModel.from("數學分析", 3))
-        assertEquals("未命名筆記，第 1 頁", SearchModel.from("  ", 1))
+        assertEquals("數學分析，第 3 页", SearchModel.from("數學分析", 3))
+        assertEquals("未命名笔记，第 1 页", SearchModel.from("  ", 1))
     }
 
     @Test
     fun summaryDescribesEachSearchState() {
-        assertEquals("手寫式子或打字，找原筆跡和文字片段", SearchModel.summary(false, false, false, 0))
-        assertEquals("正在搜尋…", SearchModel.summary(true, false, false, 0))
-        assertEquals("沒有找到符合的內容", SearchModel.summary(false, true, false, 0))
-        assertEquals("手寫和文章裡找到 5 段", SearchModel.summary(false, true, false, 5))
-        assertEquals("搜尋未完成", SearchModel.summary(false, false, true, 0))
+        assertEquals("手写公式或打字，查找原笔迹和文字片段", SearchModel.summary(false, false, false, 0))
+        assertEquals("正在搜索…", SearchModel.summary(true, false, false, 0))
+        assertEquals("没有找到符合的内容", SearchModel.summary(false, true, false, 0))
+        assertEquals("手写和文字中找到 5 段", SearchModel.summary(false, true, false, 5))
+        assertEquals("搜索未完成", SearchModel.summary(false, false, true, 0))
     }
 }

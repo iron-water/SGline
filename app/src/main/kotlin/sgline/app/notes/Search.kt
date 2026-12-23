@@ -1,5 +1,6 @@
 package sgline.app.notes
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.Canvas
@@ -78,6 +79,7 @@ import kotlin.math.min
  */
 @Composable
 fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val colors = LocalSGlineColors.current
     val c = with(colors) { FindColors(bar, paper, ink, mute, line, sel, sel) }
     val owner = LocalOnBackPressedDispatcherOwner.current
@@ -93,7 +95,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
     var failed by remember { mutableStateOf(false) }
     val inkList = ink.toList()
 
-    LaunchedEffect(query, inkList) {
+    LaunchedEffect(query, inkList, ui) {
         if (SearchModel.isBlank(query, inkList)) {
             found = emptyList()
             searching = false
@@ -105,7 +107,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
         failed = false
         delay(250)
         try {
-            val results = withContext(Dispatchers.IO) { Notes.find(library, query, inkList) }
+            val results = withContext(Dispatchers.IO) { Notes.find(library, query, inkList, ui) }
             found = results
             done = true
         } catch (cancel: CancellationException) {
@@ -124,11 +126,11 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                 Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FindButton("‹ 返回", c, onBack)
+                FindButton(ui.searchBack, c, onBack)
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "搜索",
+                        ui.search,
                         color = c.ink,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
@@ -137,7 +139,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        SearchModel.summary(searching, done, failed, found.size),
+                        SearchModel.summary(searching, done, failed, found.size, ui),
                         color = c.mute,
                         fontSize = 15.sp,
                         maxLines = 1,
@@ -152,7 +154,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                     onValueChange = { query = it.replace('\n', ' ').take(120) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("输入文字搜索笔记", color = c.mute) },
+                    placeholder = { Text(ui.typeSearch, color = c.mute) },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = c.ink,
@@ -168,8 +170,8 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FindButton("改用手写", c) { keyboard = false }
-                    FindButton("清除", c) { query = ""; ink.clear() }
+                    FindButton(ui.useHandwriting, c) { keyboard = false }
+                    FindButton(ui.clear, c) { query = ""; ink.clear() }
                 }
             } else {
                 InkPad(
@@ -199,7 +201,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                             InkPreview(item.strokes, c.ink, Modifier.fillMaxWidth().height(72.dp))
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                SearchModel.from(item.title, hit.number) + " · " + hit.snippet,
+                                SearchModel.from(item.title, hit.number, ui) + " · " + hit.snippet,
                                 color = c.mute,
                                 fontSize = 14.sp,
                             )
@@ -216,7 +218,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                                 lineHeight = 26.sp,
                             )
                             Spacer(Modifier.height(6.dp))
-                            Text(SearchModel.from(item.title, hit.number), color = c.mute, fontSize = 14.sp)
+                            Text(SearchModel.from(item.title, hit.number, ui), color = c.mute, fontSize = 14.sp)
                         }
                     }
                 }
@@ -236,6 +238,7 @@ private fun InkPad(
     onKeyboard: () -> Unit,
     onClear: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val currentOnLive by rememberUpdatedState(onLive)
     val currentOnAdd by rememberUpdatedState(onAdd)
     Box(
@@ -284,7 +287,7 @@ private fun InkPad(
         }
         if (ink.isEmpty() && live == null) {
             Text(
-                "在这里手写要搜索的公式或文字",
+                ui.inkSearchHint,
                 Modifier.align(Alignment.CenterStart).padding(24.dp),
                 color = c.mute,
                 fontSize = 16.sp,
@@ -294,8 +297,8 @@ private fun InkPad(
             Modifier.align(Alignment.BottomEnd).padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FindButton("改用键盘", c, onKeyboard)
-            FindButton("清除", c, onClear)
+            FindButton(ui.useKeyboard, c, onKeyboard)
+            FindButton(ui.clear, c, onClear)
         }
     }
 }

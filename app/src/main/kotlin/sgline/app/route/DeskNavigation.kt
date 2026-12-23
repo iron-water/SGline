@@ -1,5 +1,6 @@
 package sgline.app.route
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,13 +21,14 @@ private val destinations = listOf(AppRoute.Shelf, AppRoute.Courses, null, AppRou
 
 @Composable
 internal fun DeskNavigation(route: AppRoute, onSelect: (AppRoute) -> Unit, newPage: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val colors = MaterialTheme.colorScheme
-    val labels = listOf("书架", "课程", "新的一頁", "搜索", "设置")
+    val labels = listOf(ui.shelf, ui.courses, ui.newPage, ui.search, ui.settings)
     val icons = listOf(SGlineIcons.Shelf, SGlineIcons.Courses, SGlineIcons.Plus, SGlineIcons.Search, SGlineIcons.Settings)
     Surface(color = colors.surface) {
         BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = SGlineSpacing.sm)) {
             val width = maxWidth / destinations.size
-            val pill = minOf(70.dp, width - SGlineSpacing.sm)
+            val pill = minOf(70.dp, (width - SGlineSpacing.sm).coerceAtLeast(1.dp))
             val x by animateDpAsState(width * destinations.indexOf(route).coerceAtLeast(0),
                 SGlineMotion.spring(), label = "selected tab")
             Box(Modifier.offset(y = 6.dp).width(pill).height(34.dp).graphicsLayer {

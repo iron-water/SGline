@@ -1,5 +1,6 @@
 package sgline.app.notes
 
+import sgline.app.i18n.UiLanguage
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,7 +71,7 @@ object Notes {
     fun search(library: Library, text: String, ink: List<Stroke>): List<Hit> =
         find(library, text, ink).map { it.hit }
 
-    internal fun find(library: Library, text: String, ink: List<Stroke>): List<Found> {
+    internal fun find(library: Library, text: String, ink: List<Stroke>, ui: UiLanguage = UiLanguage.Chinese): List<Found> {
         val terms = terms(text)
         val query = ink.filter { it.points.isNotEmpty() }
         val queryShape = if (query.isEmpty()) null else InkShape.shape(query)
@@ -87,7 +88,7 @@ object Notes {
                 val page = readPage(library, book.id, number) ?: continue
                 val front = page.items.filter { it.side == Side.FRONT }
                 if (terms.isNotEmpty()) collectText(front, book, number, terms, textHits)
-                if (queryShape != null) collectInk(front, book, number, queryShape, inkHits)
+                if (queryShape != null) collectInk(front, book, number, queryShape, inkHits, ui)
             }
         }
         val byInk = inkHits.sortedByDescending { it.first }.map { it.second }
@@ -114,11 +115,12 @@ object Notes {
         number: Int,
         query: InkShape.Shape,
         out: MutableList<Pair<Float, Found>>,
+        ui: UiLanguage,
     ) {
         for (row in rows(front)) {
             val score = row.score(query)
             if (score < InkShape.THRESHOLD) continue
-            val snippet = "手寫 · ${row.id} · ${row.strokes.size} 筆"
+            val snippet = "${ui.ink} · ${row.id} · ${ui.strokes(row.strokes.size)}"
             out.add(score to Found(Hit(book.id, number, row.id, snippet), book.title, row.strokes, emptyList()))
         }
     }
@@ -275,7 +277,10 @@ object Notes {
 
     // ------------------------------------------------------------- organize
 
-    fun organize(pages: Map<Int, Page>, fresh: (String) -> String): Edit {
+    fun organize(pages: Map<Int, Page>, fresh: (String) -> String): Edit =
+        organize(pages, UiLanguage.Chinese, fresh)
+
+    internal fun organize(pages: Map<Int, Page>, ui: UiLanguage, fresh: (String) -> String): Edit {
         val ordered = pages.toSortedMap()
         val blocks = ArrayList<Block>()
         for ((number, page) in ordered) blocks.addAll(blocksOf(number, page))
@@ -285,8 +290,8 @@ object Notes {
         var y = TOP
         var overflow = 0
         var stopped = false
-        // 先留一行給「版面已滿」的 AI 說明，有溢出時一定放得下。
-        val limit = BOTTOM - NOTE_RESERVE
+        // The English overflow notice may wrap. Reserve its measured rows before placing any content.
+        val limit = BOTTOM - textSize(ui.overflow(blocks.size)).second - GAP
 
         val withBlocks = blocks.map { it.page }.distinct().sorted()
         put.add(
@@ -294,7 +299,7 @@ object Notes {
                 id = fresh("T"),
                 kind = "text",
                 box = Box(MARGIN, y, PAGE_W - MARGIN, y + TITLE_H),
-                body = "整理稿 · ${rangeLabel(withBlocks)}",
+                body = ui.studyDraft(rangeLabel(withBlocks, ui)),
                 author = Author.AI,
                 side = Side.FRONT,
                 qa = "",
@@ -311,7 +316,9 @@ object Notes {
                 overflow += pageBlocks.size
                 continue
             }
-            if (y + SECTION_H > limit) {
+            val heading = "${ui.page(number)} · ${summary(pageBlocks, ui)}"
+            val headingHeight = textSize(heading).second
+            if (y + headingHeight + GAP + sizeOf(pageBlocks.first()).second > limit) {
                 stopped = true
                 overflow += pageBlocks.size
                 continue
@@ -320,8 +327,8 @@ object Notes {
                 Obj(
                     id = fresh("T"),
                     kind = "text",
-                    box = Box(MARGIN, y, PAGE_W - MARGIN, y + SECTION_H),
-                    body = "第 $number 頁 · ${summary(pageBlocks)}",
+                    box = Box(MARGIN, y, PAGE_W - MARGIN, y + headingHeight),
+                    body = heading,
                     author = Author.AI,
                     side = Side.FRONT,
                     qa = "",
@@ -329,7 +336,7 @@ object Notes {
                     source = "",
                 ),
             )
-            y += SECTION_H + 4f
+            y += headingHeight + GAP
             for (block in pageBlocks) {
                 if (stopped) {
                     overflow++
@@ -341,13 +348,13 @@ object Notes {
                     overflow++
                     continue
                 }
-                put.add(place(block, Box(MARGIN, y, MARGIN + width, y + height), fresh))
+                put.add(place(block, Box(MARGIN, y, MARGIN + width, y + height), ui, fresh))
                 y += height + GAP
             }
         }
 
         if (overflow > 0) {
-            val note = "版面已滿，其餘 $overflow 項未排入；請看原稿。"
+            val note = ui.overflow(overflow)
             val (width, height) = textSize(note)
             if (y + height <= BOTTOM) {
                 put.add(
@@ -399,31 +406,31 @@ object Notes {
         return out.sortedWith(compareBy({ it.box.top }, { it.box.left }))
     }
 
-    private fun rangeLabel(pages: List<Int>): String {
-        val first = pages.firstOrNull() ?: return "第 0 頁"
+    private fun rangeLabel(pages: List<Int>, ui: UiLanguage): String {
+        val first = pages.firstOrNull() ?: return ui.page(0)
         val last = pages.lastOrNull() ?: first
-        return if (first == last) "第 $first 頁" else "第 $first–$last 頁"
+        return if (first == last) ui.page(first) else ui.pageRange(first, last)
     }
 
-    private fun summary(blocks: List<Block>): String {
+    private fun summary(blocks: List<Block>, ui: UiLanguage): String {
         val counts = LinkedHashMap<String, Int>()
         for (block in blocks) {
             val label = when (block) {
-                is Block.Ink -> "手寫"
-                is Block.Ref -> labelOf(block.obj)
+                is Block.Ink -> ui.ink
+                is Block.Ref -> labelOf(block.obj, ui)
             }
             counts[label] = (counts[label] ?: 0) + 1
         }
-        return counts.entries.joinToString("、") { "${it.key} ${it.value}" }
+        return counts.entries.joinToString(ui.separator) { "${it.key} ${it.value}" }
     }
 
-    private fun labelOf(obj: Obj): String = when {
-        obj.kind == "text" && obj.author == Author.AI -> "回答"
-        obj.kind == "text" -> "文字"
-        obj.kind == "formula" -> "公式"
-        obj.kind == "image" -> "圖"
-        obj.kind == "source" -> "引用"
-        else -> "元件"
+    private fun labelOf(obj: Obj, ui: UiLanguage): String = when {
+        obj.kind == "text" && obj.author == Author.AI -> ui.answer
+        obj.kind == "text" -> ui.text
+        obj.kind == "formula" -> ui.formula
+        obj.kind == "image" -> ui.graphic
+        obj.kind == "source" -> ui.reference
+        else -> ui.component
     }
 
     private fun sizeOf(block: Block): Pair<Float, Float> = when (block) {
@@ -463,7 +470,7 @@ object Notes {
         return (width * scale).coerceIn(48f, 300f) to (height * scale).coerceIn(20f, 80f)
     }
 
-    private fun place(block: Block, box: Box, fresh: (String) -> String): Item = when (block) {
+    private fun place(block: Block, box: Box, ui: UiLanguage, fresh: (String) -> String): Item = when (block) {
         is Block.Ref -> Obj(
             id = fresh(prefixOf(block.obj.kind)),
             kind = block.obj.kind,
@@ -480,7 +487,7 @@ object Notes {
             id = fresh("C"),
             kind = "source",
             box = box,
-            body = "手寫 · 第 ${block.page} 頁 · ${block.id}",
+            body = "${ui.ink} · ${ui.page(block.page)} · ${block.id}",
             author = Author.USER,
             side = Side.FRONT,
             qa = "",
@@ -509,8 +516,6 @@ object Notes {
     private const val BOTTOM = PAGE_H - 24f
     private const val GAP = 8f
     private const val TITLE_H = 34f
-    private const val SECTION_H = 26f
-    private const val NOTE_RESERVE = 42f
     private const val FORMULA_H = 52f
     private const val COMPONENT_H = 198f
     private const val COMPONENT_W = 460f

@@ -1,5 +1,6 @@
 package sgline.app.shelf
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ internal fun TrashBody(
     zone: ZoneId,
     onRestore: (String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(SGlineSpacing.lg),
@@ -43,7 +45,7 @@ internal fun TrashBody(
     ) {
         item {
             Text(
-                if (trashed.isEmpty()) "回收站是空的" else "笔记移到回收站后，30 天内可以还原。",
+                if (trashed.isEmpty()) ui.emptyTrash else ui.restoreWindow,
                 color = c.mute,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -61,14 +63,14 @@ internal fun TrashBody(
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SGlineSpacing.xs)) {
                     Text(
-                        ShelfLogic.displayTitle(book),
+                        ShelfLogic.displayTitle(book, ui),
                         color = c.ink,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        ShelfLogic.meta(book, now, zone),
+                        ShelfLogic.meta(book, now, zone, ui),
                         color = c.mute,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
@@ -80,7 +82,7 @@ internal fun TrashBody(
                         .sgClickable { onRestore(book.id) }.padding(horizontal = SGlineSpacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("还原", color = c.ink, style = MaterialTheme.typography.labelLarge)
+                    Text(ui.restore, color = c.ink, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

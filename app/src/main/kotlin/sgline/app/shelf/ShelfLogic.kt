@@ -1,5 +1,6 @@
 package sgline.app.shelf
 
+import sgline.app.i18n.UiLanguage
 import java.time.Instant
 import java.time.ZoneId
 
@@ -40,29 +41,29 @@ object ShelfLogic {
     fun lastPage(pages: Int): Int = pages.coerceAtLeast(1)
 
     /** 日期標籤：今天、昨天、同年級的「月/日」，跨年帶年份。 */
-    fun day(epochMs: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    fun day(epochMs: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), ui: UiLanguage = UiLanguage.Chinese): String {
         val d = localDate(epochMs, zone)
         val t = localDate(now, zone)
         return when {
-            d == t -> "今天"
-            d == t.minusDays(1) -> "昨天"
+            d == t -> ui.today
+            d == t.minusDays(1) -> ui.yesterday
             d.year == t.year -> "${d.monthValue}/${d.dayOfMonth}"
             else -> "${d.year}/${d.monthValue}/${d.dayOfMonth}"
         }
     }
 
     /** 書名；尚未命名時給「未命名」。 */
-    fun displayTitle(book: Book): String = if (book.title.isBlank()) "未命名" else book.title
+    fun displayTitle(book: Book, ui: UiLanguage = UiLanguage.Chinese): String = if (book.title.isBlank()) ui.untitled else book.title
 
     /** 書卡第二行：「37 页，昨天」。 */
-    fun meta(book: Book, now: Long, zone: ZoneId = ZoneId.systemDefault()): String =
-        "${book.pages.coerceAtLeast(0)} 页，${day(book.updated, now, zone)}"
+    fun meta(book: Book, now: Long, zone: ZoneId = ZoneId.systemDefault(), ui: UiLanguage = UiLanguage.Chinese): String =
+        ui.bookSummary(book.pages.coerceAtLeast(0), day(book.updated, now, zone, ui))
 
     /** 「繼續寫」卡片右側：「函數列的一致收斂，第 3 页」。 */
-    fun continueCaption(book: Book): String = "${displayTitle(book)}，第 ${lastPage(book.pages)} 页"
+    fun continueCaption(book: Book, ui: UiLanguage = UiLanguage.Chinese): String = ui.sourcePage(displayTitle(book, ui), lastPage(book.pages))
 
     /** 散頁區標題：「今天写了 5 本」；今天還沒動筆時說「今天还没写」。 */
-    fun todayHeadline(count: Int): String = if (count > 0) "今天写了 $count 本" else "今天还没写"
+    fun todayHeadline(count: Int, ui: UiLanguage = UiLanguage.Chinese): String = if (count > 0) ui.booksToday(count) else ui.nothingToday
 
     /** 改名用的清理：去掉前後空白；空白字串代表取消（回傳 null）。 */
     fun cleanTitle(raw: String): String? = raw.trim().ifEmpty { null }

@@ -110,9 +110,9 @@ class NotesOrganizeTest {
 
         val additions = objects.filter { it.author == Author.AI && it.source.isEmpty() }
         assertEquals(3, additions.size)
-        assertTrue(additions.any { it.body == "整理稿 · 第 1–2 頁" })
-        assertTrue(additions.any { it.body.startsWith("第 1 頁 · ") && it.body.contains("文字 1") && it.body.contains("手寫 1") })
-        assertTrue(additions.any { it.body.startsWith("第 2 頁 · ") })
+        assertTrue(additions.any { it.body == "整理稿 · 第 1–2 页" })
+        assertTrue(additions.any { it.body.startsWith("第 1 页 · ") && it.body.contains("文字 1") && it.body.contains("手写 1") })
+        assertTrue(additions.any { it.body.startsWith("第 2 页 · ") })
     }
 
     @Test
@@ -152,8 +152,28 @@ class NotesOrganizeTest {
 
         val placed = objects.count { it.source.isNotEmpty() }
         assertTrue("placed=$placed", placed in 1..59)
-        assertTrue(note.body.contains("其餘 ${60 - placed} 項"))
+        assertTrue(note.body.contains("还有 ${60 - placed} 项"))
         assertEquals(60 - placed, items.count { original -> objects.none { it.source == "1#${original.id}" } })
+    }
+
+    @Test
+    fun englishSummaryAndOverflowHaveRoomToWrapWithoutDroppingTextOrSources() {
+        val items = listOf(
+            text("T1", "原文"), text("T2", "Answer", author = Author.AI),
+            Obj("P1", "image", Box(40f, 90f, 80f, 130f), "i.png"),
+            Obj("C1", "figure", Box(40f, 140f, 200f, 290f), "{}"),
+            Obj("F1", "formula", Box(40f, 300f, 120f, 340f), "x"),
+        ) + (3..60).map { text("T$it", "source $it", 300f + it * 7) }
+        val result = Notes.organize(mapOf(21 to Page(items)), sgline.app.i18n.UiLanguage.English, Counter().fresh)
+        val objects = result.put.filterIsInstance<Obj>()
+        assertInsidePage(objects)
+        assertNoOverlap(objects)
+        assertTrue(objects[1].body.startsWith("Page 21"))
+        assertTrue(objects[1].box.height >= 52f)
+        assertTrue(objects.any { it.body == "原文" && it.source == "21#T1" })
+        val omitted = items.size - objects.count { it.source.isNotEmpty() }
+        assertTrue(objects.last().body.contains("remaining $omitted items"))
+        assertTrue(objects.last().box.height >= 52f)
     }
 
     @Test

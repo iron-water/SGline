@@ -1,5 +1,6 @@
 package sgline.app.shelf
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -46,6 +47,7 @@ fun Shelf(
     onOpen: (String) -> Unit,
     onAction: (String, String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val c = LocalSGlineColors.current
     var view by rememberSaveable { mutableStateOf(ShelfView.SHELF) }
     val grid = rememberLazyGridState()
@@ -87,8 +89,8 @@ fun Shelf(
                         }
                         item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("全部笔记", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink)
-                                Text(ShelfLogic.todayHeadline(today), style = MaterialTheme.typography.bodyMedium, color = c.mute)
+                                Text(ui.allNotes, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                                Text(ShelfLogic.todayHeadline(today, ui), style = MaterialTheme.typography.bodyMedium, color = c.mute)
                             }
                         }
                         items(alive, key = { "book/${it.id}" }) { book ->
@@ -110,6 +112,7 @@ private fun ShelfHeader(
     onBack: () -> Unit,
     onTrash: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val inTrash = view == ShelfView.TRASH
     Row(
         Modifier.fillMaxWidth().padding(horizontal = SGlineSpacing.lg, vertical = SGlineSpacing.md),
@@ -119,11 +122,11 @@ private fun ShelfHeader(
         if (inTrash) {
             Box(Modifier.size(SGlineSpacing.touch).clip(MaterialTheme.shapes.medium).sgClickable(onClick = onBack),
                 contentAlignment = Alignment.Center) {
-                Icon(SGlineIcons.ChevronLeft, "返回书架", tint = c.ink)
+                Icon(SGlineIcons.ChevronLeft, ui.backShelf, tint = c.ink)
             }
         }
         Text(
-            text = if (inTrash) "回收站" else "书架",
+            text = if (inTrash) ui.trash else ui.shelf,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.headlineMedium,
             color = c.ink,
@@ -133,7 +136,7 @@ private fun ShelfHeader(
         if (!inTrash && trashedCount > 0) {
             Box(Modifier.size(SGlineSpacing.touch).clip(MaterialTheme.shapes.medium).sgClickable(onClick = onTrash),
                 contentAlignment = Alignment.Center) {
-                Icon(SGlineIcons.Trash, "回收站 $trashedCount", tint = c.mute)
+                Icon(SGlineIcons.Trash, "${ui.trash} $trashedCount", tint = c.mute)
             }
         }
     }
