@@ -593,6 +593,7 @@
       "cases": [
         {
           "subId": "wrong-type",
+          "expectOperationsErrorContains": "落紙操作必須屬於同一請求",
           "effect": {
             "type": "query",
             "req": 9,
@@ -607,6 +608,7 @@
         },
         {
           "subId": "req-string",
+          "expectOperationsErrorContains": "參數 req 格式錯誤",
           "effect": {
             "type": "apply",
             "req": "9",
@@ -621,6 +623,7 @@
         },
         {
           "subId": "req-decimal",
+          "expectOperationsErrorContains": "請求編號無效",
           "effect": {
             "type": "apply",
             "req": 9.25,
@@ -635,6 +638,7 @@
         },
         {
           "subId": "id-contains-comma",
+          "expectOperationsErrorContains": "落紙操作編號不能包含逗號",
           "effect": {
             "type": "apply",
             "req": 9,
@@ -649,6 +653,7 @@
         },
         {
           "subId": "arguments-array",
+          "expectOperationsErrorContains": "參數 arguments 格式錯誤",
           "effect": {
             "type": "apply",
             "req": 9,
@@ -660,6 +665,7 @@
         },
         {
           "subId": "arguments-truncated-json-string",
+          "expectErrorContains": "arguments",
           "rawRecording": "{\"choices\":[{\"message\":{\"tool_calls\":[{\"name\":\"mark\",\"arguments\":\"{\\\"target\\\":\"}]}}]}"
         }
       ]
@@ -699,6 +705,7 @@
         },
         {
           "subId": "invalid-tool-name-syntax",
+          "expectOperationsErrorContains": "未知的落紙工具",
           "rawCall": {
             "req": 10,
             "id": "u3",

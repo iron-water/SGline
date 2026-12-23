@@ -86,6 +86,16 @@ class CourseDocumentTest {
     @Test fun linearAlgebra() = roundTrip("linear-algebra")
     @Test fun analysis() = roundTrip("math-analysis")
 
+    @Test fun exactTitleHitsFromEitherCourseOutrankUnrelatedWeakItems() {
+        val courses = listOf("math-analysis", "linear-algebra").map { CourseCodec.fromJson(fixture(it)) }
+        for (course in courses) {
+            val title = course.items.values.first().title
+            val line = CourseMemory.forDialogue(courses, title, limit = 1)
+            assertTrue(line, line.startsWith("- [${course.title} / $title |"))
+            assertEquals(line, CourseMemory.forDialogue(courses.reversed(), title, limit = 1))
+        }
+    }
+
     private fun roundTrip(name: String) {
         val course = CourseCodec.fromJson(fixture(name))
         assertEquals(4, course.chapters.size)

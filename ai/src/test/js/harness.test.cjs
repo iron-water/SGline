@@ -97,6 +97,19 @@ test('unknown and malformed tools become errors without aborting a valid call', 
   ]);
 });
 
+test('unsupported drawing tools get explicit errors and never reach the paper', () => {
+  for (const name of ['draw_magic', 'bad tool name!']) {
+    const { step } = session();
+    step('ask');
+    assert.deepEqual(call(step, 1, 'x', name, { target: 'L17' }), []);
+    const effects = step('end', { req: 1 });
+    assert.deepEqual(types(effects), ['append', 'model']);
+    const receipt = effects[0].calls[0].result;
+    assert.equal(receipt.ok, false);
+    assert.equal(receipt.error, `unknown tool ${name}`);
+  }
+});
+
 test('stream errors keep observed writes and settle outstanding queries', () => {
   const { step } = session();
   step('ask');

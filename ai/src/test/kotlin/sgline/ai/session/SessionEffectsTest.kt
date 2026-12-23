@@ -110,7 +110,12 @@ class SessionEffectsTest {
     @Test fun backsideEventsNeverEnterTheJournalOrEvaluator() {
         val directory = temporary.newFolder()
         val session = Session(directory, HarnessAssets("builtin", "script", "prompt", "[]"), { error("unexpected evaluation") })
-        assertTrue(session.event("ink", obj("back" to true, "lines" to JSONArray().put("private"))).isEmpty())
+        // The UI and recorded events use three spellings of the draft flag.
+        for (event in listOf(obj("side" to "back"), obj("face" to "back"), obj("back" to true))) {
+            event.put("page", 1).put("lines", JSONArray().put("private"))
+            assertTrue(session.event("ink", event).isEmpty())
+            assertTrue(session.event("ask", event).isEmpty())
+        }
         assertTrue(session.event("ask", obj("snapshot" to obj("side" to "back"))).isEmpty())
         assertTrue(session.event("ask", obj("context" to obj("side" to "BACK", "pinned" to "private"))).isEmpty())
         assertFalse(directory.resolve("session.jsonl").exists())

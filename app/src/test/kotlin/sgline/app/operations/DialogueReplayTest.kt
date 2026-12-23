@@ -121,18 +121,30 @@ class DialogueReplayTest(private val name: String, private val input: JSONObject
             row.has("effect") || row.has("rawCall") -> {
                 val effect = row.optJSONObject("effect") ?: row.getJSONObject("rawCall").put("type", "apply")
                 val error = assertThrows(IllegalArgumentException::class.java) { plan(listOf(effect)) }
-                val expected = row.optString("expectErrorContains", row.optString("expectOperationsErrorContains"))
+                val expected = row.getString(if (row.has("expectOperationsErrorContains"))
+                    "expectOperationsErrorContains" else "expectErrorContains")
+                assertTrue(expected.isNotBlank())
                 assertTrue("$name $error", error.message.orEmpty().contains(expected))
             }
             row.has("events") -> {
-                // Also pass a stale index containing the back target to the production planner.
+                // SessionEffectsTest checks all three flags before evaluation. Here the planner also
+                // has to reject both a draft object and its subtarget even with a stale index.
+                val flags = row.getJSONArray("events").objects().map { event ->
+                    event.keys().asSequence().single { it != "page" }
+                }
+                assertEquals(setOf("side", "face", "back"), flags.toSet())
                 for (target in listOf("F9", "F9.den")) {
                     val effect = JSONObject().put("req", 13).put("id", "back").put("type", "apply").put("name", "mark")
                         .put("arguments", JSONObject().put("target", target))
                     assertThrows(IllegalArgumentException::class.java) { plan(listOf(effect)) }
                 }
             }
-            else -> assertThrows(IllegalArgumentException::class.java) { Recording.parse(row.raw(), "L17") }
+            else -> {
+                val error = assertThrows(IllegalArgumentException::class.java) { Recording.parse(row.raw(), "L17") }
+                val expected = row.getString("expectErrorContains")
+                assertTrue("$name ${row.getString("subId")} expected $expected, got $error",
+                    expected.isNotBlank() && error.message.orEmpty().contains(expected, ignoreCase = true))
+            }
         }
     }
 }
