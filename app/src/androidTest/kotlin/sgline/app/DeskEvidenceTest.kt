@@ -77,10 +77,16 @@ class DeskEvidenceTest {
         waitFor("继续写")
         val tag = "cover-$book-1200"
         ui.waitUntil(10_000) { ui.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
-        ui.waitForIdle()
-        val node = ui.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
-        val bounds = node.boundsInWindow
-        shot(name) { screenshot ->
+        // A semantics node can be ready before SurfaceFlinger presents the new
+        // root. Validate and save exactly the same full display frame.
+        val started = SystemClock.elapsedRealtime()
+        var lastShade: Int
+        var distinct: Int
+        do {
+            ui.mainClock.advanceTimeByFrame()
+            ui.waitForIdle()
+            val bounds = ui.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
             val bitmap = if (screenshot.config == Bitmap.Config.HARDWARE) screenshot.copy(Bitmap.Config.ARGB_8888, false) else screenshot
             try {
                 val values = mutableSetOf<Int>()
@@ -89,21 +95,30 @@ class DeskEvidenceTest {
                     val y = (bounds.top + bounds.height * j / 32).toInt()
                     values += android.graphics.Color.green(bitmap.getPixel(x, y))
                 }
-                assertTrue("empty cover $name", values.size > 3)
-                val paper = android.graphics.Color.green(bitmap.getPixel(bounds.center.x.toInt(), bounds.center.y.toInt()))
-                assertTrue("cover $name has the wrong paper shade $paper", if (dark) paper < 105 else paper > 160)
-            } finally { if (bitmap !== screenshot) bitmap.recycle() }
-        }
+                distinct = values.size
+                lastShade = android.graphics.Color.green(bitmap.getPixel(bounds.center.x.toInt(), bounds.center.y.toInt()))
+                if (distinct > 3 && (if (dark) lastShade < 105 else lastShade > 160)) {
+                    saveFrame(name, screenshot)
+                    return
+                }
+            } finally {
+                if (bitmap !== screenshot) bitmap.recycle()
+                screenshot.recycle()
+            }
+            SystemClock.sleep(32)
+        } while (SystemClock.elapsedRealtime() - started < 3_000)
+        fail("Cover $name did not appear in 3s, shades=$distinct center=$lastShade")
     }
 
-    private fun shot(name: String, settle: Boolean = true, verify: (Bitmap) -> Unit = {}) {
+    private fun saveFrame(name: String, image: Bitmap) {
+        val dir = File(instrumentation.targetContext.cacheDir, "desk-evidence").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    private fun shot(name: String, settle: Boolean = true) {
         if (settle) { ui.waitForIdle(); SystemClock.sleep(440) }
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            val dir = File(instrumentation.targetContext.cacheDir, "desk-evidence").apply { mkdirs() }
-            File(dir, "$name.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-            verify(image)
-        } finally { image.recycle() }
+        try { saveFrame(name, image) } finally { image.recycle() }
     }
     private fun tap(text: String) = ui.onNodeWithText(text).performClick()
     private fun waitFor(text: String) = ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
