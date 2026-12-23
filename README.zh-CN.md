@@ -9,9 +9,9 @@ SGline 是本地优先的 Android 数学笔记原型。Kotlin、Jetpack Compose 
 ## 试写一页
 
 1. 从书架点 **新的一頁**，在纸上拖动写两笔。点 **圓盤** 在最近光标位置打开工具，也可以直接用工具条和菜单。按住 **復原** 拖动可倒带。
-2. 点 **問 AI**，看圈画、绿色短答和可展开的纸缝长答。试试 **留下**、**改指向** 和 **只看我寫的**。内置离线示例使用固定题目演示落笔位置，不识别手写内容，也不连接模型。在 **AI 設定** 可载入本机录制的工具响应。
+2. 书写可以完全离线。联网提问前，先在 **设置** 填入 HTTPS 服务地址、模型和 API 密钥。默认使用 DeepSeek Flash，关闭思考。密钥由 Android Keystore 保护。测试连接不会发送笔记。点 **問** 提问时可能会把正面图像、局部截图和相关课程信息发给所选服务商并产生费用。希望只在手动提问时发送，可保持主动模式关闭。也可以点 **問** 旁的箭头，选择 **載入回放檔** 在本地回放。
 3. 点 **插入** 添加 LaTeX 公式、选择、填空、分步提示、函数图、几何图、思维导图或 [QuickJS 自制元件](app/src/main/kotlin/sgline/app/custom/PROTOCOL.md)。点 **背面** 写草稿，翻回正面，再翻页重开。
-4. 在 **側欄** 搜索或打开 **課程與主題**。从示例课程的十个主题选择一个，给当前页追加学习证据，到 **AI 記得的** 查看、修改或删除摘要。**整理成一頁** 会另存一份整理稿。
+4. 在 **课程** 增删章节、编辑条目，切到 **星图** 查看先修关系。AI 从课程条目读取学习记忆。整理默认手动触发，自动整理需先关联笔记本，再到设置中开启空闲或充电条件。历史保留最近 20 份快照。编辑器里点 **側欄 → 更多 → 整理成一頁** 可另存整理稿，长按摘录或手写切片可回原页。
 5. 点 **傳到電腦** 启动[配对网页](app/src/main/kotlin/sgline/app/transfer/PROTOCOL.md)。服务使用明文 HTTP，请仅在可信网络使用，用完关闭面板。模拟器可用 `adb forward tcp:0 tcp:<应用显示的端口>` 转发，在电脑浏览器打开返回的本机端口，输入六位配对码。
 
 ## Windows 构建
@@ -48,8 +48,10 @@ python scripts/verify-run.py out/verification app/build/android/outputs/apk/debu
 | `store` | `.sgp` 追加事务、快照与残尾恢复 |
 | `math` | 分叉自 huarangmeng/latex 的纯 Kotlin 公式引擎，负责解析、排版、绘制、子式外框与源码范围 |
 | `canvas` | 输入适配、Jetpack Ink、五层合成与离屏渲染 |
-| `ai` | QuickJS-ng（C/JNI）、JS harness、会话日志、工具响应回放与 Starry 规则 |
+| `ai` | HTTPS 与 SSE、QuickJS-ng（C/JNI）、JS harness、会话日志与工具响应回放 |
 | `app` | Compose 界面、笔记管理、落纸校验、元件、学习与互传 |
+
+多条纸缝可以同时展开，各自滚动和书写。缝内笔迹使用 SGP 的 tag 3，旧版读取器可能拒绝打开这类页面。跨版本打开笔记前请保留备份。
 
 原始页面日志可能含有背面草稿、已撤销记录和临时回答，应保留在本机。对外分享使用过滤后的导出。另见 [SGP 工具](tools/sgp/README.md)、[独立校验器](tools/checks/README.md)、[Starry 重算](tools/starry/README.md)、[MCP 服务](tools/mcp/README.md) 和 [Obsidian 插件原型](tools/obsidian/README.md)。
 

@@ -9,9 +9,9 @@ Formula layout is pure Kotlin, forked from [huarangmeng/latex](https://github.co
 ## Try a page
 
 1. Choose **新的一頁** on the shelf and drag twice on the page. Open **圓盤** at the last pointer position or use the toolbar and menus. Hold **復原** and drag to rewind.
-2. Tap **問 AI**. The built-in offline example circles a target, writes a short answer in green and puts a longer explanation in an expandable gap. Try **留下**, **改指向** and **只看我寫的**. The example illustrates placement using a fixed problem. It does not recognize your handwriting or contact a model. **AI 設定** also accepts a recorded tool response.
+2. Writing works offline. For live questions, choose **设置** and enter an HTTPS endpoint, model and API key. The default is DeepSeek Flash with thinking off. The Android Keystore protects the local key. Testing the connection sends no notes. Asking a question can send front-page images, crops and relevant course context to the configured provider and may incur charges. Leave proactive mode off to control when requests run. To try a local response, open the arrow beside **問** and choose **載入回放檔**.
 3. Use **插入** for LaTeX, multiple choice, fill-in questions, step hints, a function plot, geometry, a mind map or a [custom component](app/src/main/kotlin/sgline/app/custom/PROTOCOL.md). Turn to **背面** for a private draft. Flip back and reopen the note.
-4. Open **側欄** to search, visit **課程與主題**, record evidence from the current page, review **AI 記得的** or make a separate **整理成一頁** draft. The sample course includes ten topics.
+4. Open **课程** to add chapters, edit entries and view prerequisites in **星图**. Course memory comes from those entries. AI review is manual by default. Automatic review requires a linked notebook and an idle or charging trigger in settings. The history keeps up to 20 snapshots. From the editor, choose **側欄 → 更多 → 整理成一頁** to create a separate draft. Long-press a copied passage or ink excerpt to go back to the source.
 5. Use **傳到電腦** to start the [paired web interface](app/src/main/kotlin/sgline/app/transfer/PROTOCOL.md). Use a trusted network only. The local service uses plain HTTP. Close the panel to stop sharing. On an emulator, forward the port shown by the app with `adb forward tcp:0 tcp:<app-port>` and open the returned local port in a browser.
 
 ## Build on Windows
@@ -48,8 +48,10 @@ The [formula module](math/README.md) tests 190 mathematical examples, subexpress
 | `store` | Append-only `.sgp` transactions, snapshots and interrupted-tail recovery |
 | `math` | Parsing, layout, drawing, subexpression boxes and source ranges in the Kotlin fork of huarangmeng/latex |
 | `canvas` | Input adapters, Jetpack Ink, five-layer rendering and page snapshots |
-| `ai` | QuickJS-ng (C/JNI), JS harness, session journal, recorded calls and Starry rules |
+| `ai` | HTTPS and SSE, QuickJS-ng (C/JNI), JS harness, session journal and recorded calls |
 | `app` | Compose screens, notebook lifecycle, validated paper edits, components, study and sharing |
+
+Multiple paper gaps can be open at once. You can scroll and write inside each one. Ink in a gap uses SGP tag 3. Older readers may reject these pages. Keep a backup before opening a note in a different version.
 
 Raw page logs may contain private drafts, discarded edits and temporary responses. Keep them local. Use the filtered export for sharing. See the [SGP tools](tools/sgp/README.md), [independent checks](tools/checks/README.md), [Starry replay](tools/starry/README.md), [MCP server](tools/mcp/README.md) and [Obsidian plugin prototype](tools/obsidian/README.md).
 
