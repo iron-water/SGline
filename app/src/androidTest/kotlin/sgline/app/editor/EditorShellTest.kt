@@ -81,7 +81,8 @@ class EditorShellTest {
         val base = state.value
         for (variant in listOf(
             base.copy(selection = listOf(text)), base.copy(answer = listOf(text.copy(qa = "Q1"))),
-            base.copy(aiBusy = true), base.copy(panel = EditorPanel.Correct), base.copy(panel = EditorPanel.More),
+            base.copy(aiBusy = true), base.copy(needsKey = true), base.copy(notice = "提示"),
+            base.copy(savingError = true), base.copy(panel = EditorPanel.Correct), base.copy(panel = EditorPanel.More),
             base.copy(pin = "釘住的問題"),
         )) {
             compose.runOnIdle { state.value = variant }

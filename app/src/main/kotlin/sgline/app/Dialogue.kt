@@ -94,7 +94,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
     }
     fun cancel() {
         generation.incrementAndGet()
-        vm.aiBusy = false; vm.aiPreview = ""; vm.needsKey = false
+        vm.aiBusy = false; vm.aiPreview = ""; vm.needsKey = false; vm.ready = false
         model?.cancel(); timer?.cancel(); prepareJob?.cancel()
         submit { prepared = null; if (initialized) handle(session.event("cancel")) }
     }
@@ -113,15 +113,16 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
             if (added.isNotEmpty()) handle(session.event("ink", json("lines" to JSONArray(added.map(Item::targetId)), "strokes" to count)))
         }
         prepareJob?.cancel()
+        val revision = generation.get()
         prepareJob = scope.launch {
             delay(600)
             submit {
-                if (available != true || !initialized) return@submit
+                if (available != true || !initialized || revision != generation.get()) return@submit
                 val scene = current() ?: return@submit
                 val chosen = scene.chosen ?: scene.items.lastOrNull { it.author == Author.USER }?.targetId()
                 val frame = scene.copy(chosen = chosen)
                 prepared = frame to capture(frame)
-                withContext(Dispatchers.Main) { if (front) vm.ready = true }
+                withContext(Dispatchers.Main) { if (front && revision == generation.get()) vm.ready = true }
             }
         }
     }

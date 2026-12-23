@@ -193,6 +193,7 @@ class DeskEvidenceTest {
             assertEquals(original.id, vm.page.answers.last().target)
             assertTrue(sgline.store.PageLog(vm.library.page(doc.book.id, 1)).readPage().items.contains(landed))
             ui.runOnIdle { vm.resetSelection() }
+            ui.onNodeWithContentDescription("展開題目").assertIsDisplayed()
             shot("17-replay")
         } finally {
             ui.runOnIdle { vm.sample() }

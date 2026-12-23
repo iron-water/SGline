@@ -76,7 +76,12 @@ internal fun EditorShell(
     diskAction: (String, Float) -> Unit,
 ) {
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var expanded by rememberSaveable(nav.book.id, state.pin) { mutableStateOf(true) }
+    // A response can use the very first blank line under the corner. Collapse the
+    // pin into the header for that response only. The draft side keeps its own pin.
+    val answerId = state.answer.firstOrNull()?.qa.orEmpty()
+    var expanded by rememberSaveable(nav.book.id, nav.number, state.pin, state.side, answerId) {
+        mutableStateOf(state.side == Side.BACK || answerId.isBlank())
+    }
     var view by remember(paper, state.side) { mutableStateOf<PaperView?>(null) }
     val back = state.side == Side.BACK
     val destination = if (back) 1f else 0f

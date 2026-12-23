@@ -85,7 +85,6 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
         if (next == AppRoute.Shelf && doc != null) return shelf()
         if (next == AppRoute.Editor && doc == null) return
         if (next != AppRoute.Editor) dialog?.cancel()
-        else if (route == AppRoute.Settings) dialog?.configure()
         route = next
     }
 
