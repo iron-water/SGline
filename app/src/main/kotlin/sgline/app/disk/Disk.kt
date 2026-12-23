@@ -1,5 +1,7 @@
 package sgline.app.disk
 
+import sgline.app.i18n.LocalUiLanguage
+import sgline.app.i18n.UiLanguage
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.Animatable
@@ -70,6 +72,7 @@ fun Disk(
     onAction: (String, Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val anchor = center
     val colors = LocalSGlineColors.current
     val density = LocalDensity.current
@@ -106,7 +109,7 @@ fun Disk(
     Box(
         Modifier
             .fillMaxSize()
-            .semantics { contentDescription = "筆尖圓盤" },
+            .semantics { contentDescription = ui.tipDisk },
     ) {
         Canvas(
             modifier = Modifier
@@ -148,6 +151,7 @@ fun Disk(
         ) {
             val c = clampedCenter(anchor, size.width, size.height, DiskModel.SCREEN_MARGIN * u)
             drawDisk(
+                ui = ui,
                 state = state.value,
                 anchor = c,
                 entrance = entrance.value,
@@ -219,6 +223,7 @@ private fun polar(angleDeg: Float, radius: Float): Offset {
 private val SHADOW_PASSES = listOf(18f to 0.20f, 11f to 0.35f, 5f to 0.55f)
 
 private fun DrawScope.drawDisk(
+    ui: UiLanguage,
     state: DiskState,
     anchor: Offset,
     entrance: Float,
@@ -230,7 +235,7 @@ private fun DrawScope.drawDisk(
     styles: DiskTextStyles,
     u: Float,
 ) {
-    val group = DiskModel.groupOf(state)
+    val group = DiskModel.groupOf(state, ui)
     val expanded = state.level == 2 && group != null
     val plain = group != null && (group.id == "pen" || group.dial == DiskDial.WIDTH)
     val lit = if (group == null || plain) null else colors.paper
@@ -244,11 +249,15 @@ private fun DrawScope.drawDisk(
         val hot = DiskModel.HOT_BAND * u
         val ringScale = 0.9f + 0.1f * expansion
 
-        // Keep underlying text out of the ring. Hit testing still leaves the hand sector empty.
-        val plate = (DiskModel.INNER_RADIUS + DiskModel.INNER_BAND / 2) * u
-        drawCircle(colors.paper, plate, Offset.Zero)
-        drawCircle(colors.line, plate, Offset.Zero, style = Stroke(u))
         drawPaperBands(group, expanded, leftHanded, colors, u, ringScale)
+        // The eighth sector still cancels, including on the mirrored layout.
+        if (!expanded) {
+            val p = polar(displayAngle(DiskModel.CANCEL_ANGLE, leftHanded), inner)
+            for (slope in listOf(-1f, 1f)) {
+                val half = Offset(6f * u, slope * 6f * u)
+                drawLine(colors.mute, p - half, p + half, 1.8f * u, cap = StrokeCap.Round)
+            }
+        }
 
         // 第二圈：熱區、旋鈕與條目
         if (group != null && state.level == 2) {
@@ -268,14 +277,14 @@ private fun DrawScope.drawDisk(
             )
         }
         // 第一圈：圖標與文字（第二圈展開時，未選中的組淡到 0.28）
-        DiskModel.groups.forEachIndexed { index, spec ->
+        DiskModel.groups(ui).forEachIndexed { index, spec ->
             val selected = state.groupIndex == index
             val p = polar(displayAngle(spec.angle, leftHanded), inner)
             val alpha = if (expanded && !selected) 1f - 0.72f * expansion else 1f
             val base = if (selected && lit != null) lit else colors.ink
             val color = base.copy(alpha = base.alpha * alpha)
             when (spec.id) {
-                "ask" -> drawCenteredText(measurer, "問", p, color, styles.group)
+                "ask" -> drawCenteredText(measurer, ui.ask, p, color, styles.group)
                 "pick" -> drawIcon(paths.lasso, p, 1.12f, color, 1.75f, u, fill = false)
                 "insert" -> drawIcon(paths.plus, p, 1.12f, color, 1.75f, u, fill = false)
                 "eraser" -> drawIcon(paths.eraser, p, 1.12f, color, 1.75f, u, fill = false)
@@ -287,8 +296,8 @@ private fun DrawScope.drawDisk(
 
         // 中央圓與文字
         drawCircle(colors.sel, radius = DiskModel.CENTER_RADIUS * u, center = Offset.Zero)
-        val label = DiskModel.centerLabel(state)
-        val sub = DiskModel.centerSub(state)
+        val label = DiskModel.centerLabel(state, ui)
+        val sub = DiskModel.centerSub(state, ui)
         drawCenteredText(
             measurer,
             label,
@@ -382,8 +391,7 @@ private fun DrawScope.drawPaperBands(
     u: Float,
     ringScale: Float,
 ) {
-    val start = DiskModel.bandStart(leftHanded)
-    val inner = DiskModel.INNER_RADIUS * u
+    val plate = (DiskModel.INNER_RADIUS + DiskModel.INNER_BAND / 2) * u
     val outer = DiskModel.OUTER_RADIUS * u * ringScale
     val band = DiskModel.INNER_BAND * u
     val shade = colors.shade
@@ -391,11 +399,12 @@ private fun DrawScope.drawPaperBands(
         val color = shade.copy(alpha = shade.alpha * factor)
         val width = band + grow * u
         withTransform({ translate(0f, 3f * u) }) {
-            arcStroke(inner, start, DiskModel.BAND_SWEEP_DEGREES, color, width)
+            drawCircle(color, plate + grow * u / 2f, Offset.Zero)
             if (expanded && group != null) drawSecondBand(group, leftHanded, outer, color, width * ringScale)
         }
     }
-    arcStroke(inner, start, DiskModel.BAND_SWEEP_DEGREES, colors.paper, band)
+    drawCircle(colors.paper, plate, Offset.Zero)
+    drawCircle(colors.line, plate, Offset.Zero, style = Stroke(u))
     if (expanded && group != null) drawSecondBand(group, leftHanded, outer, colors.paper, band * ringScale)
 }
 
@@ -493,7 +502,10 @@ private fun DrawScope.drawCenteredText(
     color: Color,
     style: TextStyle,
 ) {
-    val layout = measurer.measure(text, style)
+    val normal = measurer.measure(text, style)
+    val limit = 52.dp.toPx()
+    val layout = if (normal.size.width <= limit) normal else
+        measurer.measure(text, style.copy(fontSize = style.fontSize * (limit / normal.size.width)))
     drawText(
         layout,
         color = color,

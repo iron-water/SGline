@@ -57,7 +57,7 @@ class ChromeLogicTest {
     fun rewindLabelDescribesDirection() {
         assertEquals("倒回 3 步", rewindLabel(-3))
         assertEquals("重做 2 步", rewindLabel(2))
-        assertEquals("拖動倒帶", rewindLabel(0))
+        assertEquals("拖动回退", rewindLabel(0))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package sgline.app.disk
 
+import sgline.app.i18n.UiLanguage
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -141,8 +142,7 @@ object DiskModel {
     const val HOT_BAND = 48f
     const val HOT_HALF_ANGLE = 7f
     const val ITEM_HOT_HALF_ANGLE = 5f
-    const val BAND_START_DEGREES = 180f
-    const val BAND_SWEEP_DEGREES = 270f
+    const val CANCEL_ANGLE = 135f
 
     // 判定門檻
     const val ENTER_RADIUS = 20f
@@ -182,59 +182,58 @@ object DiskModel {
      * 第一圈七個方向（原型 `GROUPS`）：上問、右上套索、右公式、下擦整筆、左下復原、
      * 左黑筆、左上粗細；右下 135° 留空。
      */
-    val groups: List<DiskGroup> = listOf(
+    val groups = buildGroups(UiLanguage.Chinese)
+    private val english = buildGroups(UiLanguage.English)
+    internal fun groups(ui: UiLanguage) = if (ui == UiLanguage.English) english else groups
+
+    private fun buildGroups(ui: UiLanguage): List<DiskGroup> = listOf(
         DiskGroup(
-            id = "ask", angle = 0f, name = "問", title = "問", choices = listOf(
-                DiskChoice(DiskAction.HINT, "提示", -2),
-                DiskChoice(DiskAction.CHECK, "檢查", -1),
-                DiskChoice(DiskAction.ASK, "問", 0),
-                DiskChoice(DiskAction.DRAW, "畫圖", 1),
-                DiskChoice(DiskAction.EXPLAIN, "講解", 2),
+            id = "ask", angle = 0f, name = ui.ask, title = ui.ask, choices = listOf(
+                DiskChoice(DiskAction.HINT, ui.hint, -2),
+                DiskChoice(DiskAction.CHECK, ui.check, -1),
+                DiskChoice(DiskAction.ASK, ui.ask, 0),
+                DiskChoice(DiskAction.DRAW, ui.draw, 1),
+                DiskChoice(DiskAction.EXPLAIN, ui.explain, 2),
             ),
         ),
         DiskGroup(
-            id = "pick", angle = 45f, name = "套索", title = "套索", choices = listOf(
-                DiskChoice(DiskAction.COPY, "複製", -2),
-                DiskChoice(DiskAction.CONVERT, "轉公式", -1),
-                DiskChoice(DiskAction.LASSO, "套索", 0),
-                DiskChoice(DiskAction.LINE, "選這行", 1),
-                DiskChoice(DiskAction.PIN, "釘住", 2),
+            id = "pick", angle = 45f, name = ui.lasso, title = ui.lasso, choices = listOf(
+                DiskChoice(DiskAction.COPY, ui.copy, -2),
+                DiskChoice(DiskAction.CONVERT, ui.convert, -1),
+                DiskChoice(DiskAction.LASSO, ui.lasso, 0),
+                DiskChoice(DiskAction.LINE, ui.selectLine, 1),
+                DiskChoice(DiskAction.PIN, ui.pin, 2),
             ),
         ),
         DiskGroup(
-            id = "insert", angle = 90f, name = "公式", title = "插入", choices = listOf(
-                DiskChoice(DiskAction.IMAGE, "圖片", -3),
-                DiskChoice(DiskAction.FIGURE, "幾何", -2),
-                DiskChoice(DiskAction.PLOT, "座標軸", -1),
-                DiskChoice(DiskAction.FORMULA, "公式", 0),
+            id = "insert", angle = 90f, name = ui.formula, title = ui.insert, choices = listOf(
+                DiskChoice(DiskAction.IMAGE, ui.image, -3),
+                DiskChoice(DiskAction.FIGURE, ui.geometry, -2),
+                DiskChoice(DiskAction.PLOT, ui.axes, -1),
+                DiskChoice(DiskAction.FORMULA, ui.formula, 0),
             ),
         ),
         DiskGroup(
-            id = "eraser", angle = 180f, name = "擦整筆", title = "橡皮", choices = listOf(
-                DiskChoice(DiskAction.ERASE, "整筆", 0),
-                DiskChoice(DiskAction.PARTIAL, "局部", 1),
-                DiskChoice(DiskAction.ERASE_LINE, "擦這行", 2),
-                DiskChoice(DiskAction.ERASE_AI, "擦綠墨", 3),
+            id = "eraser", angle = 180f, name = ui.eraseStroke, title = ui.eraser, choices = listOf(
+                DiskChoice(DiskAction.ERASE, ui.wholeStroke, 0),
+                DiskChoice(DiskAction.PARTIAL, ui.partial, 1),
+                DiskChoice(DiskAction.ERASE_LINE, ui.eraseLine, 2),
+                DiskChoice(DiskAction.ERASE_AI, ui.eraseAi, 3),
             ),
         ),
-        DiskGroup(id = "undo", angle = 225f, name = "復原", title = "復原與倒帶", dial = DiskDial.UNDO),
+        DiskGroup(id = "undo", angle = 225f, name = ui.undo, title = ui.undoAndRewind, dial = DiskDial.UNDO),
         DiskGroup(
-            id = "pen", angle = 270f, name = "黑筆", title = "筆", choices = listOf(
-                DiskChoice(DiskAction.HIGHLIGHT, "螢光", -2, centerName = "螢光筆"),
-                DiskChoice(DiskAction.RED, "紅", -1, centerName = "紅筆"),
-                DiskChoice(DiskAction.BLACK, "黑", 0, centerName = "黑筆"),
-                DiskChoice(DiskAction.BLUE, "藍", 1, centerName = "藍筆"),
+            id = "pen", angle = 270f, name = ui.blackPen, title = ui.pen, choices = listOf(
+                DiskChoice(DiskAction.HIGHLIGHT, ui.highlight, -2, centerName = ui.highlighter),
+                DiskChoice(DiskAction.RED, ui.red, -1, centerName = ui.redPen),
+                DiskChoice(DiskAction.BLACK, ui.black, 0, centerName = ui.blackPen),
+                DiskChoice(DiskAction.BLUE, ui.blue, 1, centerName = ui.bluePen),
             ),
         ),
-        DiskGroup(id = "width", angle = 315f, name = "粗細", title = "粗細", dial = DiskDial.WIDTH),
+        DiskGroup(id = "width", angle = 315f, name = ui.width, title = ui.width, dial = DiskDial.WIDTH),
     )
 
     // ---- 基礎幾何 ----
-
-    /** 鏡射方向時，順時針描邊的起點必須改用原來的終點。 */
-    internal fun bandStart(leftHanded: Boolean): Float = if (leftHanded) {
-        (360f - (BAND_START_DEGREES + BAND_SWEEP_DEGREES) % 360f) % 360f
-    } else BAND_START_DEGREES
 
     /** 把角度收進 [-180, 180)。 */
     fun wrap(degrees: Float): Float {
@@ -271,10 +270,10 @@ object DiskModel {
     fun rewindSteps(sweep: Float): Int = (sweep / REWIND_STEP_DEGREES).roundToInt()
 
     /** 選單倒帶文案：正值重做、負值倒回。 */
-    fun rewindLabel(steps: Int): String = when {
-        steps == 0 -> "現在"
-        steps < 0 -> "倒回 ${-steps} 步"
-        else -> "重做 $steps 步"
+    fun rewindLabel(steps: Int, ui: UiLanguage = UiLanguage.Chinese): String = when {
+        steps == 0 -> ui.now
+        steps < 0 -> ui.stepsBack(-steps)
+        else -> ui.stepsAhead(steps)
     }
 
     // ---- 判定 ----
@@ -283,7 +282,8 @@ object DiskModel {
     fun groupIndexOf(id: String): Int = groups.indexOfFirst { it.id == id }
 
     /** 狀態命中的組；null 表示中心（取消）。 */
-    fun groupOf(state: DiskState): DiskGroup? = state.groupIndex?.let { groups.getOrNull(it) }
+    fun groupOf(state: DiskState, ui: UiLanguage = UiLanguage.Chinese): DiskGroup? =
+        state.groupIndex?.let { groups(ui).getOrNull(it) }
 
     /** 選中的條目；旋鈕組或尚未展開時為 null。 */
     fun choiceOf(state: DiskState): DiskChoice? {
@@ -401,14 +401,14 @@ object DiskModel {
     // ---- 圓盤中央的文字 ----
 
     /** 中央主字：未選組「取消」；粗細顯示 mm；復原顯示步數；第二圈顯示條目名；第一圈顯示組名。 */
-    fun centerLabel(state: DiskState): String {
-        val group = groupOf(state) ?: return "取消"
+    fun centerLabel(state: DiskState, ui: UiLanguage = UiLanguage.Chinese): String {
+        val group = groupOf(state, ui) ?: return ui.cancel
         val two = state.level == 2
         return when (group.dial) {
             DiskDial.WIDTH -> if (two) formatMm(widthMm(state.angle)) else group.name
             DiskDial.UNDO -> if (!two) group.name else {
                 val steps = rewindSteps(state.sweep)
-                if (steps == 0) "現在" else "${abs(steps)} 步"
+                if (steps == 0) ui.now else ui.stepCount(abs(steps))
             }
             DiskDial.NONE -> if (!two) group.name else {
                 group.choices[state.choiceIndex.coerceIn(0, group.choices.lastIndex)].centerName
@@ -417,16 +417,16 @@ object DiskModel {
     }
 
     /** 中央副字：粗細「mm」；復原「倒回／重做」；其餘空字串。 */
-    fun centerSub(state: DiskState): String {
-        val group = groupOf(state) ?: return ""
+    fun centerSub(state: DiskState, ui: UiLanguage = UiLanguage.Chinese): String {
+        val group = groupOf(state, ui) ?: return ""
         if (state.level != 2) return ""
         return when (group.dial) {
             DiskDial.WIDTH -> "mm"
             DiskDial.UNDO -> {
                 val steps = rewindSteps(state.sweep)
                 when {
-                    steps < 0 -> "倒回"
-                    steps > 0 -> "重做"
+                    steps < 0 -> ui.rewindBack
+                    steps > 0 -> ui.redo
                     else -> ""
                 }
             }

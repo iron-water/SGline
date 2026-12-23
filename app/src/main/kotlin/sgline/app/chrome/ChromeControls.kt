@@ -1,5 +1,6 @@
 package sgline.app.chrome
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -122,6 +123,7 @@ private fun PenButton(
     m: ToolMetrics,
     onClick: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val shape = MaterialTheme.shapes.medium
     val color = when (slot) {
         PenSlot.BLACK -> if (selected && brush.color != InkColors.BLACK) Color(brush.color) else palette.ink
@@ -148,7 +150,7 @@ private fun PenButton(
                 if (selected) Modifier.background(palette.paper).border(2.dp, palette.ink, shape) else Modifier,
             )
             .sgSelectable(selected = selected, onClick = onClick)
-            .semantics { contentDescription = slot.label },
+            .semantics { contentDescription = slot.label(ui) },
         contentAlignment = Alignment.Center,
     ) {
         PenSample(
@@ -276,6 +278,7 @@ private fun AskButton(
     ready: Boolean,
     onAsk: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     Box(
         modifier = Modifier
             .size(width = width, height = height)
@@ -283,16 +286,16 @@ private fun AskButton(
             .background(container)
             .sgClickable(onClick = onAsk)
             .semantics {
-                contentDescription = "問 AI"
-                stateDescription = if (ready) "可以提問" else "停筆後可問"
+                contentDescription = ui.askAi
+                stateDescription = if (ready) ui.askReady else ui.pauseToAsk
             },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "問",
+            text = ui.ask,
             color = content,
             style = MaterialTheme.typography.titleLarge,
-            fontSize = font,
+            fontSize = if (ui.ask.length > 1) font * .76f else font,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             modifier = Modifier.clearAndSetSemantics { },
@@ -310,13 +313,14 @@ private fun AskOptionsButton(
     iconSize: Dp,
     onOptions: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     Box(
         modifier = Modifier
             .size(width = width, height = height)
             .clip(shape)
             .background(container)
             .sgClickable(onClick = onOptions)
-            .semantics { contentDescription = "AI 設定" },
+            .semantics { contentDescription = ui.aiSettings },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

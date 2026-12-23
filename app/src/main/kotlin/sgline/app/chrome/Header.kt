@@ -1,5 +1,6 @@
 package sgline.app.chrome
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import sgline.app.design.sgClickable
 /** 固定第一行。窄分屏允許捲動，不壓縮相鄰按鈕的命中範圍。 */
 @Composable
 fun Header(title: String, number: Int, count: Int, onAction: (String) -> Unit) {
+    val ui = LocalUiLanguage.current
     val palette = LocalSGlineColors.current
     BoxWithConstraints(Modifier.fillMaxWidth().height(headerHeight).background(palette.bar)) {
         val compact = maxWidth < 420.dp
@@ -45,19 +47,19 @@ fun Header(title: String, number: Int, count: Int, onAction: (String) -> Unit) {
         ) {
             ChromeIconButton(
                 icon = SGlineIcons.Menu,
-                description = "側欄",
+                description = ui.sidebar,
                 onClick = { onAction("menu") },
                 palette = palette,
                 width = button,
             )
             Box(
                 Modifier.weight(1f).height(button).clip(MaterialTheme.shapes.small)
-                    .sgClickable(onClickLabel = "標題選項") { onAction("title") }
+                    .sgClickable(onClickLabel = ui.titleMenu) { onAction("title") }
                     .padding(horizontal = if (compact) SGlineSpacing.xs else SGlineSpacing.sm),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = title.ifBlank { "未命名" },
+                    text = title.ifBlank { ui.untitled },
                     color = if (title.isBlank()) palette.mute else palette.ink,
                     style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     maxLines = 1,
@@ -66,7 +68,7 @@ fun Header(title: String, number: Int, count: Int, onAction: (String) -> Unit) {
             }
             ChromeIconButton(
                 icon = SGlineIcons.ChevronLeft,
-                description = "上一頁",
+                description = ui.previousPage,
                 onClick = { onAction("prev") },
                 palette = palette,
                 width = button,
@@ -81,12 +83,12 @@ fun Header(title: String, number: Int, count: Int, onAction: (String) -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = if (compact) 64.dp else 136.dp)
-                    .clearAndSetSemantics { contentDescription = "第 $number 頁，共 $count 頁" },
+                    .clearAndSetSemantics { contentDescription = ui.pageOf(number, count) },
             )
             val atEnd = number >= count
             ChromeIconButton(
                 icon = if (atEnd) SGlineIcons.PageAdd else SGlineIcons.ChevronRight,
-                description = if (atEnd) "新增一頁" else "下一頁",
+                description = if (atEnd) ui.addPage else ui.nextPage,
                 onClick = { onAction("next") },
                 palette = palette,
                 width = button,
@@ -95,14 +97,14 @@ fun Header(title: String, number: Int, count: Int, onAction: (String) -> Unit) {
             )
             ChromeIconButton(
                 icon = SGlineIcons.Transfer,
-                description = "傳到電腦",
+                description = ui.toComputer,
                 onClick = { onAction("transfer") },
                 palette = palette,
                 width = button,
             )
             ChromeIconButton(
                 icon = SGlineIcons.More,
-                description = "更多",
+                description = ui.more,
                 onClick = { onAction("more") },
                 palette = palette,
                 width = button,

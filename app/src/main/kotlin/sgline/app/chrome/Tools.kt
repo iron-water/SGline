@@ -1,5 +1,6 @@
 package sgline.app.chrome
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -153,10 +154,11 @@ private fun ToolItems(
     onAction: (String) -> Unit,
     onRewind: (Int) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     UndoButton(vertical, palette, m, onAction, onRewind)
     ChromeIconButton(
         icon = SGlineIcons.Redo,
-        description = "重做",
+        description = ui.redo,
         onClick = { onAction("redo") },
         palette = palette,
         width = m.button,
@@ -168,7 +170,7 @@ private fun ToolItems(
     ToolDivider(vertical, palette, m)
     ChromeIconButton(
         icon = SGlineIcons.Eraser,
-        description = "橡皮",
+        description = ui.eraser,
         onClick = { onAction("erase") },
         palette = palette,
         width = m.button,
@@ -178,7 +180,7 @@ private fun ToolItems(
     )
     ChromeIconButton(
         icon = SGlineIcons.Lasso,
-        description = "套索",
+        description = ui.lasso,
         onClick = { onAction("lasso") },
         palette = palette,
         width = m.button,
@@ -188,7 +190,7 @@ private fun ToolItems(
     )
     ChromeIconButton(
         icon = SGlineIcons.Plus,
-        description = "插入",
+        description = ui.insert,
         onClick = { onAction("insert") },
         palette = palette,
         width = m.button,
@@ -209,6 +211,7 @@ private fun UndoButton(
     onAction: (String) -> Unit,
     onRewind: (Int) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val stepPx = with(density) { REWIND_STEP_DP.dp.toPx() }
@@ -278,9 +281,9 @@ private fun UndoButton(
                 }
                 .sgPress(pressed)
                 .semantics {
-                    contentDescription = "復原，按住拖動可倒帶"
+                    contentDescription = ui.undoHint
                     role = Role.Button
-                    onClick(label = "復原") {
+                    onClick(label = ui.undo) {
                         currentAction("undo")
                         true
                     }
@@ -306,7 +309,7 @@ private fun UndoButton(
                         shadowElevation = 4.dp,
                     ) {
                         Text(
-                            text = rewindLabel(steps),
+                            text = rewindLabel(steps, ui),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,

@@ -1,5 +1,6 @@
 package sgline.app.chrome
 
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Brush
 import sgline.scene.Tool
 
@@ -7,11 +8,11 @@ import sgline.scene.Tool
 typealias InkColors = sgline.app.design.SGlineInk
 
 /** 工具條上的四支筆；[action] 是點擊時交給 onAction 的字串。 */
-internal enum class PenSlot(val action: String, val label: String) {
-    BLACK("black", "黑筆"),
-    BLUE("blue", "藍筆"),
-    RED("red", "紅筆"),
-    HIGHLIGHT("highlight", "螢光筆"),
+internal enum class PenSlot(val action: String, val label: (UiLanguage) -> String) {
+    BLACK("black", UiLanguage::blackPen),
+    BLUE("blue", UiLanguage::bluePen),
+    RED("red", UiLanguage::redPen),
+    HIGHLIGHT("highlight", UiLanguage::highlighter),
 }
 
 /** 目前 [Brush] 落在哪一支筆上；橡皮、套索等非筆工具回傳 null。 */

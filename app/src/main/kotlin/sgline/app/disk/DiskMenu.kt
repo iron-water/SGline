@@ -1,5 +1,6 @@
 package sgline.app.disk
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.Animatable
@@ -53,6 +54,7 @@ import sgline.app.design.SGlineMotion
  */
 @Composable
 fun DiskMenu(onAction: (String, Float) -> Unit, onDismiss: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val entrance = remember { Animatable(0f) }
     LaunchedEffect(Unit) { entrance.animateTo(1f, SGlineMotion.tween()) }
     val scheme = MaterialTheme.colorScheme
@@ -98,13 +100,13 @@ fun DiskMenu(onAction: (String, Float) -> Unit, onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
-                Text("圓盤選單", style = MaterialTheme.typography.titleMedium)
+                Text(ui.diskMenu, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "與圓盤相同的全部動作",
+                    ui.diskActions,
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )
-                DiskModel.menuChoiceGroups.forEach { group ->
+                DiskModel.groups(ui).filter { it.dial == DiskDial.NONE }.forEach { group ->
                     MenuDivider(scheme)
                     ChoiceSection(group, onAction)
                 }
@@ -114,7 +116,7 @@ fun DiskMenu(onAction: (String, Float) -> Unit, onDismiss: () -> Unit) {
                 RewindSection(rewindSteps, { rewindSteps = it }, onAction)
                 MenuDivider(scheme)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("取消") }
+                    TextButton(onClick = onDismiss) { Text(ui.cancel) }
                 }
             }
         }
@@ -161,9 +163,10 @@ private fun WidthSection(
     onWidthChange: (Float) -> Unit,
     onAction: (String, Float) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     Column(Modifier.fillMaxWidth()) {
         Text(
-            "粗細",
+            ui.width,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -184,14 +187,14 @@ private fun WidthSection(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                Text("套用粗細", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(ui.applyWidth, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
             OutlinedButton(
                 onClick = { onAction(DiskAction.WIDTH, DiskModel.WIDTH_PRESET_MM) },
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                Text("切換粗細", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(ui.toggleWidth, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -203,15 +206,16 @@ private fun RewindSection(
     onStepsChange: (Int) -> Unit,
     onAction: (String, Float) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val range = DiskModel.REWIND_MENU_RANGE
     Column(Modifier.fillMaxWidth()) {
         Text(
-            "復原與倒帶",
+            ui.undoAndRewind,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            DiskModel.rewindLabel(steps),
+            DiskModel.rewindLabel(steps, ui),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -227,14 +231,14 @@ private fun RewindSection(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                Text("復原一步", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(ui.undoOne, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
             OutlinedButton(
                 onClick = { onAction(DiskAction.REWIND, steps.toFloat()) },
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                Text("倒帶套用", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(ui.applyRewind, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
         }
     }

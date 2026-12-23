@@ -276,7 +276,7 @@ class DiskModelTest {
     fun widthShortPushSendsPreset() {
         assertCommit(DiskAction.WIDTH, 1.0f, releaseAt(DiskState(), 315f, 50f))
         assertEquals(1.0f, DiskModel.WIDTH_PRESET_MM, 0f)
-        assertEquals("粗細", DiskModel.centerLabel(aimAt(DiskState(), 315f, 50f)))
+        assertEquals("粗细", DiskModel.centerLabel(aimAt(DiskState(), 315f, 50f)))
         assertEquals("", DiskModel.centerSub(aimAt(DiskState(), 315f, 50f)))
     }
 
@@ -290,15 +290,15 @@ class DiskModelTest {
     }
 
     @Test
-    fun bandCoversEveryButtonAndLeavesMirroredCancelSectorOpen() {
+    fun theClosedRingHasSevenActionsAndOneMirroredCancelSector() {
+        assertEquals((0..7).map { it * 45f }, (groups.map { it.angle } + DiskModel.CANCEL_ANGLE).sorted())
         for (left in listOf(false, true)) {
-            val start = DiskModel.bandStart(left)
-            fun covered(angle: Float): Boolean {
-                val displayed = if (left) 360f - angle else angle
-                return (displayed - start + 360f) % 360f <= DiskModel.BAND_SWEEP_DEGREES
+            fun display(angle: Float) = if (left) 360f - angle else angle
+            for (g in groups) {
+                assertTrue(releaseAt(DiskState(), display(g.angle), DiskModel.INNER_RADIUS, left) is DiskOutcome.Commit)
             }
-            assertTrue(groups.all { covered(it.angle) })
-            assertTrue(!covered(135f))
+            val pending = aimAt(DiskState(), 0f, DiskModel.INNER_RADIUS, left)
+            assertEquals(DiskOutcome.Cancel, releaseAt(pending, display(DiskModel.CANCEL_ANGLE), DiskModel.INNER_RADIUS, left))
         }
     }
 
@@ -334,40 +334,40 @@ class DiskModelTest {
         assertEquals("取消", DiskModel.centerLabel(DiskState()))
         assertEquals("", DiskModel.centerSub(DiskState()))
 
-        assertEquals("問", DiskModel.centerLabel(aimAt(DiskState(), 0f, 40f)))
+        assertEquals("问", DiskModel.centerLabel(aimAt(DiskState(), 0f, 40f)))
         assertEquals("套索", DiskModel.centerLabel(aimAt(DiskState(), 45f, 40f)))
         assertEquals("公式", DiskModel.centerLabel(aimAt(DiskState(), 90f, 40f)))
-        assertEquals("擦整筆", DiskModel.centerLabel(aimAt(DiskState(), 180f, 40f)))
-        assertEquals("復原", DiskModel.centerLabel(aimAt(DiskState(), 225f, 40f)))
-        assertEquals("黑筆", DiskModel.centerLabel(aimAt(DiskState(), 270f, 40f)))
-        assertEquals("粗細", DiskModel.centerLabel(aimAt(DiskState(), 315f, 40f)))
+        assertEquals("擦整笔", DiskModel.centerLabel(aimAt(DiskState(), 180f, 40f)))
+        assertEquals("撤销", DiskModel.centerLabel(aimAt(DiskState(), 225f, 40f)))
+        assertEquals("黑笔", DiskModel.centerLabel(aimAt(DiskState(), 270f, 40f)))
+        assertEquals("粗细", DiskModel.centerLabel(aimAt(DiskState(), 315f, 40f)))
 
         // 第二圈條目文字
         val ask = aimAt(DiskState(), 0f, 120f)
         assertEquals("提示", DiskModel.centerLabel(aimAt(ask, 304f, 130f)))
-        assertEquals("檢查", DiskModel.centerLabel(aimAt(ask, 332f, 130f)))
-        assertEquals("問", DiskModel.centerLabel(aimAt(ask, 0f, 130f)))
-        assertEquals("畫圖", DiskModel.centerLabel(aimAt(ask, 28f, 130f)))
-        assertEquals("講解", DiskModel.centerLabel(aimAt(ask, 56f, 130f)))
+        assertEquals("检查", DiskModel.centerLabel(aimAt(ask, 332f, 130f)))
+        assertEquals("问", DiskModel.centerLabel(aimAt(ask, 0f, 130f)))
+        assertEquals("画图", DiskModel.centerLabel(aimAt(ask, 28f, 130f)))
+        assertEquals("讲解", DiskModel.centerLabel(aimAt(ask, 56f, 130f)))
     }
 
     @Test
     fun penChoicesUseFullPenNamesAtCenter() {
         val pen = aimAt(DiskState(), 270f, 120f)
         assertEquals("highlight", DiskModel.choiceOf(aimAt(pen, 214f, 130f))?.action)
-        assertEquals("螢光筆", DiskModel.centerLabel(aimAt(pen, 214f, 130f)))
+        assertEquals("荧光笔", DiskModel.centerLabel(aimAt(pen, 214f, 130f)))
         assertEquals("red", DiskModel.choiceOf(aimAt(pen, 242f, 130f))?.action)
-        assertEquals("紅筆", DiskModel.centerLabel(aimAt(pen, 242f, 130f)))
+        assertEquals("红笔", DiskModel.centerLabel(aimAt(pen, 242f, 130f)))
         assertEquals("black", DiskModel.choiceOf(aimAt(pen, 270f, 130f))?.action)
-        assertEquals("黑筆", DiskModel.centerLabel(aimAt(pen, 270f, 130f)))
+        assertEquals("黑笔", DiskModel.centerLabel(aimAt(pen, 270f, 130f)))
         assertEquals("blue", DiskModel.choiceOf(aimAt(pen, 298f, 130f))?.action)
-        assertEquals("藍筆", DiskModel.centerLabel(aimAt(pen, 298f, 130f)))
+        assertEquals("蓝笔", DiskModel.centerLabel(aimAt(pen, 298f, 130f)))
     }
 
     @Test
     fun undoCenterShowsRelativeStepsAndDirection() {
         val dial = aimAt(DiskState(), 225f, 120f)
-        assertEquals("現在", DiskModel.centerLabel(dial))
+        assertEquals("现在", DiskModel.centerLabel(dial))
         assertEquals("", DiskModel.centerSub(dial))
 
         val back = aimAt(dial, 201f, 130f) // -24°
@@ -388,7 +388,7 @@ class DiskModelTest {
         assertEquals(3, DiskModel.rewindSteps(60f))
         assertEquals(-2, DiskModel.rewindSteps(-48f))
         assertEquals(-2, DiskModel.rewindSteps(-60f)) // 平手向正無限大，與 JS Math.round 相同
-        assertEquals("現在", DiskModel.rewindLabel(0))
+        assertEquals("现在", DiskModel.rewindLabel(0))
         assertEquals("倒回 2 步", DiskModel.rewindLabel(-2))
         assertEquals("重做 3 步", DiskModel.rewindLabel(3))
     }

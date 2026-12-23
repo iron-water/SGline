@@ -1,5 +1,6 @@
 package sgline.app.chrome
 
+import sgline.app.i18n.UiLanguage
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -21,10 +22,10 @@ internal fun rewindSteps(dxPx: Float, dyPx: Float, vertical: Boolean, stepPx: Fl
 }
 
 /** 倒帶提示文字（鬆手提交前的預覽）。 */
-internal fun rewindLabel(steps: Int): String = when {
-    steps < 0 -> "倒回 ${-steps} 步"
-    steps > 0 -> "重做 $steps 步"
-    else -> "拖動倒帶"
+internal fun rewindLabel(steps: Int, ui: UiLanguage = UiLanguage.Chinese): String = when {
+    steps < 0 -> ui.stepsBack(-steps)
+    steps > 0 -> ui.stepsAhead(steps)
+    else -> ui.rewindHelp
 }
 
 /** 橫向工具列的按鈕邊長：平板（≥760 dp）用畫面 02 的 52 dp，越窄越小。 */
