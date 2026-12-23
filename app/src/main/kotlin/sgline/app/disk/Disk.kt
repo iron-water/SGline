@@ -2,15 +2,18 @@ package sgline.app.disk
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -21,7 +24,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +37,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
+import sgline.app.design.LocalSGlineColors
+import sgline.app.design.SGlineColors
+import sgline.app.design.SGlineIcons
+import sgline.app.design.SGlineMotion
 
 /**
  * 筆尖圓盤（設計稿「05 圓盤試用」～「09 圓盤 倒帶」）。
@@ -64,21 +70,32 @@ fun Disk(
     onAction: (String, Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = diskColors()
+    val anchor = center
+    val colors = LocalSGlineColors.current
     val density = LocalDensity.current
     val u = density.density
-    val state = remember { mutableStateOf(DiskState()) }
+    val state = remember(center, leftHanded) { mutableStateOf(DiskState()) }
+    // 只有進出第二圈時重組。指標位移與逐幀動畫值都在繪製階段讀取。
+    val expanded by remember(state) { derivedStateOf { state.value.level == 2 } }
+    val entrance = remember { Animatable(0.86f) }
+    val expansion = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, SGlineMotion.spring()) }
+    LaunchedEffect(expanded) {
+        if (expanded) expansion.animateTo(1f, SGlineMotion.tween(SGlineMotion.Fast))
+        else expansion.snapTo(0f)
+    }
     val currentOnAction by rememberUpdatedState(onAction)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val styles = remember(density) {
+    val type = MaterialTheme.typography
+    val styles = remember(density, type) {
         DiskTextStyles(
-            group = TextStyle(fontSize = with(density) { 24.dp.toSp() }, fontWeight = FontWeight.Bold),
-            item = TextStyle(fontSize = with(density) { 16.dp.toSp() }, fontWeight = FontWeight.Medium),
-            centerName = TextStyle(fontSize = with(density) { 16.dp.toSp() }, fontWeight = FontWeight.Bold),
-            centerSub = TextStyle(fontSize = with(density) { 13.dp.toSp() }),
+            group = type.headlineSmall.copy(fontSize = with(density) { 24.dp.toSp() }, lineHeight = with(density) { 30.dp.toSp() }),
+            item = type.titleSmall.copy(fontSize = with(density) { 16.dp.toSp() }, lineHeight = with(density) { 20.dp.toSp() }),
+            centerName = type.titleSmall.copy(fontSize = with(density) { 16.dp.toSp() }, lineHeight = with(density) { 20.dp.toSp() }, fontWeight = FontWeight.Bold),
+            centerSub = type.bodySmall.copy(fontSize = with(density) { 13.dp.toSp() }, lineHeight = with(density) { 16.dp.toSp() }),
         )
     }
-    val paths = remember { DiskPaths() }
+    val paths = remember(leftHanded) { DiskPaths(leftHanded) }
     val measurer = rememberTextMeasurer()
 
     val backOwner = LocalOnBackPressedDispatcherOwner.current
@@ -94,14 +111,14 @@ fun Disk(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(center, leftHanded) {
+                .pointerInput(center, leftHanded, u) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.pressed }
                                 ?: event.changes.firstOrNull()
                                 ?: continue
-                            val c = clampedCenter(center, size.width.toFloat(), size.height.toFloat(), DiskModel.SCREEN_MARGIN * u)
+                            val c = clampedCenter(anchor, size.width.toFloat(), size.height.toFloat(), DiskModel.SCREEN_MARGIN * u)
                             val dx = (change.position.x - c.x) / u
                             val dy = (change.position.y - c.y) / u
                             when (event.type) {
@@ -129,10 +146,12 @@ fun Disk(
                     }
                 },
         ) {
-            val c = clampedCenter(center, size.width, size.height, DiskModel.SCREEN_MARGIN * u)
+            val c = clampedCenter(anchor, size.width, size.height, DiskModel.SCREEN_MARGIN * u)
             drawDisk(
                 state = state.value,
-                center = c,
+                anchor = c,
+                entrance = entrance.value,
+                expansion = expansion.value,
                 leftHanded = leftHanded,
                 colors = colors,
                 paths = paths,
@@ -154,16 +173,29 @@ private class DiskTextStyles(
 )
 
 /** 原型的 SVG 圖示路徑（座標同原型：鉛筆以原點為中心，其餘在 24×24 方格）。 */
-private class DiskPaths {
-    val pen: Path = parse("M-11 3c2.6-6.6 5.4-7.6 5.8-4.2s-1.6 6.4.8 6 3.6-6.4 5.6-6.2-.2 5.4 2 5.4 3.2-2 4.6-3.6")
-    val flat: Path = parse("M-10 0H10")
-    val eraser: Path = parse("M9.500 19.500 4 14 14 4l6 6-9.500 9.500zM9 9l6 6M9.500 19.500H20")
-    val lasso: Path = parse("M12 4.500c5 0 8.500 2.200 8.500 5s-3.500 5-8.500 5-8.500-2.200-8.500-5 3.500-5 8.500-5zM7 14c-2.200.8-2.400 3.200-.3 3.400s2 2.200.3 3.100")
-    val undo: Path = parse("M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9")
-    val taper: Path = parse("M3 12.600C8 10.500 14 8.500 21 6.500V18C14 16 8 14.200 3 13.400Z")
-    val plus: Path = parse("M12 5v14M5 12h14")
+private class DiskPaths(leftHanded: Boolean) {
+    val pen = SGlineIcons.penSample(highlight = false)
+    val flat = SGlineIcons.penSample(highlight = true)
+    val eraser = SGlineIcons.outline(SGlineIcons.Eraser)
+    val lasso = SGlineIcons.outline(SGlineIcons.Lasso)
+    val undo = SGlineIcons.outline(SGlineIcons.Undo)
+    val taper = SGlineIcons.outline(SGlineIcons.Width)
+    val plus = SGlineIcons.outline(SGlineIcons.Plus)
 
-    private fun parse(data: String): Path = PathParser().parsePathString(data).toPath()
+    // 粗細刻度只依賴慣用手，預建 dp 路徑，避免每幀產生兩個點陣列和新 Path。
+    val wedge = Path().apply {
+        val steps = 24
+        for (i in 0..steps * 2 + 1) {
+            val outside = i <= steps
+            val t = (if (outside) i else steps * 2 + 1 - i) / steps.toFloat()
+            val angle = DiskModel.WIDTH_START_DEGREES + t * (DiskModel.WIDTH_END_DEGREES - DiskModel.WIDTH_START_DEGREES)
+            val halfWidth = 1f + t * 11f
+            val radius = DiskModel.OUTER_RADIUS + if (outside) halfWidth else -halfWidth
+            val p = polar(displayAngle(angle, leftHanded), radius)
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+        close()
+    }
 }
 
 /** 螢幕邊緣內縮後的圓盤中心（px）。畫布尺寸尚未量到時退回原點。 */
@@ -188,9 +220,11 @@ private val SHADOW_PASSES = listOf(18f to 0.20f, 11f to 0.35f, 5f to 0.55f)
 
 private fun DrawScope.drawDisk(
     state: DiskState,
-    center: Offset,
+    anchor: Offset,
+    entrance: Float,
+    expansion: Float,
     leftHanded: Boolean,
-    colors: DiskColors,
+    colors: SGlineColors,
     paths: DiskPaths,
     measurer: TextMeasurer,
     styles: DiskTextStyles,
@@ -202,17 +236,22 @@ private fun DrawScope.drawDisk(
     val lit = if (group == null || plain) null else colors.paper
     val hotFill = if (plain) colors.sel else colors.ink
 
-    withTransform({ translate(center.x, center.y) }) {
+    withTransform({
+        translate(anchor.x, anchor.y)
+        scale(entrance, entrance, Offset.Zero)
+    }) {
         val inner = DiskModel.INNER_RADIUS * u
         val hot = DiskModel.HOT_BAND * u
-        val outer = DiskModel.OUTER_RADIUS * u
+        val ringScale = 0.9f + 0.1f * expansion
 
-        // 底帶（含柔邊）
-        drawPaperBands(group, expanded, leftHanded, colors, u)
+        // 動畫只改變圖層，判定中心和命中半徑從第一幀就保持固定。
+        drawPaperBands(group, expanded, leftHanded, colors, u, ringScale)
 
         // 第二圈：熱區、旋鈕與條目
         if (group != null && state.level == 2) {
-            drawSecondRing(state, group, leftHanded, hotFill, lit, colors, paths, measurer, styles, u)
+            withTransform({ scale(ringScale, ringScale, Offset.Zero) }) {
+                drawSecondRing(state, group, leftHanded, hotFill, lit, colors, paths, measurer, styles, u)
+            }
         }
 
         // 第一圈：熱區
@@ -229,7 +268,7 @@ private fun DrawScope.drawDisk(
         DiskModel.groups.forEachIndexed { index, spec ->
             val selected = state.groupIndex == index
             val p = polar(displayAngle(spec.angle, leftHanded), inner)
-            val alpha = if (expanded && !selected) 0.28f else 1f
+            val alpha = if (expanded && !selected) 1f - 0.72f * expansion else 1f
             val base = if (selected && lit != null) lit else colors.ink
             val color = base.copy(alpha = base.alpha * alpha)
             when (spec.id) {
@@ -244,7 +283,7 @@ private fun DrawScope.drawDisk(
         }
 
         // 中央圓與文字
-        drawCircle(colors.paper, radius = DiskModel.CENTER_RADIUS * u)
+        drawCircle(colors.paper, radius = DiskModel.CENTER_RADIUS * u, center = Offset.Zero)
         val label = DiskModel.centerLabel(state)
         val sub = DiskModel.centerSub(state)
         drawCenteredText(
@@ -267,7 +306,7 @@ private fun DrawScope.drawSecondRing(
     leftHanded: Boolean,
     hotFill: Color,
     lit: Color?,
-    colors: DiskColors,
+    colors: SGlineColors,
     paths: DiskPaths,
     measurer: TextMeasurer,
     styles: DiskTextStyles,
@@ -318,25 +357,7 @@ private fun DrawScope.drawSecondRing(
             arcStroke(outer, displayAngle(state.angle, leftHanded) - 0.3f, 0.6f, colors.ink, 30f * u)
         }
         DiskDial.WIDTH -> {
-            val steps = 24
-            val outerPts = ArrayList<Offset>(steps + 1)
-            val innerPts = ArrayList<Offset>(steps + 1)
-            for (k in 0..steps) {
-                val t = k.toFloat() / steps
-                val a = displayAngle(
-                    DiskModel.WIDTH_START_DEGREES + t * (DiskModel.WIDTH_END_DEGREES - DiskModel.WIDTH_START_DEGREES),
-                    leftHanded,
-                )
-                val h = (1f + t * 11f) * u
-                outerPts += polar(a, outer + h)
-                innerPts += polar(a, outer - h)
-            }
-            val wedge = Path()
-            wedge.moveTo(outerPts.first().x, outerPts.first().y)
-            outerPts.drop(1).forEach { wedge.lineTo(it.x, it.y) }
-            innerPts.reversed().forEach { wedge.lineTo(it.x, it.y) }
-            wedge.close()
-            drawPath(wedge, colors.ink)
+            withTransform({ scale(u, u, Offset.Zero) }) { drawPath(paths.wedge, colors.ink) }
 
             val delta = DiskModel.wrap(state.angle - DiskModel.WIDTH_CENTER_DEGREES)
                 .coerceIn(-DiskModel.WIDTH_HALF_SWEEP, DiskModel.WIDTH_HALF_SWEEP)
@@ -354,23 +375,25 @@ private fun DrawScope.drawPaperBands(
     group: DiskGroup?,
     expanded: Boolean,
     leftHanded: Boolean,
-    colors: DiskColors,
+    colors: SGlineColors,
     u: Float,
+    ringScale: Float,
 ) {
+    val start = DiskModel.bandStart(leftHanded)
     val inner = DiskModel.INNER_RADIUS * u
-    val outer = DiskModel.OUTER_RADIUS * u
+    val outer = DiskModel.OUTER_RADIUS * u * ringScale
     val band = DiskModel.INNER_BAND * u
     val shade = colors.shade
     for ((grow, factor) in SHADOW_PASSES) {
         val color = shade.copy(alpha = shade.alpha * factor)
         val width = band + grow * u
         withTransform({ translate(0f, 3f * u) }) {
-            arcStroke(inner, DiskModel.BAND_START_DEGREES, DiskModel.BAND_SWEEP_DEGREES, color, width)
-            if (expanded && group != null) drawSecondBand(group, leftHanded, outer, color, width)
+            arcStroke(inner, start, DiskModel.BAND_SWEEP_DEGREES, color, width)
+            if (expanded && group != null) drawSecondBand(group, leftHanded, outer, color, width * ringScale)
         }
     }
-    arcStroke(inner, DiskModel.BAND_START_DEGREES, DiskModel.BAND_SWEEP_DEGREES, colors.paper, band)
-    if (expanded && group != null) drawSecondBand(group, leftHanded, outer, colors.paper, band)
+    arcStroke(inner, start, DiskModel.BAND_SWEEP_DEGREES, colors.paper, band)
+    if (expanded && group != null) drawSecondBand(group, leftHanded, outer, colors.paper, band * ringScale)
 }
 
 /** 第二圈底帶的形狀：復原＝整圈、粗細＝245°～385° 的弧、條目組＝依格位展開的弧。 */
@@ -382,7 +405,7 @@ private fun DrawScope.drawSecondBand(
     width: Float,
 ) {
     when (group.dial) {
-        DiskDial.UNDO -> drawCircle(color = color, radius = outer, style = Stroke(width = width, cap = StrokeCap.Round))
+        DiskDial.UNDO -> drawCircle(color = color, radius = outer, center = Offset.Zero, style = Stroke(width = width, cap = StrokeCap.Round))
         DiskDial.WIDTH -> {
             val start = if (leftHanded) displayAngle(DiskModel.WIDTH_END_DEGREES, true) else DiskModel.WIDTH_START_DEGREES
             arcStroke(outer, start, DiskModel.WIDTH_END_DEGREES - DiskModel.WIDTH_START_DEGREES, color, width)
@@ -436,7 +459,7 @@ private fun DrawScope.drawPenGlyph(
     action: String,
     at: Offset,
     iconScale: Float,
-    colors: DiskColors,
+    colors: SGlineColors,
     u: Float,
     alpha: Float = 1f,
 ) {

@@ -3,24 +3,8 @@ package sgline.app.chrome
 import sgline.scene.Brush
 import sgline.scene.Tool
 
-/**
- * 寫進 [Brush.color] 的墨水色（不透明 ARGB），與畫面 02 的調色一致。
- *
- * [BLACK] 正好等於 [Brush] 的預設色，所以 `Brush()` 會落在「黑筆」上。
- * 深色模式只換顯示色，不改已經記下的筆跡顏色；[BLUE_DARK]、[RED_DARK]、
- * [HIGHLIGHT_DARK] 只是為了讓工具條能認出深色模式下選的同一支筆。
- * AI 的綠墨不屬於這裡，它由 AI 內容自己的顏色決定。
- */
-object InkColors {
-    val BLACK: Int = 0xFF232323.toInt()
-    val BLUE: Int = 0xFF1F4FD8.toInt()
-    val RED: Int = 0xFFCF2630.toInt()
-    val HIGHLIGHT: Int = 0xFFFFD23F.toInt()
-
-    val BLUE_DARK: Int = 0xFF7DA2FF.toInt()
-    val RED_DARK: Int = 0xFFFF7A7A.toInt()
-    val HIGHLIGHT_DARK: Int = 0xFFC9A21A.toInt()
-}
+/** 保持既有筆跡與 Notebook 的儲存介面，色值集中在 design。 */
+typealias InkColors = sgline.app.design.SGlineInk
 
 /** 工具條上的四支筆；[action] 是點擊時交給 onAction 的字串。 */
 internal enum class PenSlot(val action: String, val label: String) {

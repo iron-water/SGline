@@ -290,6 +290,19 @@ class DiskModelTest {
     }
 
     @Test
+    fun bandCoversEveryButtonAndLeavesMirroredCancelSectorOpen() {
+        for (left in listOf(false, true)) {
+            val start = DiskModel.bandStart(left)
+            fun covered(angle: Float): Boolean {
+                val displayed = if (left) 360f - angle else angle
+                return (displayed - start + 360f) % 360f <= DiskModel.BAND_SWEEP_DEGREES
+            }
+            assertTrue(groups.all { covered(it.angle) })
+            assertTrue(!covered(135f))
+        }
+    }
+
+    @Test
     fun leftHandedMirrorsOnlyTheHorizontalAxis() {
         val (dx, dy) = at(45f, 40f) // 螢幕右上
         assertEquals("pick", DiskModel.groupOf(DiskModel.point(DiskState(), dx, dy, false))?.id)

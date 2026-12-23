@@ -231,6 +231,11 @@ object DiskModel {
 
     // ---- 基礎幾何 ----
 
+    /** 鏡射方向時，順時針描邊的起點必須改用原來的終點。 */
+    internal fun bandStart(leftHanded: Boolean): Float = if (leftHanded) {
+        (360f - (BAND_START_DEGREES + BAND_SWEEP_DEGREES) % 360f) % 360f
+    } else BAND_START_DEGREES
+
     /** 把角度收進 [-180, 180)。 */
     fun wrap(degrees: Float): Float {
         val r = (degrees + 180f) % 360f

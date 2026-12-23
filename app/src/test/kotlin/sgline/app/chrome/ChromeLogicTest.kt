@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import sgline.scene.Brush
 import sgline.scene.Tool
@@ -73,10 +74,25 @@ class ChromeLogicTest {
     }
 
     @Test
+    fun fixedLanesKeepAskAndArrowSeparateAcrossBreakpoints() {
+        for (extent in listOf(300, 399, 400, 439, 440, 559, 560, 719, 720, 759, 760, 920)) {
+            val h = toolMetrics(horizontalButtonSize(extent.dp), vertical = false)
+            val v = toolMetrics(verticalButtonSize(extent.dp), vertical = true)
+            assertEquals(112.dp, headerHeight + h.barThickness)
+            assertEquals(68.dp, v.railWidth)
+            assertTrue(h.askArrowWidth >= 48.dp && h.askWidth >= 48.dp)
+            assertTrue(v.askArrowHeight >= 48.dp)
+            assertTrue(h.button >= 48.dp && v.button >= 48.dp)
+            assertTrue(v.button + v.padH * 2 <= v.railWidth)
+            assertTrue(h.button <= h.barThickness)
+        }
+    }
+
+    @Test
     fun metricsKeepReference02AtFiftyTwo() {
         val h = toolMetrics(52.dp, vertical = false)
         assertEquals(84.dp, h.askWidth)
-        assertEquals(44.dp, h.askArrowWidth)
+        assertEquals(48.dp, h.askArrowWidth)
         assertEquals(21.sp, h.askFont)
         assertEquals(12.dp, h.padH)
         assertEquals(32.dp, h.divider)

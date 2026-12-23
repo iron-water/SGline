@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import sgline.app.design.SGlineSpacing
 
 /** 按住「復原」拖動時，每走 24 dp 算一步。 */
 internal const val REWIND_STEP_DP = 24f
@@ -42,7 +43,11 @@ internal fun verticalButtonSize(available: Dp): Dp = when {
     else -> 40.dp
 }
 
-/** 由按鈕邊長推出的整組尺寸，以畫面 02 的 52 dp 為基準等比縮放。 */
+/** 視窗縮小時只縮圖樣。按鈕本身至少 48 dp，避免系統擴大觸控區後覆蓋鄰鍵。 */
+internal val headerHeight = 52.dp
+internal val toolbarHeight = 60.dp
+internal val toolbarWidth = 68.dp
+
 internal data class ToolMetrics(
     val button: Dp,
     val icon: Dp,
@@ -62,18 +67,18 @@ internal data class ToolMetrics(
 internal fun toolMetrics(button: Dp, vertical: Boolean): ToolMetrics {
     val k = button / 52.dp
     return ToolMetrics(
-        button = button,
+        button = maxOf(button, SGlineSpacing.touch),
         icon = button * 0.5f,
         gap = if (k >= 0.9f) 4.dp else 2.dp,
         penWidth = (42f * k).dp,
         penHeight = (35f * k).dp,
         askWidth = (84f * k).dp,
-        askArrowWidth = (44f * k).dp,
-        askArrowHeight = (30f * k).dp,
+        askArrowWidth = SGlineSpacing.touch,
+        askArrowHeight = SGlineSpacing.touch,
         askFont = (21f * k).coerceAtLeast(16f).sp,
         divider = (32f * k).dp,
         padH = if (vertical) 8.dp else if (k >= 0.9f) 12.dp else 6.dp,
-        barThickness = button + 8.dp,
-        railWidth = button + 16.dp,
+        barThickness = toolbarHeight,
+        railWidth = toolbarWidth,
     )
 }

@@ -4,30 +4,30 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import sgline.app.design.SGlineColors
+import sgline.app.design.SGlineIcons
+import sgline.app.design.SGlineMotion
+import sgline.app.design.sgClickable
+import sgline.app.design.sgSelectable
 import sgline.scene.Brush
 
 /**
@@ -47,7 +52,7 @@ internal fun ChromeIconButton(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,
-    palette: ChromePalette,
+    palette: SGlineColors,
     modifier: Modifier = Modifier,
     width: Dp = 52.dp,
     height: Dp = 48.dp,
@@ -56,17 +61,17 @@ internal fun ChromeIconButton(
     enabled: Boolean = true,
     selected: Boolean? = null,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = MaterialTheme.shapes.medium
     val content = if (enabled) tint else tint.copy(alpha = 0.35f)
     val interaction = if (selected == null) {
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        Modifier.sgClickable(enabled = enabled, onClick = onClick)
     } else if (selected) {
         Modifier
-            .background(palette.slot)
-            .border(2.dp, palette.slotline, shape)
-            .selectable(selected = true, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .background(palette.paper)
+            .border(2.dp, palette.ink, shape)
+            .sgSelectable(selected = true, enabled = enabled, onClick = onClick)
     } else {
-        Modifier.selectable(selected = false, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        Modifier.sgSelectable(selected = false, enabled = enabled, onClick = onClick)
     }
     Box(
         modifier = modifier
@@ -81,7 +86,7 @@ internal fun ChromeIconButton(
 }
 
 @Composable
-internal fun ToolDivider(vertical: Boolean, palette: ChromePalette, m: ToolMetrics) {
+internal fun ToolDivider(vertical: Boolean, palette: SGlineColors, m: ToolMetrics) {
     Box(
         Modifier
             .size(width = if (vertical) m.divider else 1.dp, height = if (vertical) 1.dp else m.divider)
@@ -95,28 +100,16 @@ internal fun ToolDivider(vertical: Boolean, palette: ChromePalette, m: ToolMetri
  */
 @Composable
 internal fun PenSample(color: Color, widthMm: Float, highlight: Boolean, modifier: Modifier = Modifier) {
+    val path = remember(highlight) { SGlineIcons.penSample(highlight, halfLength = 6f) }
     Canvas(modifier) {
         val k = minOf(size.width / 24f, size.height / 20f)
-        val left = (size.width - 24f * k) / 2f
-        val top = (size.height - 20f * k) / 2f
         val units = (if (highlight) 3f + widthMm else 1f + widthMm * 1.6f).coerceAtLeast(1f)
-        val path = Path()
-        if (highlight) {
-            path.moveTo(left + 6f * k, top + 10f * k)
-            path.lineTo(left + 18f * k, top + 10f * k)
-        } else {
-            path.moveTo(left + 1f * k, top + 13f * k)
-            path.relativeCubicTo(2.6f * k, -6.6f * k, 5.4f * k, -7.6f * k, 5.8f * k, -4.2f * k)
-            path.relativeCubicTo(0.4f * k, 3.4f * k, -1.6f * k, 6.4f * k, 0.8f * k, 6f * k)
-            path.relativeCubicTo(2.4f * k, -0.4f * k, 3.6f * k, -6.4f * k, 5.6f * k, -6.2f * k)
-            path.relativeCubicTo(2f * k, 0.2f * k, -0.2f * k, 5.4f * k, 2f * k, 5.4f * k)
-            path.relativeCubicTo(2.2f * k, 0f, 3.2f * k, -2f * k, 4.6f * k, -3.6f * k)
+        withTransform({
+            translate(size.width / 2f, size.height / 2f)
+            scale(k, k, Offset.Zero)
+        }) {
+            drawPath(path, color, style = Stroke(width = units, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(width = units * k, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
     }
 }
 
@@ -125,20 +118,16 @@ private fun PenButton(
     slot: PenSlot,
     brush: Brush,
     selected: Boolean,
-    palette: ChromePalette,
+    palette: SGlineColors,
     m: ToolMetrics,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    val color = if (selected) {
-        Color(brush.color)
-    } else {
-        when (slot) {
-            PenSlot.BLACK -> palette.ink
-            PenSlot.BLUE -> palette.blue
-            PenSlot.RED -> palette.red
-            PenSlot.HIGHLIGHT -> palette.highlight
-        }
+    val shape = MaterialTheme.shapes.medium
+    val color = when (slot) {
+        PenSlot.BLACK -> if (selected && brush.color != InkColors.BLACK) Color(brush.color) else palette.ink
+        PenSlot.BLUE -> palette.blue
+        PenSlot.RED -> palette.red
+        PenSlot.HIGHLIGHT -> palette.highlight
     }
     val widthMm = if (selected) {
         brush.width
@@ -156,9 +145,9 @@ private fun PenButton(
             .size(m.button)
             .clip(shape)
             .then(
-                if (selected) Modifier.background(palette.slot).border(2.dp, palette.slotline, shape) else Modifier,
+                if (selected) Modifier.background(palette.paper).border(2.dp, palette.ink, shape) else Modifier,
             )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .sgSelectable(selected = selected, onClick = onClick)
             .semantics { contentDescription = slot.label },
         contentAlignment = Alignment.Center,
     ) {
@@ -175,7 +164,7 @@ private fun PenButton(
 @Composable
 internal fun PenGroup(
     brush: Brush,
-    palette: ChromePalette,
+    palette: SGlineColors,
     m: ToolMetrics,
     vertical: Boolean,
     onAction: (String) -> Unit,
@@ -212,16 +201,18 @@ internal fun PenGroup(
 internal fun AskGroup(
     vertical: Boolean,
     ready: Boolean,
-    palette: ChromePalette,
+    palette: SGlineColors,
     m: ToolMetrics,
     onAction: (String) -> Unit,
 ) {
     val container by animateColorAsState(
         targetValue = if (ready) palette.ink else palette.ink.copy(alpha = 0.16f),
+        animationSpec = SGlineMotion.tween(SGlineMotion.Fast),
         label = "askContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (ready) palette.slot else palette.ink,
+        targetValue = if (ready) palette.paper else palette.ink,
+        animationSpec = SGlineMotion.tween(SGlineMotion.Fast),
         label = "askContent",
     )
     val iconSize = m.button * 0.42f
@@ -290,7 +281,7 @@ private fun AskButton(
             .size(width = width, height = height)
             .clip(shape)
             .background(container)
-            .clickable(role = Role.Button, onClick = onAsk)
+            .sgClickable(onClick = onAsk)
             .semantics {
                 contentDescription = "問 AI"
                 stateDescription = if (ready) "可以提問" else "停筆後可問"
@@ -300,6 +291,7 @@ private fun AskButton(
         Text(
             text = "問",
             color = content,
+            style = MaterialTheme.typography.titleLarge,
             fontSize = font,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -323,12 +315,12 @@ private fun AskOptionsButton(
             .size(width = width, height = height)
             .clip(shape)
             .background(container)
-            .clickable(role = Role.Button, onClick = onOptions)
+            .sgClickable(onClick = onOptions)
             .semantics { contentDescription = "AI 設定" },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = ChromeIcons.ChevronDown,
+            imageVector = SGlineIcons.ChevronDown,
             contentDescription = null,
             tint = content,
             modifier = Modifier.size(iconSize),

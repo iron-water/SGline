@@ -1,11 +1,14 @@
-package sgline.app.chrome
+package sgline.app.design
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
@@ -13,7 +16,7 @@ import androidx.compose.ui.unit.dp
  * 工具條與頂欄的手繪圖示（24×24、1.75 圓頭筆畫），對照《總設計》畫面 02 的 SVG 路徑。
  * 不依賴 material-icons-extended；`Icon` 只負責上色。
  */
-internal object ChromeIcons {
+object SGlineIcons {
     private fun vector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,
@@ -22,6 +25,114 @@ internal object ChromeIcons {
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply(build).build()
+
+    val Shelf: ImageVector by lazy {
+        vector("Shelf") {
+            strokePath {
+                moveTo(4f, 5f)
+                verticalLineTo(19f)
+                moveTo(8f, 5f)
+                verticalLineTo(19f)
+                moveTo(12f, 7f)
+                verticalLineTo(19f)
+                moveTo(16f, 5f)
+                lineTo(20f, 19f)
+            }
+        }
+    }
+
+    val Courses: ImageVector by lazy {
+        vector("Courses") {
+            strokePath {
+                moveTo(12f, 6f)
+                curveTo(9f, 4f, 6f, 4f, 2.5f, 5f)
+                verticalLineTo(18f)
+                curveTo(6f, 17f, 9f, 17f, 12f, 19f)
+                curveTo(15f, 17f, 18f, 17f, 21.5f, 18f)
+                verticalLineTo(5f)
+                curveTo(18f, 4f, 15f, 4f, 12f, 6f)
+                verticalLineTo(19f)
+            }
+        }
+    }
+
+    val Search: ImageVector by lazy {
+        vector("Search") {
+            strokePath {
+                dot(10.5f, 10.5f, 6.75f)
+                moveTo(15.5f, 15.5f)
+                lineTo(20.5f, 20.5f)
+            }
+        }
+    }
+
+    val Settings: ImageVector by lazy {
+        vector("Settings") {
+            strokePath {
+                moveTo(4f, 7.5f)
+                horizontalLineTo(6.5f)
+                dot(9f, 7.5f, 2.5f)
+                moveTo(11.5f, 7.5f)
+                horizontalLineTo(20f)
+                moveTo(4f, 16.5f)
+                horizontalLineTo(12.5f)
+                dot(15f, 16.5f, 2.5f)
+                moveTo(17.5f, 16.5f)
+                horizontalLineTo(20f)
+            }
+        }
+    }
+
+    val Trash: ImageVector by lazy {
+        vector("Trash") {
+            strokePath {
+                moveTo(4f, 6f)
+                horizontalLineTo(20f)
+                moveTo(9f, 6f)
+                verticalLineTo(3f)
+                horizontalLineTo(15f)
+                verticalLineTo(6f)
+                moveTo(6f, 6f)
+                lineTo(7f, 20f)
+                horizontalLineTo(17f)
+                lineTo(18f, 6f)
+                moveTo(10f, 10f)
+                verticalLineTo(16f)
+                moveTo(14f, 10f)
+                verticalLineTo(16f)
+            }
+        }
+    }
+
+    /** 圓盤使用原生 DrawScope，從相同的 24 × 24 向量取得線稿。 */
+    internal fun outline(icon: ImageVector): Path = (icon.root.single() as VectorPath).pathData.toPath()
+
+    /** 筆樣以筆尖為原點，線寬與顏色由呼叫端依目前筆刷決定。 */
+    internal fun penSample(highlight: Boolean, halfLength: Float = 10f): Path = Path().apply {
+        if (highlight) {
+            moveTo(-halfLength, 0f)
+            lineTo(halfLength, 0f)
+        } else {
+            moveTo(-11f, 3f)
+            relativeCubicTo(2.6f, -6.6f, 5.4f, -7.6f, 5.8f, -4.2f)
+            relativeCubicTo(0.4f, 3.4f, -1.6f, 6.4f, 0.8f, 6f)
+            relativeCubicTo(2.4f, -0.4f, 3.6f, -6.4f, 5.6f, -6.2f)
+            relativeCubicTo(2f, 0.2f, -0.2f, 5.4f, 2f, 5.4f)
+            relativeCubicTo(2.2f, 0f, 3.2f, -2f, 4.6f, -3.6f)
+        }
+    }
+
+    val Width: ImageVector by lazy {
+        vector("Width") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(3f, 12.6f)
+                curveTo(8f, 10.5f, 14f, 8.5f, 21f, 6.5f)
+                verticalLineTo(18f)
+                curveTo(14f, 16f, 8f, 14.2f, 3f, 13.4f)
+                close()
+            }
+        }
+    }
 
     val Menu: ImageVector by lazy {
         vector("ChromeMenu") {

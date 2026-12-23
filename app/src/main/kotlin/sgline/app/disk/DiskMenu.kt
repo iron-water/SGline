@@ -2,6 +2,7 @@ package sgline.app.disk
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import sgline.app.design.SGlineMotion
 
 /**
  * 與 [Disk] 功能等價的 Material 3 選單，給沒有側鍵／懸空事件的模擬器與滑鼠用：
@@ -50,70 +53,68 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun DiskMenu(onAction: (String, Float) -> Unit, onDismiss: () -> Unit) {
-    val dark = diskDark()
-    DiskTheme(dark) {
-        val scheme = MaterialTheme.colorScheme
-        var widthMm by remember { mutableStateOf(DiskModel.WIDTH_DEFAULT_MM) }
-        var rewindSteps by remember { mutableIntStateOf(0) }
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, SGlineMotion.tween()) }
+    val scheme = MaterialTheme.colorScheme
+    var widthMm by remember { mutableStateOf(DiskModel.WIDTH_DEFAULT_MM) }
+    var rewindSteps by remember { mutableIntStateOf(0) }
 
-        val backOwner = LocalOnBackPressedDispatcherOwner.current
-        if (backOwner != null) {
-            BackHandler(enabled = true) { onDismiss() }
-        }
+    val backOwner = LocalOnBackPressedDispatcherOwner.current
+    if (backOwner != null) {
+        BackHandler(enabled = true) { onDismiss() }
+    }
 
-        Box(Modifier.fillMaxSize()) {
-            Box(
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = entrance.value }
+                .background(scheme.scrim.copy(alpha = 0.32f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+        )
+        Surface(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(24.dp)
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = entrance.value
+                    scaleX = 0.94f + 0.06f * entrance.value
+                    scaleY = scaleX
+                },
+            shape = MaterialTheme.shapes.extraLarge,
+            color = scheme.surface,
+            contentColor = scheme.onSurface,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+        ) {
+            Column(
                 Modifier
-                    .matchParentSize()
-                    .background(scheme.scrim.copy(alpha = 0.32f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss,
-                    ),
-            )
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp)
-                    .widthIn(max = 440.dp)
-                    .fillMaxWidth()
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                awaitPointerEvent().changes.forEach { it.consume() }
-                            }
-                        }
-                    },
-                shape = MaterialTheme.shapes.extraLarge,
-                color = scheme.surface,
-                contentColor = scheme.onSurface,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
-                Column(
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                ) {
-                    Text("圓盤選單", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "與圓盤相同的全部動作",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    DiskModel.menuChoiceGroups.forEach { group ->
-                        MenuDivider(scheme)
-                        ChoiceSection(group, onAction)
-                    }
+                Text("圓盤選單", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "與圓盤相同的全部動作",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                DiskModel.menuChoiceGroups.forEach { group ->
                     MenuDivider(scheme)
-                    WidthSection(widthMm, { widthMm = DiskModel.snapWidth(it) }, onAction)
-                    MenuDivider(scheme)
-                    RewindSection(rewindSteps, { rewindSteps = it }, onAction)
-                    MenuDivider(scheme)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) { Text("取消") }
-                    }
+                    ChoiceSection(group, onAction)
+                }
+                MenuDivider(scheme)
+                WidthSection(widthMm, { widthMm = DiskModel.snapWidth(it) }, onAction)
+                MenuDivider(scheme)
+                RewindSection(rewindSteps, { rewindSteps = it }, onAction)
+                MenuDivider(scheme)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("取消") }
                 }
             }
         }

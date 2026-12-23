@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,11 +47,14 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.withTimeoutOrNull
+import sgline.app.design.LocalSGlineColors
+import sgline.app.design.SGlineColors
+import sgline.app.design.SGlineIcons
+import sgline.app.design.sgPress
 import sgline.scene.Brush
 import sgline.scene.Tool
 
@@ -66,7 +70,7 @@ import sgline.scene.Tool
  */
 @Composable
 fun Tools(brush: Brush, vertical: Boolean, ready: Boolean, onAction: (String) -> Unit, onRewind: (Int) -> Unit) {
-    val palette = chromePalette()
+    val palette = LocalSGlineColors.current
     if (vertical) {
         VerticalTools(brush, ready, palette, onAction, onRewind)
     } else {
@@ -78,7 +82,7 @@ fun Tools(brush: Brush, vertical: Boolean, ready: Boolean, onAction: (String) ->
 private fun HorizontalTools(
     brush: Brush,
     ready: Boolean,
-    palette: ChromePalette,
+    palette: SGlineColors,
     onAction: (String) -> Unit,
     onRewind: (Int) -> Unit,
 ) {
@@ -110,7 +114,7 @@ private fun HorizontalTools(
 private fun VerticalTools(
     brush: Brush,
     ready: Boolean,
-    palette: ChromePalette,
+    palette: SGlineColors,
     onAction: (String) -> Unit,
     onRewind: (Int) -> Unit,
 ) {
@@ -143,7 +147,7 @@ private fun VerticalTools(
 @Composable
 private fun ToolItems(
     brush: Brush,
-    palette: ChromePalette,
+    palette: SGlineColors,
     m: ToolMetrics,
     vertical: Boolean,
     onAction: (String) -> Unit,
@@ -151,7 +155,7 @@ private fun ToolItems(
 ) {
     UndoButton(vertical, palette, m, onAction, onRewind)
     ChromeIconButton(
-        icon = ChromeIcons.Redo,
+        icon = SGlineIcons.Redo,
         description = "重做",
         onClick = { onAction("redo") },
         palette = palette,
@@ -163,7 +167,7 @@ private fun ToolItems(
     PenGroup(brush, palette, m, vertical, onAction)
     ToolDivider(vertical, palette, m)
     ChromeIconButton(
-        icon = ChromeIcons.Eraser,
+        icon = SGlineIcons.Eraser,
         description = "橡皮",
         onClick = { onAction("erase") },
         palette = palette,
@@ -173,7 +177,7 @@ private fun ToolItems(
         selected = brush.tool == Tool.ERASER || brush.tool == Tool.PARTIAL,
     )
     ChromeIconButton(
-        icon = ChromeIcons.Lasso,
+        icon = SGlineIcons.Lasso,
         description = "套索",
         onClick = { onAction("lasso") },
         palette = palette,
@@ -183,7 +187,7 @@ private fun ToolItems(
         selected = brush.tool == Tool.LASSO,
     )
     ChromeIconButton(
-        icon = ChromeIcons.Plus,
+        icon = SGlineIcons.Plus,
         description = "插入",
         onClick = { onAction("insert") },
         palette = palette,
@@ -200,7 +204,7 @@ private fun ToolItems(
 @Composable
 private fun UndoButton(
     vertical: Boolean,
-    palette: ChromePalette,
+    palette: SGlineColors,
     m: ToolMetrics,
     onAction: (String) -> Unit,
     onRewind: (Int) -> Unit,
@@ -216,7 +220,7 @@ private fun UndoButton(
         Box(
             modifier = Modifier
                 .size(m.button)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(if (pressed || rewind != null) palette.line.copy(alpha = 0.5f) else Color.Transparent)
                 .pointerInput(vertical, stepPx) {
                     awaitEachGesture {
@@ -272,6 +276,7 @@ private fun UndoButton(
                         if (last != 0) currentRewind(last) else currentAction("undo")
                     }
                 }
+                .sgPress(pressed)
                 .semantics {
                     contentDescription = "復原，按住拖動可倒帶"
                     role = Role.Button
@@ -283,7 +288,7 @@ private fun UndoButton(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = ChromeIcons.Undo,
+                imageVector = SGlineIcons.Undo,
                 contentDescription = null,
                 tint = palette.ink,
                 modifier = Modifier.size(m.icon),
@@ -303,7 +308,7 @@ private fun UndoButton(
                         Text(
                             text = rewindLabel(steps),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                         )

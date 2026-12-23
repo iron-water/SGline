@@ -5,10 +5,8 @@ package sgline.app.shelf
  *
  * 第二個參數一律是 `id`：
  * - [TRASH]、[RESTORE]、[RENAME]：目標筆記的 [Book.id]。
- * - [COURSES]：課程的 [Book.id]；未指定課程時是空字串。
- * - [SEARCH]、[MEMORY]：空字串。
  *
- * 契約凍結在共享事實板（A-shelf 一行），不得增減或改名。
+ * [COURSES]、[SEARCH]、[MEMORY] 只保留舊版常數相容性。全域導覽由外層提供，書架不再發出。
  */
 object ShelfAction {
     /** 移到回收筒（不是真刪；30 天內可還原）。 */
