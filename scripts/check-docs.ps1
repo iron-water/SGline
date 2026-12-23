@@ -293,15 +293,20 @@ $seenNames = @{}
 foreach ($f in $currentDocs) {
     if ($f.Name -ieq 'README.md') { continue }
     $rel = Get-RelPath $f.FullName
-    if ($seenNames.ContainsKey($f.Name)) {
+    # Each offline worker publishes <task>/REPORT.md. Its task name identifies
+    # the report. Keep global duplicate detection for other document names.
+    $docName = if ($rel -match '^docs/collab/worker-outputs/([^/]+)/REPORT\.md$') {
+        "$($Matches[1])-REPORT.md"
+    } else { $f.Name }
+    if ($seenNames.ContainsKey($docName)) {
         $errors.Add([pscustomobject]@{
             Check  = 'dup-name'
             File   = $rel
             Line   = 1
-            Detail = "Duplicate document name $($f.Name) (also at $($seenNames[$f.Name]))"
+            Detail = "Duplicate document name $docName (also at $($seenNames[$docName]))"
         })
     } else {
-        $seenNames[$f.Name] = $rel
+        $seenNames[$docName] = $rel
     }
 }
 
