@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 2,
+  "id": "linear-algebra",
+  "title": "线性代数",
+  "summary": "矩阵消元与行列式已掌握，正在推进秩-零化度定理；特征空间重数判别与相似对角化为当前薄弱点，正交谱定理待学。",
+  "updatedAt": 1766500100000,
+  "lastOrganizedAt": 1766496500000,
+  "chapters": [
+    {
+      "id": "ch-matrix-det",
+      "title": "矩阵与行列式",
+      "order": 0,
+      "prereqs": [],
+      "status": "done",
+      "statusNote": "初等行变换、逆矩阵与行列式展开均熟练",
+      "statusLocked": true,
+      "items": [
+        "item-row-reduction",
+        "item-determinant"
+      ]
+    },
+    {
+      "id": "ch-vector-space",
+      "title": "向量空间与线性映射",
+      "order": 1,
+      "prereqs": [
+        "ch-matrix-det"
+      ],
+      "status": "learning",
+      "statusNote": "基与维数概念清晰，抽象空间线性映射的核与像仍需巩固",
+      "statusLocked": false,
+      "items": [
+        "item-lin-indep",
+        "item-basis-dim",
+        "item-rank-nullity"
+      ]
+    },
+    {
+      "id": "ch-eigen",
+      "title": "特征值与相似对角化",
+      "order": 2,
+      "prereqs": [
+        "ch-matrix-det",
+        "ch-vector-space"
+      ],
+      "status": "weak",
+      "statusNote": "常混淆代数重数与几何重数，若尔当标准形只懂 2x2/3x3 小块",
+      "statusLocked": false,
+      "items": [
+        "item-eigenpair",
+        "item-diagonalize",
+        "item-jordan-intro"
+      ]
+    },
+    {
+      "id": "ch-inner-product",
+      "title": "内积空间与正交变换",
+      "order": 3,
+      "prereqs": [
+        "ch-vector-space",
+        "ch-eigen"
+      ],
+      "status": "todo",
+      "statusNote": "尚未开始，计划配合特征值复习后推进",
+      "statusLocked": false,
+      "items": [
+        "item-gram-schmidt",
+        "item-spectral"
+      ]
+    }
+  ],
+  "items": {
+    "item-basis-dim": {
+      "id": "item-basis-dim",
+      "title": "基、维数与坐标变换",
+      "prereqs": [
+        {
+          "id": "item-lin-indep",
+          "why": "基是极大线性无关组且张成整个空间"
+        }
+      ],
+      "status": "learning",
+      "statusNote": "过渡矩阵左右乘方向易混，Wiki 已手写口诀",
+      "statusLocked": false,
+      "wiki": "设新基 $B'=BP$，则坐标满足 $x=Px'$（**基右乘 $P$，坐标左乘 $P^{-1}$**）。\n矩阵表示变换：$[T]_{B'} = P^{-1}[T]_B P$。",
+      "wikiLocked": true,
+      "refs": [
+        {
+          "id": "r-la-bd-1",
+          "src": "nb-linear-algebra#p3#L11",
+          "tag": "note",
+          "by": "me",
+          "quote": "口诀：基从旧到新右乘 P，坐标从新到旧左乘 P，反过来乘 P^-1",
+          "crop": "",
+          "at": 1766410300000
+        }
+      ]
+    },
+    "item-determinant": {
+      "id": "item-determinant",
+      "title": "行列式性质与拉普拉斯展开",
+      "prereqs": [
+        {
+          "id": "item-row-reduction",
+          "why": "倍加行变换不改行列式值，交换变号"
+        }
+      ],
+      "status": "done",
+      "statusNote": "化上三角与分块矩阵行列式熟练",
+      "statusLocked": false,
+      "wiki": "$\\det(AB)=\\det(A)\\det(B)$，$\\det(A^T)=\\det(A)$，倍加不改值，倍乘提常数，换行变号。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-det-1",
+          "src": "nb-linear-algebra#p2#F1",
+          "tag": "example",
+          "by": "me",
+          "quote": "det([A, B; 0, D]) = det(A)det(D)",
+          "crop": "",
+          "at": 1766410150000
+        }
+      ]
+    },
+    "item-diagonalize": {
+      "id": "item-diagonalize",
+      "title": "相似对角化充要条件",
+      "prereqs": [
+        {
+          "id": "item-eigenpair",
+          "why": "需要拼出 n 个线性无关特征向量"
+        },
+        {
+          "id": "item-rank-nullity",
+          "why": "几何重数等于 n - rank(A - λI)"
+        }
+      ],
+      "status": "weak",
+      "statusNote": "漏判重根情形，曾误以为有重特征值就一定不可对角化",
+      "statusLocked": true,
+      "wiki": "$n$ 阶方阵 $A$ 可对角化 $\\iff$ 有 $n$ 个线性无关特征向量 $\\iff$ 每个特征值 $\\lambda_i$ 的**几何重数 = 代数重数**。\n\n易错：单位阵有 $n$ 重根 $1$，仍可对角化；关键看 $\\dim\\ker(A-\\lambda_i I)$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-diag-1",
+          "src": "nb-linear-algebra#p7#F3",
+          "tag": "wrong",
+          "by": "me",
+          "quote": "误判：看到 λ=2 是二重根就直接写不可对角化，忘了算 rank(A-2I)",
+          "crop": "",
+          "at": 1766410600000
+        },
+        {
+          "id": "r-la-diag-2",
+          "src": "ai:turn-la-01",
+          "tag": "qa",
+          "by": "ai",
+          "quote": "互异特征值是可对角化的充分非必要条件，充要条件是几何重数等于代数重数。",
+          "crop": "",
+          "at": 1766410650000
+        }
+      ]
+    },
+    "item-eigenpair": {
+      "id": "item-eigenpair",
+      "title": "特征值、特征向量与特征多项式",
+      "prereqs": [
+        {
+          "id": "item-determinant",
+          "why": "特征多项式由 det(λI - A) = 0 定义"
+        },
+        {
+          "id": "item-basis-dim",
+          "why": "特征空间是齐次方程组解空间"
+        }
+      ],
+      "status": "learning",
+      "statusNote": "会算特征多项式和特征空间基，注意迹和行列式验算",
+      "statusLocked": false,
+      "wiki": "$Av=\\lambda v\\,(v\\ne 0)\\iff \\det(\\lambda I-A)=0$。\n\n常用验算：$\\sum\\lambda_i=\\operatorname{tr}(A)$，$\\prod\\lambda_i=\\det(A)$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-eig-1",
+          "src": "textbook-linalg-v1#ch5#def1",
+          "tag": "def",
+          "by": "article",
+          "quote": "满足 Av = λv 且 v 非零的标量 λ 称为特征值，v 称为对应的特征向量。",
+          "crop": "",
+          "at": 1766410500000
+        }
+      ]
+    },
+    "item-gram-schmidt": {
+      "id": "item-gram-schmidt",
+      "title": "施密特正交化（Gram-Schmidt）",
+      "prereqs": [
+        {
+          "id": "item-basis-dim",
+          "why": "把任意一组基逐步投影为正交基"
+        }
+      ],
+      "status": "todo",
+      "statusNote": "计划和 QR 分解一起学习",
+      "statusLocked": false,
+      "wiki": "$u_k = v_k - \\sum_{j=1}^{k-1} \\frac{\\langle v_k, u_j\\rangle}{\\langle u_j, u_j\\rangle} u_j$，再做单位化 $e_k=u_k/\\|u_k\\|$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-gs-1",
+          "src": "textbook-linalg-v1#ch6#sec2",
+          "tag": "def",
+          "by": "article",
+          "quote": "每一步减去当前向量在已得正交向量上的投影分量。",
+          "crop": "",
+          "at": 1766410800000
+        }
+      ]
+    },
+    "item-jordan-intro": {
+      "id": "item-jordan-intro",
+      "title": "若尔当标准形入门",
+      "prereqs": [
+        {
+          "id": "item-diagonalize",
+          "why": "当几何重数小于代数重数时需要广义特征向量"
+        }
+      ],
+      "status": "weak",
+      "statusNote": "分不清各阶若尔当块个数与幂次核维数差公式",
+      "statusLocked": false,
+      "wiki": "对应特征值 $\\lambda$ 的 $k$ 阶以上若尔当块数量关系：\n第 $k$ 层差值 $d_k = \\dim\\ker(A-\\lambda I)^k - \\dim\\ker(A-\\lambda I)^{k-1}$ 给出大小 $\\ge k$ 的块个数。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-jd-1",
+          "src": "nb-linear-algebra#p8#L4",
+          "tag": "wrong",
+          "by": "me",
+          "quote": "误把 rank(A-λI) 直接当成若尔当块数",
+          "crop": "",
+          "at": 1766410720000
+        }
+      ]
+    },
+    "item-lin-indep": {
+      "id": "item-lin-indep",
+      "title": "线性相关与线性无关",
+      "prereqs": [
+        {
+          "id": "item-row-reduction",
+          "why": "等价于齐次方程组 Ax=0 仅有零解"
+        }
+      ],
+      "status": "done",
+      "statusNote": "会用矩阵秩快速判定列向量组无关性",
+      "statusLocked": false,
+      "wiki": "向量组 $v_1,\\dots,v_k$ 线性无关 $\\iff c_1v_1+\\dots+c_kv_k=0$ 仅有零解 $c_1=\\dots=c_k=0$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-li-1",
+          "src": "nb-linear-algebra#p2#L4",
+          "tag": "def",
+          "by": "me",
+          "quote": "n 个 n 维向量线性无关 ⇔ 构成的方阵满秩 ⇔ 行列式非零",
+          "crop": "",
+          "at": 1766410220000
+        }
+      ]
+    },
+    "item-rank-nullity": {
+      "id": "item-rank-nullity",
+      "title": "秩-零化度定理",
+      "prereqs": [
+        {
+          "id": "item-basis-dim",
+          "why": "需用核空间基扩充成定义域基"
+        }
+      ],
+      "status": "learning",
+      "statusNote": "计算题会用，抽象映射证明还需再推一遍",
+      "statusLocked": true,
+      "wiki": "对有限维空间上的线性映射 $T:V\\to W$：\n$$\\dim V = \\operatorname{rank}(T) + \\operatorname{nullity}(T) = \\dim\\operatorname{im}(T) + \\dim\\ker(T)$$",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-rn-1",
+          "src": "textbook-linalg-v1#ch3#thm1",
+          "tag": "def",
+          "by": "article",
+          "quote": "线性映射的秩与零化度之和等于定义域的维数。",
+          "crop": "",
+          "at": 1766410380000
+        },
+        {
+          "id": "r-la-rn-2",
+          "src": "ai:turn-la-02",
+          "tag": "qa",
+          "by": "ai",
+          "quote": "从 ker(T) 的一组基出发扩充为 V 的基，余下基向量在 T 下的像恰好构成 im(T) 的基。",
+          "crop": "",
+          "at": 1766410420000
+        }
+      ]
+    },
+    "item-row-reduction": {
+      "id": "item-row-reduction",
+      "title": "高斯消元与行最简形（RREF）",
+      "prereqs": [],
+      "status": "done",
+      "statusNote": "主元列与自由变量回代零失误",
+      "statusLocked": true,
+      "wiki": "行最简形满足：非零行首个非零元（主元）为 1，主元列其余元素为 0，零行全部位于底部。主元个数即为矩阵的秩。",
+      "wikiLocked": true,
+      "refs": [
+        {
+          "id": "r-la-rr-1",
+          "src": "nb-linear-algebra#p1#L2",
+          "tag": "example",
+          "by": "me",
+          "quote": "3x4 增广矩阵消元后主元在 1、2 列，自由变量 x3、x4 给出基础解系",
+          "crop": "",
+          "at": 1766410050000
+        }
+      ]
+    },
+    "item-spectral": {
+      "id": "item-spectral",
+      "title": "实对称矩阵谱定理",
+      "prereqs": [
+        {
+          "id": "item-gram-schmidt",
+          "why": "同一特征空间内需正交单位化"
+        },
+        {
+          "id": "item-diagonalize",
+          "why": "是对角化在正交相似下的加强版"
+        }
+      ],
+      "status": "todo",
+      "statusNote": "未开始，学完施密特正交化立即接入",
+      "statusLocked": false,
+      "wiki": "若 $A$ 为实对称矩阵（$A^T=A$），则存在正交矩阵 $Q$（$Q^TQ=I$）使 $Q^TAQ=\\Lambda$ 为实对角阵；不同特征值的特征向量必正交。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-la-sp-1",
+          "src": "textbook-linalg-v1#ch6#thm4",
+          "tag": "def",
+          "by": "article",
+          "quote": "任意实对称矩阵均可正交相似于实对角矩阵。",
+          "crop": "",
+          "at": 1766410900000
+        }
+      ]
+    }
+  }
+}

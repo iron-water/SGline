@@ -205,6 +205,9 @@ class CourseV2Test {
             val failed = runCatching { s1.rollback("alpha", foreignSnap.name) }.isFailure
             assertTrue(failed)
             assertEquals(null, s1.load("beta"))
+            java.io.File(dir, "other.json").writeText(foreignSnap.readText())
+            assertTrue(runCatching { s1.load("other") }.isFailure)
+            assertEquals(listOf("alpha"), s1.list().map { it.id })
         } finally {
             dir.deleteRecursively()
         }

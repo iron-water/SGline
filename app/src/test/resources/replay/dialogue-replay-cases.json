@@ -1,0 +1,853 @@
+{
+  "synthetic": true,
+  "offline": true,
+  "cases": [
+    {
+      "id": "replay-01-formula-inline",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 1,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "F4.den",
+            "style": "underline"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 1,
+          "id": "c1",
+          "page": 1,
+          "name": "write",
+          "arguments": {
+            "near": "F4",
+            "text": "分母必须非零，先讨论定义域。",
+            "latex": "\\(y \\ne 0\\)"
+          }
+        }
+      ],
+      "recordingPayload": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "F4.den",
+            "style": "underline"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "F4",
+            "text": "分母必须非零，先讨论定义域。",
+            "latex": "\\(y \\ne 0\\)"
+          }
+        }
+      ],
+      "expect": {
+        "answerId": "Q1:c0,c1",
+        "answerTarget": "F4.den",
+        "formulaBody": "y \\ne 0",
+        "inlineObjects": 2,
+        "seamObjects": 0
+      }
+    },
+    {
+      "id": "replay-02-multi-seam-long-explain",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 2,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 2,
+          "id": "c1",
+          "page": 1,
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "text": "对 fₙ(x) = xⁿ（0 ≤ x ≤ 1），逐点极限 f 在 x < 1 时为 0、在 x = 1 时为 1。由于 |fₙ(x)| ≤ 1 且常数 1 在 [0, 1] 上可积，由控制收敛定理可得 lim ∫₀¹ xⁿ dx = ∫₀¹ f dx = 0；这里一致收敛只是充分条件，不是必要条件。"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 2,
+          "id": "c2",
+          "page": 1,
+          "name": "write",
+          "arguments": {
+            "near": "L17",
+            "latex": "$$\\lim_{n\\to\\infty}\\int_0^1 x^n\\,dx = \\lim_{n\\to\\infty}\\frac{1}{n+1} = 0$$"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 2,
+          "id": "c3",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L29",
+            "style": "underline"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 2,
+          "id": "c4",
+          "page": 1,
+          "name": "write",
+          "arguments": {
+            "near": "L29",
+            "text": "判断函数序列是否一致收敛时，只需固定 n 后考察上确界 sup_{x∈[0,1]} |fₙ(x) - f(x)|。若取 xₙ = 1 - 1/n，则 (1 - 1/n)ⁿ 趋近于 1/e 而非 0，因此 fₙ(x) = xⁿ 在闭区间 [0, 1] 上不一致收敛，但它在任意 [0, r]（0 < r < 1）上一致收敛。"
+          }
+        }
+      ],
+      "openAiEnvelope": {
+        "id": "chatcmpl-offline-multi-seam",
+        "object": "chat.completion",
+        "choices": [
+          {
+            "index": 0,
+            "finish_reason": "tool_calls",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_s1",
+                  "type": "function",
+                  "function": {
+                    "name": "mark",
+                    "arguments": "{\"target\":\"L17\",\"style\":\"circle\"}"
+                  }
+                },
+                {
+                  "id": "call_s2",
+                  "type": "function",
+                  "function": {
+                    "name": "write",
+                    "arguments": "{\"near\":\"L17\",\"text\":\"对 fₙ(x) = xⁿ（0 ≤ x ≤ 1），逐点极限 f 在 x < 1 时为 0、在 x = 1 时为 1。由于 |fₙ(x)| ≤ 1 且常数 1 在 [0, 1] 上可积，由控制收敛定理可得 lim ∫₀¹ xⁿ dx = ∫₀¹ f dx = 0；这里一致收敛只是充分条件，不是必要条件。\"}"
+                  }
+                },
+                {
+                  "id": "call_s3",
+                  "type": "function",
+                  "function": {
+                    "name": "write",
+                    "arguments": "{\"near\":\"L29\",\"text\":\"判断函数序列是否一致收敛时，只需固定 n 后考察上确界 sup_{x∈[0,1]} |fₙ(x) - f(x)|。若取 xₙ = 1 - 1/n，则 (1 - 1/n)ⁿ 趋近于 1/e 而非 0，因此 fₙ(x) = xⁿ 在闭区间 [0, 1] 上不一致收敛，但它在任意 [0, r]（0 < r < 1）上一致收敛。\"}"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "answerId": "Q2:c0,c1,c2,c3,c4",
+        "minDistinctSeams": 2,
+        "longWriteCodePointsGt": 48
+      }
+    },
+    {
+      "id": "replay-03-choice-quiz",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 3,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 3,
+          "id": "c1",
+          "page": 1,
+          "name": "choice",
+          "arguments": {
+            "near": "L17",
+            "question": "设 $f_n(x)=x^n$，$x\\in[0,1]$。下列哪一项等于 $\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,dx$？",
+            "options": [
+              "$0$",
+              "$\\dfrac{1}{n}$",
+              "$1$",
+              "极限不存在"
+            ]
+          }
+        }
+      ],
+      "recordingPayload": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "choice",
+          "arguments": {
+            "near": "L17",
+            "question": "设 $f_n(x)=x^n$，$x\\in[0,1]$。下列哪一项等于 $\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,dx$？",
+            "options": [
+              "$0$",
+              "$\\dfrac{1}{n}$",
+              "$1$",
+              "极限不存在"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "componentKind": "choice",
+        "optionCount": 4,
+        "placedInSeam": true
+      }
+    },
+    {
+      "id": "replay-04-fill-quiz",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 4,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L21",
+            "style": "underline"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 4,
+          "id": "c1",
+          "page": 1,
+          "name": "fill",
+          "arguments": {
+            "near": "L21",
+            "question": "计算得 $\\int_0^1 x^n\\,dx =$ ___；令 $n\\to\\infty$ 得极限 ___。",
+            "blanks": [
+              "关于 n 的分式",
+              "数值"
+            ]
+          }
+        }
+      ],
+      "recordingPayload": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L21",
+            "style": "underline"
+          }
+        },
+        {
+          "name": "fill",
+          "arguments": {
+            "near": "L21",
+            "question": "计算得 $\\int_0^1 x^n\\,dx =$ ___；令 $n\\to\\infty$ 得极限 ___。",
+            "blanks": [
+              "关于 n 的分式",
+              "数值"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "componentKind": "fill",
+        "blankCount": 2,
+        "placedInSeam": true
+      }
+    },
+    {
+      "id": "replay-05-steps-hints",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 5,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L25",
+            "style": "?"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 5,
+          "id": "c1",
+          "page": 1,
+          "name": "steps",
+          "arguments": {
+            "near": "L25",
+            "steps": [
+              {
+                "label": "提示 1",
+                "body": "把矩阵特征值 $\\lambda$ 的代数重数与几何重数分别写出来。"
+              },
+              {
+                "label": "提示 2",
+                "body": "利用秩-零化度定理计算 $\\dim\\ker(A-\\lambda I) = n - \\operatorname{rank}(A-\\lambda I)$。"
+              },
+              {
+                "label": "解答",
+                "body": "若对每个特征值都有几何重数等于代数重数，则可拼出 $n$ 个线性无关特征向量，$A$ 可相似对角化。"
+              }
+            ]
+          }
+        }
+      ],
+      "recordingPayload": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L25",
+            "style": "?"
+          }
+        },
+        {
+          "name": "steps",
+          "arguments": {
+            "near": "L25",
+            "steps": [
+              {
+                "label": "提示 1",
+                "body": "把矩阵特征值 $\\lambda$ 的代数重数与几何重数分别写出来。"
+              },
+              {
+                "label": "提示 2",
+                "body": "利用秩-零化度定理计算 $\\dim\\ker(A-\\lambda I) = n - \\operatorname{rank}(A-\\lambda I)$。"
+              },
+              {
+                "label": "解答",
+                "body": "若对每个特征值都有几何重数等于代数重数，则可拼出 $n$ 个线性无关特征向量，$A$ 可相似对角化。"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "componentKind": "steps",
+        "stepCount": 3,
+        "placedInSeam": true
+      }
+    },
+    {
+      "id": "replay-06-precise-target-ids",
+      "expectValid": true,
+      "sessionEffects": [
+        {
+          "type": "apply",
+          "req": 6,
+          "id": "c0",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "L17.2",
+            "style": "circle"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 6,
+          "id": "c1",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "F4.den",
+            "style": "underline"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 6,
+          "id": "c2",
+          "page": 1,
+          "name": "mark",
+          "arguments": {
+            "target": "C1.option2",
+            "style": "question"
+          }
+        },
+        {
+          "type": "apply",
+          "req": 6,
+          "id": "c3",
+          "page": 1,
+          "name": "write",
+          "arguments": {
+            "near": "L17.2",
+            "text": "此处符号与 L170 无关，请核对分母和选项 2。"
+          }
+        }
+      ],
+      "recordingPayload": [
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "L17.2",
+            "style": "circle"
+          }
+        },
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "F4.den",
+            "style": "underline"
+          }
+        },
+        {
+          "name": "mark",
+          "arguments": {
+            "target": "C1.option2",
+            "style": "question"
+          }
+        },
+        {
+          "name": "write",
+          "arguments": {
+            "near": "L17.2",
+            "text": "此处符号与 L170 无关，请核对分母和选项 2。"
+          }
+        }
+      ],
+      "expect": {
+        "remapFrom": "L17.2",
+        "remapTo": "L42.1",
+        "preservedTargets": [
+          "F4.den",
+          "C1.option2"
+        ],
+        "untouchedSubstring": "L170"
+      }
+    },
+    {
+      "id": "replay-07-valid-sse-stream",
+      "expectValid": true,
+      "chunkSize": 17,
+      "rawSse": ": keep-alive\n\nevent: message\nid: 1\nretry: 3000\ndata: {\"id\":\"chatcmpl-sse-ok\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"mark\",\"arguments\":\"\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"target\\\":\\\"L1\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"7\\\",\\\"style\\\":\\\"circle\\\"}\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"type\":\"function\",\"function\":{\"name\":\"wr\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"name\":\"ite\",\"arguments\":\"{\\\"near\\\":\\\"L17\\\",\\\"text\\\":\\\"n = 20 时 fₙ(x) = xⁿ 的图像如下。\\\"}\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":2,\"id\":\"call_c\",\"type\":\"function\",\"function\":{\"name\":\"plot\",\"arguments\":\"{\\\"near\\\":\\\"L17\\\",\\\"expr\\\":\\\"x^20\\\",\\\"x\\\":[0,1]}\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n",
+      "expect": {
+        "callNames": [
+          "mark",
+          "write",
+          "plot"
+        ],
+        "firstTargetRemapTo": "L9",
+        "forbiddenRemainingTarget": "L17"
+      }
+    },
+    {
+      "id": "replay-08-bad-params",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "extra-key",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b1",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": "多余坐标参数",
+              "x": 47
+            }
+          },
+          "expectErrorContains": "未宣告的參數"
+        },
+        {
+          "subId": "mark-target-object",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b2",
+            "page": 1,
+            "name": "mark",
+            "arguments": {
+              "target": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          },
+          "expectErrorContains": "target"
+        },
+        {
+          "subId": "write-empty-body",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b3",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17"
+            }
+          },
+          "expectErrorContains": "text 或 latex"
+        },
+        {
+          "subId": "write-text-number",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b4",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": 42
+            }
+          },
+          "expectErrorContains": "text"
+        },
+        {
+          "subId": "write-blank-latex",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b5",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "latex": "\\[ \\]"
+            }
+          },
+          "expectErrorContains": "LaTeX"
+        },
+        {
+          "subId": "mark-unknown-style",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b6",
+            "page": 1,
+            "name": "mark",
+            "arguments": {
+              "target": "L17",
+              "style": "star"
+            }
+          },
+          "expectErrorContains": "圈畫樣式"
+        },
+        {
+          "subId": "plot-missing-expr",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b7",
+            "page": 1,
+            "name": "plot",
+            "arguments": {
+              "x": [
+                0,
+                1
+              ]
+            }
+          },
+          "expectErrorContains": "plot"
+        },
+        {
+          "subId": "figure-points-not-array",
+          "effect": {
+            "type": "apply",
+            "req": 8,
+            "id": "b8",
+            "page": 1,
+            "name": "figure",
+            "arguments": {
+              "points": {}
+            }
+          },
+          "expectErrorContains": "points"
+        }
+      ]
+    },
+    {
+      "id": "replay-09-bad-envelope-and-args-json",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "wrong-type",
+          "effect": {
+            "type": "query",
+            "req": 9,
+            "id": "e1",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": "类型错误"
+            }
+          }
+        },
+        {
+          "subId": "req-string",
+          "effect": {
+            "type": "apply",
+            "req": "9",
+            "id": "e2",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": "请求号为字符串"
+            }
+          }
+        },
+        {
+          "subId": "req-decimal",
+          "effect": {
+            "type": "apply",
+            "req": 9.25,
+            "id": "e3",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": "请求号含小数"
+            }
+          }
+        },
+        {
+          "subId": "id-contains-comma",
+          "effect": {
+            "type": "apply",
+            "req": 9,
+            "id": "e,4",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "L17",
+              "text": "编号含逗号"
+            }
+          }
+        },
+        {
+          "subId": "arguments-array",
+          "effect": {
+            "type": "apply",
+            "req": 9,
+            "id": "e5",
+            "page": 1,
+            "name": "write",
+            "arguments": []
+          }
+        },
+        {
+          "subId": "arguments-truncated-json-string",
+          "rawRecording": "{\"choices\":[{\"message\":{\"tool_calls\":[{\"name\":\"mark\",\"arguments\":\"{\\\"target\\\":\"}]}}]}"
+        }
+      ]
+    },
+    {
+      "id": "replay-10-unknown-tool",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "unknown-tool-name",
+          "effect": {
+            "type": "apply",
+            "req": 10,
+            "id": "u1",
+            "page": 1,
+            "name": "draw_magic",
+            "arguments": {
+              "target": "L17"
+            }
+          },
+          "expectHarnessError": "unknown tool draw_magic",
+          "expectOperationsErrorContains": "未知的落紙工具"
+        },
+        {
+          "subId": "query-tool-passed-as-apply",
+          "effect": {
+            "type": "apply",
+            "req": 10,
+            "id": "u2",
+            "page": 1,
+            "name": "search_notes",
+            "arguments": {
+              "query": "草稿"
+            }
+          },
+          "expectOperationsErrorContains": "未知的落紙工具"
+        },
+        {
+          "subId": "invalid-tool-name-syntax",
+          "rawCall": {
+            "req": 10,
+            "id": "u3",
+            "name": "bad tool name!",
+            "arguments": {
+              "target": "L17"
+            }
+          },
+          "expectHarnessError": "unknown tool bad tool name!"
+        }
+      ]
+    },
+    {
+      "id": "replay-11-truncated-tool-stream",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "unclosed-array-after-call",
+          "rawStream": "[{\"name\":\"mark\",\"arguments\":{\"target\":\"L17\",\"style\":\"circle\"}}",
+          "expectErrorCode": "truncated"
+        },
+        {
+          "subId": "cut-inside-string",
+          "rawStream": "[{\"name\":\"write\",\"arguments\":{\"near\":\"L17\",\"text\":\"控制收敛",
+          "expectErrorCode": "truncated"
+        },
+        {
+          "subId": "trailing-data",
+          "rawStream": "[{\"name\":\"mark\",\"arguments\":{\"target\":\"L17\"}}]garbage",
+          "expectErrorCode": "trailing_data"
+        },
+        {
+          "subId": "expected-array",
+          "rawStream": "{\"name\":\"mark\",\"arguments\":{\"target\":\"L17\"}}",
+          "expectErrorCode": "expected_array"
+        }
+      ]
+    },
+    {
+      "id": "replay-12-truncated-sse-stream",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "missing-done-and-finish",
+          "rawSse": "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"mark\",\"arguments\":\"{\\\"target\\\":\\\"L17\\\"}\"}}]}}]}\n\n",
+          "expectErrorContains": "truncated"
+        },
+        {
+          "subId": "finish-reason-length",
+          "rawSse": "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"mark\",\"arguments\":\"{\\\"target\\\":\\\"L17\\\"}\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n",
+          "expectErrorContains": "length"
+        },
+        {
+          "subId": "cut-arguments-with-done",
+          "rawSse": "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"near\\\":\\\"L17\\\",\\\"text\\\":\\\"abc\"}}]}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n",
+          "expectErrorContains": "arguments"
+        },
+        {
+          "subId": "data-after-done",
+          "rawSse": "data: [DONE]\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"late\"}}]}\n\n",
+          "expectErrorContains": "[DONE]"
+        }
+      ]
+    },
+    {
+      "id": "replay-13-backside-target-rejected",
+      "expectValid": false,
+      "cases": [
+        {
+          "subId": "back-obj-root",
+          "effect": {
+            "type": "apply",
+            "req": 13,
+            "id": "bk1",
+            "page": 1,
+            "name": "write",
+            "arguments": {
+              "near": "F9",
+              "text": "不应落到背面"
+            }
+          },
+          "expectOperationsErrorContains": "不在目前的正面"
+        },
+        {
+          "subId": "back-obj-part",
+          "effect": {
+            "type": "apply",
+            "req": 13,
+            "id": "bk2",
+            "page": 1,
+            "name": "mark",
+            "arguments": {
+              "target": "F9.den",
+              "style": "circle"
+            }
+          },
+          "expectOperationsErrorContains": "不在目前的正面"
+        },
+        {
+          "subId": "back-event-flags",
+          "events": [
+            {
+              "page": 1,
+              "side": "back"
+            },
+            {
+              "page": 1,
+              "face": "back"
+            },
+            {
+              "page": 1,
+              "back": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "replay-14-silent-and-error-envelope",
+      "expectValid": false,
+      "silentCases": [
+        {
+          "subId": "empty-array",
+          "rawRecording": "[]",
+          "expectCallCount": 0
+        },
+        {
+          "subId": "plain-text-reply",
+          "rawRecording": "{\"choices\":[{\"index\":0,\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"当前步骤没发现问题。\"}}]}",
+          "expectCallCount": 0
+        },
+        {
+          "subId": "done-only-sse",
+          "rawSse": "data: [DONE]\n",
+          "expectCallCount": 0
+        }
+      ],
+      "errorCases": [
+        {
+          "subId": "http-429-envelope",
+          "rawRecording": "{\"error\":{\"message\":\"rate limited\",\"code\":429}}",
+          "expectErrorContains": "rate limited"
+        },
+        {
+          "subId": "sse-503-chunk",
+          "rawSse": "data: {\"error\":{\"message\":\"overloaded\",\"code\":503}}\n\ndata: [DONE]\n",
+          "expectErrorContains": "overloaded"
+        }
+      ]
+    }
+  ]
+}

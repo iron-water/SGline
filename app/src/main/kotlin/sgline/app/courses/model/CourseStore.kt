@@ -25,7 +25,7 @@ class CourseStore(
         if (!root.isDirectory) return emptyList()
         return root.listFiles().orEmpty()
             .filter { it.isFile && it.extension == "json" }
-            .mapNotNull { file -> runCatching { CourseCodec.decode(file.readText()) }.getOrNull() }
+            .mapNotNull { file -> runCatching { load(file.nameWithoutExtension) }.getOrNull() }
             .sortedWith(compareBy<Course> { it.id == Course.INBOX_ID }.thenByDescending { it.updatedAt })
     }
 

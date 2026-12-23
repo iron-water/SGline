@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "id": "math-analysis",
+  "title": "数学分析",
+  "summary": "实数完备性与连续性已过关，正在巩固微分中值定理；函数项级数逐项积分与逐项求导是当前薄弱点，常漏检一致收敛。",
+  "updatedAt": 1766500000000,
+  "lastOrganizedAt": 1766496400000,
+  "chapters": [
+    {
+      "id": "ch-real-limits",
+      "title": "实数完备性与数列极限",
+      "order": 0,
+      "prereqs": [],
+      "status": "done",
+      "statusNote": "确界与单调有界定理熟练，能独立完成 ε-N 证明",
+      "statusLocked": true,
+      "items": [
+        "item-sup-inf",
+        "item-seq-limit"
+      ]
+    },
+    {
+      "id": "ch-cont-diff",
+      "title": "连续性与微分学",
+      "order": 1,
+      "prereqs": [
+        "ch-real-limits"
+      ],
+      "status": "learning",
+      "statusNote": "ε-δ 定义掌握，拉格朗日中值定理构造辅助函数仍需多练",
+      "statusLocked": false,
+      "items": [
+        "item-eps-delta",
+        "item-mvt"
+      ]
+    },
+    {
+      "id": "ch-func-series",
+      "title": "函数项级数",
+      "order": 2,
+      "prereqs": [
+        "ch-real-limits",
+        "ch-cont-diff"
+      ],
+      "status": "weak",
+      "statusNote": "会套 Weierstrass 判别法，逐项积分和逐项求导常忘检一致收敛",
+      "statusLocked": true,
+      "items": [
+        "item-uni-conv",
+        "item-weierstrass",
+        "item-term-int",
+        "item-term-diff"
+      ]
+    },
+    {
+      "id": "ch-fourier",
+      "title": "傅里叶级数",
+      "order": 3,
+      "prereqs": [
+        "ch-func-series"
+      ],
+      "status": "todo",
+      "statusNote": "尚未开始，计划先补完函数项级数再学",
+      "statusLocked": false,
+      "items": [
+        "item-fourier-coeff",
+        "item-dirichlet"
+      ]
+    }
+  ],
+  "items": {
+    "item-dirichlet": {
+      "id": "item-dirichlet",
+      "title": "狄利克雷收敛定理",
+      "prereqs": [
+        {
+          "id": "item-fourier-coeff",
+          "why": "需要先写出傅里叶部分和与系数"
+        },
+        {
+          "id": "item-uni-conv",
+          "why": "对比逐点收敛与一致收敛条件"
+        }
+      ],
+      "status": "todo",
+      "statusNote": "待学，重点看间断点处取左右极限平均值",
+      "statusLocked": false,
+      "wiki": "周期为 $2\\pi$ 的分段光滑函数，其傅里叶级数在点 $x$ 处收敛于 $\\frac{1}{2}[f(x^+)+f(x^-)]$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-dir-1",
+          "src": "textbook-analysis-v1#ch12#thm3",
+          "tag": "def",
+          "by": "article",
+          "quote": "若 f 在 [-π, π] 上分段光滑，则其傅里叶级数在每点收敛于左右极限的算术平均。",
+          "crop": "",
+          "at": 1766400800000
+        }
+      ]
+    },
+    "item-eps-delta": {
+      "id": "item-eps-delta",
+      "title": "函数极限与 ε-δ 语言",
+      "prereqs": [
+        {
+          "id": "item-seq-limit",
+          "why": "由海涅定理把函数极限与数列极限衔接"
+        }
+      ],
+      "status": "done",
+      "statusNote": "量词顺序稳定，放缩技巧已内化",
+      "statusLocked": false,
+      "wiki": "$\\forall \\varepsilon>0,\\,\\exists \\delta>0$，当 $0<|x-x_0|<\\delta$ 时有 $|f(x)-A|<\\varepsilon$。\n\n做题顺序：先限定 $|x-x_0|<1$ 控制分母，再统一取 $\\delta=\\min(1,\\dots)$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-eps-1",
+          "src": "nb-math-analysis#p3#L5",
+          "tag": "example",
+          "by": "me",
+          "quote": "证明 x^2 -> 4 时先设 |x-2| < 1 得到 |x+2| < 5，再取 δ = min(1, ε/5)",
+          "crop": "",
+          "at": 1766400200000
+        }
+      ]
+    },
+    "item-fourier-coeff": {
+      "id": "item-fourier-coeff",
+      "title": "傅里叶系数与正交性",
+      "prereqs": [
+        {
+          "id": "item-term-int",
+          "why": "推导系数公式时对展开式逐项积分"
+        }
+      ],
+      "status": "todo",
+      "statusNote": "只看过目录，未动手推三角函数系正交性",
+      "statusLocked": false,
+      "wiki": "利用三角函数系 $\\{1,\\cos nx,\\sin nx\\}$ 在 $[-\\pi,\\pi]$ 上的正交性：\n$$a_n=\\frac{1}{\\pi}\\int_{-\\pi}^{\\pi}f(x)\\cos nx\\,dx,\\quad b_n=\\frac{1}{\\pi}\\int_{-\\pi}^{\\pi}f(x)\\sin nx\\,dx$$",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-fc-1",
+          "src": "textbook-analysis-v1#ch12#sec1",
+          "tag": "def",
+          "by": "article",
+          "quote": "cos(mx) 与 sin(nx) 在 [-π, π] 上的积分为零。",
+          "crop": "",
+          "at": 1766400750000
+        }
+      ]
+    },
+    "item-mvt": {
+      "id": "item-mvt",
+      "title": "微分中值定理（罗尔/拉格朗日/柯西）",
+      "prereqs": [
+        {
+          "id": "item-eps-delta",
+          "why": "闭区间连续与开区间可导是前提"
+        }
+      ],
+      "status": "learning",
+      "statusNote": "罗尔定理辅助函数偶有卡壳，需整理积分因子套路",
+      "statusLocked": true,
+      "wiki": "拉格朗日中值定理：若 $f$ 在 $[a,b]$ 连续、在 $(a,b)$ 可导，则存在 $\\xi\\in(a,b)$ 使\n$$f(b)-f(a)=f'(\\xi)(b-a)$$\n常用辅助函数：$e^{kx}f(x)$、$x^n f(x)$。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-mvt-1",
+          "src": "nb-math-analysis#p4#L9",
+          "tag": "note",
+          "by": "me",
+          "quote": "见到 f'(ξ)+f(ξ)=0 先想到对 e^x f(x) 用罗尔定理",
+          "crop": "",
+          "at": 1766400300000
+        },
+        {
+          "id": "r-ma-mvt-2",
+          "src": "ai:turn-ma-01",
+          "tag": "qa",
+          "by": "ai",
+          "quote": "也可把原式视为一阶线性微分方程，乘上积分因子构造辅助函数。",
+          "crop": "",
+          "at": 1766400350000
+        }
+      ]
+    },
+    "item-seq-limit": {
+      "id": "item-seq-limit",
+      "title": "数列极限与单调有界定理",
+      "prereqs": [
+        {
+          "id": "item-sup-inf",
+          "why": "单调有界数列以确界为极限"
+        }
+      ],
+      "status": "done",
+      "statusNote": "递推数列先证有界再证单调的流程已熟练",
+      "statusLocked": false,
+      "wiki": "单调递增且有上界的数列必收敛，极限等于该数列的上确界；递推数列常用数学归纳法先确定界，再比差或比商判单调。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-seq-1",
+          "src": "nb-math-analysis#p2#L4",
+          "tag": "example",
+          "by": "me",
+          "quote": "x_{n+1} = sqrt(2 + x_n), x_1 = 1，先归纳 x_n < 2，再证递增，解得极限为 2",
+          "crop": "",
+          "at": 1766400150000
+        }
+      ]
+    },
+    "item-sup-inf": {
+      "id": "item-sup-inf",
+      "title": "确界原理与实数完备性",
+      "prereqs": [],
+      "status": "done",
+      "statusNote": "能熟练用 ε 刻画上确界并复述等价定理链",
+      "statusLocked": true,
+      "wiki": "非空有上界的实数集必有上确界 $\\beta=\\sup E$：\n1. $\\forall x\\in E,\\,x\\le\\beta$；\n2. $\\forall \\varepsilon>0,\\,\\exists x\\in E,\\,x>\\beta-\\varepsilon$。",
+      "wikiLocked": true,
+      "refs": [
+        {
+          "id": "r-ma-sup-1",
+          "src": "textbook-analysis-v1#ch1#def2",
+          "tag": "def",
+          "by": "article",
+          "quote": "上确界是最小的上界，在实数域上任何非空有上界子集都存在上确界。",
+          "crop": "",
+          "at": 1766400050000
+        },
+        {
+          "id": "r-ma-sup-2",
+          "src": "nb-math-analysis#p1#L3",
+          "tag": "note",
+          "by": "me",
+          "quote": "确界原理 ⇔ 单调有界 ⇔ 区间套 ⇔ 致密性 ⇔ 柯西收敛",
+          "crop": "",
+          "at": 1766400100000
+        }
+      ]
+    },
+    "item-term-diff": {
+      "id": "item-term-diff",
+      "title": "逐项求导定理",
+      "prereqs": [
+        {
+          "id": "item-uni-conv",
+          "why": "要求导函数级数一致收敛"
+        },
+        {
+          "id": "item-mvt",
+          "why": "证明依赖微分中值定理与逐项积分"
+        }
+      ],
+      "status": "weak",
+      "statusNote": "容易把原级数一致收敛误当作逐项求导条件",
+      "statusLocked": false,
+      "wiki": "条件（缺一不可）：\n1. 每项 $f_n\\in C^1([a,b])$；\n2. 原级数 $\\sum f_n(x_0)$ 在**至少一点** $x_0$ 收敛；\n3. **导函数级数** $\\sum f_n'(x)$ 在 $[a,b]$ 上一致收敛。\n\n注意：原级数本身一致收敛不足以保证逐项求导。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-td-1",
+          "src": "nb-math-analysis#p6#L8",
+          "tag": "wrong",
+          "by": "me",
+          "quote": "误写：只要 Σf_n 一致收敛就能直接对和函数求导",
+          "crop": "",
+          "at": 1766400600000
+        },
+        {
+          "id": "r-ma-td-2",
+          "src": "ai:turn-ma-02",
+          "tag": "qa",
+          "by": "ai",
+          "quote": "反例：f_n(x)=sin(nx)/n^2 一致收敛到 0 附近，但导函数级数 cos(nx)/n 未一致收敛。",
+          "crop": "",
+          "at": 1766400650000
+        }
+      ]
+    },
+    "item-term-int": {
+      "id": "item-term-int",
+      "title": "逐项积分定理",
+      "prereqs": [
+        {
+          "id": "item-uni-conv",
+          "why": "交换积分与求和需要一致收敛或控制收敛"
+        }
+      ],
+      "status": "weak",
+      "statusNote": "连续性会检查，一致收敛漏检过 2 次；注意区分充分与必要",
+      "statusLocked": true,
+      "wiki": "条件：每项 $f_n$ 在 $[a,b]$ 连续，且 $\\sum f_n(x)$ 在 $[a,b]$ 上**一致收敛** $\\Rightarrow$ 可交换积分与求和：\n$$\\int_a^b \\sum_{n=1}^{\\infty} f_n(x)\\,dx = \\sum_{n=1}^{\\infty} \\int_a^b f_n(x)\\,dx$$\n补充：$f_n(x)=x^n$ 在 $[0,1]$ 上不一致收敛，但由控制收敛定理仍可交换极限与积分。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-ti-1",
+          "src": "nb-math-analysis#p5#L12",
+          "tag": "wrong",
+          "by": "me",
+          "quote": "直接写 ∫Σf_n = Σ∫f_n 没检一致收敛",
+          "crop": "",
+          "at": 1766400500000
+        },
+        {
+          "id": "r-ma-ti-2",
+          "src": "nb-math-analysis#p5#L17",
+          "tag": "wrong",
+          "by": "me",
+          "quote": "把 lim_{n->∞} ∫_0^1 x^n dx 错算成 1/n，正确应为 1/(n+1) -> 0",
+          "crop": "",
+          "at": 1766400520000
+        },
+        {
+          "id": "r-ma-ti-3",
+          "src": "ai:turn-ma-03",
+          "tag": "qa",
+          "by": "ai",
+          "quote": "一致收敛是交换极限与黎曼积分的充分条件，不是必要条件。",
+          "crop": "",
+          "at": 1766400550000
+        }
+      ]
+    },
+    "item-uni-conv": {
+      "id": "item-uni-conv",
+      "title": "一致收敛定义与柯西准则",
+      "prereqs": [
+        {
+          "id": "item-eps-delta",
+          "why": "核心在于 N 与区间内自变量 x 无关"
+        }
+      ],
+      "status": "learning",
+      "statusNote": "定义已写进手写 Wiki，用 sup 判别法反证不一致收敛还需练习",
+      "statusLocked": false,
+      "wiki": "$f_n \\rightrightarrows f$ on $D$ $\\iff \\lim_{n\\to\\infty}\\sup_{x\\in D}|f_n(x)-f(x)|=0$。\n\n区分要点：逐点收敛允许 $N=N(\\varepsilon,x)$；一致收敛必须 $N=N(\\varepsilon)$。",
+      "wikiLocked": true,
+      "refs": [
+        {
+          "id": "r-ma-uc-1",
+          "src": "nb-math-analysis#p5#L2",
+          "tag": "def",
+          "by": "me",
+          "quote": "取 x_n = 1 - 1/n 代入 x^n 得 (1-1/n)^n -> 1/e ≠ 0，故不一致收敛",
+          "crop": "",
+          "at": 1766400400000
+        },
+        {
+          "id": "r-ma-uc-2",
+          "src": "textbook-analysis-v1#ch11#def1",
+          "tag": "def",
+          "by": "article",
+          "quote": "函数序列一致收敛等价于余项在定义域上的一致上确界趋于零。",
+          "crop": "",
+          "at": 1766400410000
+        }
+      ]
+    },
+    "item-weierstrass": {
+      "id": "item-weierstrass",
+      "title": "Weierstrass 优级数判别法（M 判别法）",
+      "prereqs": [
+        {
+          "id": "item-uni-conv",
+          "why": "给出一致且绝对收敛的充分条件"
+        }
+      ],
+      "status": "done",
+      "statusNote": "找控制常数数列 M_n 顺手",
+      "statusLocked": false,
+      "wiki": "若 $\\forall x\\in D,\\,|f_n(x)|\\le M_n$ 且正项级数 $\\sum M_n$ 收敛，则 $\\sum f_n(x)$ 在 $D$ 上绝对且一致收敛。",
+      "wikiLocked": false,
+      "refs": [
+        {
+          "id": "r-ma-w-1",
+          "src": "nb-math-analysis#p5#L7",
+          "tag": "example",
+          "by": "me",
+          "quote": "|sin(nx)/n^2| <= 1/n^2，而 Σ1/n^2 收敛，由 M 判别法一致收敛",
+          "crop": "",
+          "at": 1766400460000
+        }
+      ]
+    }
+  }
+}

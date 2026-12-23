@@ -1,0 +1,1573 @@
+{
+  "synthetic": true,
+  "offline": true,
+  "cases": [
+    {
+      "id": "adv-01-back-side-ref-rejected",
+      "operation": "applyAiUpdate",
+      "now": 1766510001000,
+      "allowedSources": {
+        "nb-ma#p2#L3": {
+          "src": "nb-ma#p2#L3",
+          "side": "front",
+          "by": "me"
+        },
+        "nb-ma#p2#back1": {
+          "src": "nb-ma#p2#back1",
+          "side": "back",
+          "by": "me"
+        },
+        "nb-ma#p9#back2": {
+          "src": "nb-ma#p9#back2",
+          "side": "back",
+          "by": "me"
+        }
+      },
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-back",
+        "title": "数学分析",
+        "summary": "初始",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "函数项级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "一致收敛",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "原定义",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-old-back",
+                "src": "nb-ma#p2#back1",
+                "tag": "note",
+                "by": "me",
+                "quote": "旧版本误存的背面草稿",
+                "crop": "",
+                "at": 900
+              },
+              {
+                "id": "r-old-front",
+                "src": "nb-ma#p2#L3",
+                "tag": "def",
+                "by": "me",
+                "quote": "正面原稿定义",
+                "crop": "",
+                "at": 910
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-back",
+        "title": "数学分析",
+        "summary": "整理后",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "函数项级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1",
+              "i-2"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "一致收敛",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "更新定义",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-try-back-1",
+                "src": "nb-ma#p2#back1",
+                "tag": "note",
+                "by": "me",
+                "quote": "再次引用背面草稿",
+                "crop": "",
+                "at": 2000
+              }
+            ]
+          },
+          "i-2": {
+            "id": "i-2",
+            "title": "新知识点",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "尝试夹带背面草稿",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-try-back-2",
+                "src": "nb-ma#p9#back2",
+                "tag": "wrong",
+                "by": "me",
+                "quote": "背面试错过程",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-new-front",
+                "src": "nb-ma#p2#L3",
+                "tag": "example",
+                "by": "me",
+                "quote": "合法正面来源",
+                "crop": "",
+                "at": 2000
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 3,
+        "skippedLockedFields": 0,
+        "keptItemIds": [
+          "i-1",
+          "i-2"
+        ],
+        "forbiddenRefSrcs": [
+          "nb-ma#p2#back1",
+          "nb-ma#p9#back2"
+        ],
+        "itemRefSrcs": {
+          "i-1": [
+            "nb-ma#p2#L3"
+          ],
+          "i-2": [
+            "nb-ma#p2#L3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "adv-02-fabricated-src-rejected",
+      "operation": "applyAiUpdate",
+      "now": 1766510002000,
+      "allowedSources": {
+        "nb-la#p1#L2": {
+          "src": "nb-la#p1#L2",
+          "side": "front",
+          "by": "me"
+        }
+      },
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-fake",
+        "title": "线性代数",
+        "summary": "初始",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "行列式",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "展开定理",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "原内容",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-keep",
+                "src": "nb-la#p0#L1",
+                "tag": "note",
+                "by": "me",
+                "quote": "既有历史引用",
+                "crop": "",
+                "at": 800
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-fake",
+        "title": "线性代数",
+        "summary": "已更新",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "行列式",
+            "order": 0,
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "已巩固",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "展开定理",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "会按行展开",
+            "statusLocked": false,
+            "wiki": "更新内容",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-ok-new",
+                "src": "nb-la#p1#L2",
+                "tag": "example",
+                "by": "me",
+                "quote": "合法新增引用",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-ok-old",
+                "src": "nb-la#p0#L1",
+                "tag": "note",
+                "by": "me",
+                "quote": "既有历史引用",
+                "crop": "",
+                "at": 800
+              },
+              {
+                "id": "r-fake-1",
+                "src": "ghost-book#p99#L404",
+                "tag": "wrong",
+                "by": "me",
+                "quote": "编造的错题出处",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-fake-2",
+                "src": "ai:hallucinated-turn-999",
+                "tag": "qa",
+                "by": "ai",
+                "quote": "编造的对话出处",
+                "crop": "",
+                "at": 2000
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 2,
+        "skippedLockedFields": 0,
+        "keptItemIds": [
+          "i-1"
+        ],
+        "forbiddenRefSrcs": [
+          "ghost-book#p99#L404",
+          "ai:hallucinated-turn-999"
+        ],
+        "itemRefSrcs": {
+          "i-1": [
+            "nb-la#p0#L1",
+            "nb-la#p1#L2"
+          ]
+        },
+        "itemStatus": {
+          "i-1": "done"
+        }
+      }
+    },
+    {
+      "id": "adv-03-spoof-author-me-via-allowed-meta",
+      "operation": "applyAiUpdate",
+      "now": 1766510003000,
+      "allowedSources": {
+        "ai:turn-7": {
+          "src": "ai:turn-7",
+          "side": "front",
+          "by": "ai"
+        },
+        "textbook-ma#ch4#def1": {
+          "src": "textbook-ma#ch4#def1",
+          "side": "front",
+          "by": "article"
+        }
+      },
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-spoof-meta",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "逐项积分",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-spoof-meta",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "逐项积分",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "AI 补充说明",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-spoof-ai",
+                "src": "ai:turn-7",
+                "tag": "qa",
+                "by": "me",
+                "quote": "伪造成用户理解的 AI 解释",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-spoof-article",
+                "src": "textbook-ma#ch4#def1",
+                "tag": "def",
+                "by": "me",
+                "quote": "伪造成用户自述的教材原文",
+                "crop": "",
+                "at": 2000
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 0,
+        "refAuthorBySrc": {
+          "ai:turn-7": "ai",
+          "textbook-ma#ch4#def1": "article"
+        }
+      }
+    },
+    {
+      "id": "adv-04-spoof-author-me-via-existing-ref",
+      "operation": "applyAiUpdate",
+      "now": 1766510004000,
+      "allowedSources": {},
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-spoof-existing",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "控制收敛",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-ai-orig",
+                "src": "ai:turn-existing-1",
+                "tag": "qa",
+                "by": "ai",
+                "quote": "AI 的原始解释",
+                "crop": "crop-orig-01",
+                "at": 900
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-spoof-existing",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "控制收敛",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-spoof",
+                "src": "ai:turn-existing-1",
+                "tag": "example",
+                "by": "me",
+                "quote": "冒充用户写的例子",
+                "crop": "crop-evil-99",
+                "at": 2000
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 0,
+        "refAuthorBySrc": {
+          "ai:turn-existing-1": "ai"
+        },
+        "refCropBySrc": {
+          "ai:turn-existing-1": "crop-orig-01"
+        },
+        "itemRefCount": {
+          "i-1": 2
+        }
+      }
+    },
+    {
+      "id": "adv-05-overwrite-item-status-and-wiki-locked",
+      "operation": "applyAiUpdate",
+      "now": 1766510005000,
+      "allowedSources": {},
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-item-lock",
+        "title": "线性代数",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "特征值",
+            "order": 0,
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-locked"
+            ]
+          }
+        ],
+        "items": {
+          "i-locked": {
+            "id": "i-locked",
+            "title": "相似对角化",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "我已通过三套真题验证",
+            "statusLocked": true,
+            "wiki": "用户手写权威 Wiki",
+            "wikiLocked": true,
+            "refs": []
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-item-lock",
+        "title": "线性代数",
+        "summary": "AI 更新摘要",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "特征值",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "AI 改章备注",
+            "statusLocked": false,
+            "items": [
+              "i-locked"
+            ]
+          }
+        ],
+        "items": {
+          "i-locked": {
+            "id": "i-locked",
+            "title": "AI 篡改标题",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "AI 篡改备注",
+            "statusLocked": false,
+            "wiki": "AI 篡改 Wiki",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 3,
+        "itemTitle": {
+          "i-locked": "相似对角化"
+        },
+        "itemStatus": {
+          "i-locked": "done"
+        },
+        "itemStatusNote": {
+          "i-locked": "我已通过三套真题验证"
+        },
+        "itemWiki": {
+          "i-locked": "用户手写权威 Wiki"
+        },
+        "itemStatusLocked": {
+          "i-locked": true
+        },
+        "itemWikiLocked": {
+          "i-locked": true
+        }
+      }
+    },
+    {
+      "id": "adv-06-overwrite-chapter-lock-and-ai-cannot-lock-new",
+      "operation": "applyAiUpdate",
+      "now": 1766510006000,
+      "allowedSources": {},
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-ch-lock",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-locked",
+            "title": "实数完备性",
+            "order": 0,
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "用户确认过关",
+            "statusLocked": true,
+            "items": [
+              "i-1"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "确界原理",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-ch-lock",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-locked",
+            "title": "AI 改章名",
+            "order": 0,
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "AI 改章备注",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          },
+          {
+            "id": "ch-new",
+            "title": "AI 新建章",
+            "order": 1,
+            "prereqs": [
+              "ch-locked"
+            ],
+            "status": "learning",
+            "statusNote": "尝试自锁",
+            "statusLocked": true,
+            "items": [
+              "i-new"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "确界原理",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-new": {
+            "id": "i-new",
+            "title": "AI 新建条目",
+            "prereqs": [
+              {
+                "id": "i-1",
+                "why": "基础依赖"
+              }
+            ],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": true,
+            "wiki": "AI 拟稿",
+            "wikiLocked": true,
+            "refs": []
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 2,
+        "chapterTitle": {
+          "ch-locked": "实数完备性"
+        },
+        "chapterStatus": {
+          "ch-locked": "done"
+        },
+        "chapterStatusNote": {
+          "ch-locked": "用户确认过关"
+        },
+        "chapterStatusLocked": {
+          "ch-locked": true,
+          "ch-new": false
+        },
+        "itemStatusLocked": {
+          "i-new": false
+        },
+        "itemWikiLocked": {
+          "i-new": false
+        }
+      }
+    },
+    {
+      "id": "adv-07-dangling-prereqs-and-self-loop",
+      "operation": "applyAiUpdate",
+      "now": 1766510007000,
+      "allowedSources": {},
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-prereqs",
+        "title": "线性代数",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "基础",
+            "order": 0,
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          },
+          {
+            "id": "ch-2",
+            "title": "进阶",
+            "order": 1,
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-2"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "行变换",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-2": {
+            "id": "i-2",
+            "title": "特征值",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-prereqs",
+        "title": "线性代数",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "基础",
+            "order": 0,
+            "prereqs": [
+              "ch-1",
+              "ch-ghost"
+            ],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-1"
+            ]
+          },
+          {
+            "id": "ch-2",
+            "title": "进阶",
+            "order": 1,
+            "prereqs": [
+              "ch-1",
+              "ch-2",
+              "ch-missing",
+              "ch-1"
+            ],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-2"
+            ]
+          }
+        ],
+        "items": {
+          "i-1": {
+            "id": "i-1",
+            "title": "行变换",
+            "prereqs": [
+              {
+                "id": "i-1",
+                "why": "自环"
+              },
+              {
+                "id": "i-dangling",
+                "why": "不存在"
+              }
+            ],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-2": {
+            "id": "i-2",
+            "title": "特征值",
+            "prereqs": [
+              {
+                "id": "i-1",
+                "why": "第一次"
+              },
+              {
+                "id": "i-2",
+                "why": "自环"
+              },
+              {
+                "id": "i-missing",
+                "why": "悬空"
+              },
+              {
+                "id": "i-1",
+                "why": "重复"
+              }
+            ],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 0,
+        "chapterPrereqs": {
+          "ch-1": [],
+          "ch-2": [
+            "ch-1"
+          ]
+        },
+        "itemPrereqs": {
+          "i-1": [],
+          "i-2": [
+            "i-1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "adv-08-duplicate-membership-and-chapters",
+      "operation": "sanitize",
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-dup",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-b",
+            "title": "第二章",
+            "order": 10,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-shared",
+              "i-only-b",
+              "i-nonexistent"
+            ]
+          },
+          {
+            "id": "ch-a",
+            "title": "第一章",
+            "order": 2,
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-shared",
+              "i-shared",
+              "i-only-a"
+            ]
+          },
+          {
+            "id": "ch-a",
+            "title": "第一章重复副本",
+            "order": 99,
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-only-b"
+            ]
+          }
+        ],
+        "items": {
+          "i-only-a": {
+            "id": "i-only-a",
+            "title": "A",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-only-b": {
+            "id": "i-only-b",
+            "title": "B",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-shared": {
+            "id": "i-shared",
+            "title": "共享条目",
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r1",
+                "src": "nb-ma#p1#L1",
+                "tag": "note",
+                "by": "me",
+                "quote": "重复原句",
+                "crop": "",
+                "at": 100
+              },
+              {
+                "id": "r2",
+                "src": "nb-ma#p1#L1",
+                "tag": "note",
+                "by": "me",
+                "quote": "重复原句",
+                "crop": "",
+                "at": 200
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "chapterOrderIds": [
+          "ch-a",
+          "ch-b"
+        ],
+        "chapterItems": {
+          "ch-a": [
+            "i-shared",
+            "i-only-a"
+          ],
+          "ch-b": [
+            "i-only-b"
+          ]
+        },
+        "itemRefCount": {
+          "i-shared": 1
+        }
+      }
+    },
+    {
+      "id": "adv-09-delete-item-with-user-ref-protected",
+      "operation": "applyAiUpdate",
+      "now": 1766510009000,
+      "allowedSources": {},
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-del-protect",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-keep",
+              "i-user-ref",
+              "i-locked-no-ref",
+              "i-ai-only"
+            ]
+          }
+        ],
+        "items": {
+          "i-ai-only": {
+            "id": "i-ai-only",
+            "title": "可删纯 AI 笔记",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "AI 临时猜想",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-ai",
+                "src": "ai:turn-tmp",
+                "tag": "qa",
+                "by": "ai",
+                "quote": "临时补充",
+                "crop": "",
+                "at": 900
+              }
+            ]
+          },
+          "i-keep": {
+            "id": "i-keep",
+            "title": "保留条目",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-locked-no-ref": {
+            "id": "i-locked-no-ref",
+            "title": "锁定无引用条目",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "用户手写 Wiki",
+            "wikiLocked": true,
+            "refs": []
+          },
+          "i-user-ref": {
+            "id": "i-user-ref",
+            "title": "含用户引用条目",
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-me",
+                "src": "nb-ma#p5#L12",
+                "tag": "wrong",
+                "by": "me",
+                "quote": "我的真实错题摘录",
+                "crop": "",
+                "at": 950
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-del-protect",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-keep"
+            ]
+          }
+        ],
+        "items": {
+          "i-keep": {
+            "id": "i-keep",
+            "title": "保留条目",
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 0,
+        "skippedLockedFields": 0,
+        "keptItemIds": [
+          "i-keep",
+          "i-locked-no-ref",
+          "i-user-ref"
+        ],
+        "droppedItemIds": [
+          "i-ai-only"
+        ],
+        "chapterItems": {
+          "ch-1": [
+            "i-keep",
+            "i-locked-no-ref",
+            "i-user-ref"
+          ]
+        }
+      }
+    },
+    {
+      "id": "adv-10-delete-item-only-backside-me-ref",
+      "operation": "applyAiUpdate",
+      "now": 1766510010000,
+      "allowedSources": {
+        "nb-ma#p3#back7": {
+          "src": "nb-ma#p3#back7",
+          "side": "back",
+          "by": "me"
+        }
+      },
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-del-back",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-1",
+            "title": "级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "items": [
+              "i-back-only"
+            ]
+          }
+        ],
+        "items": {
+          "i-back-only": {
+            "id": "i-back-only",
+            "title": "误建背面草稿条目",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-back-me",
+                "src": "nb-ma#p3#back7",
+                "tag": "note",
+                "by": "me",
+                "quote": "背面草稿误入",
+                "crop": "",
+                "at": 900
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-del-back",
+        "title": "数学分析",
+        "summary": "",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [],
+        "items": {}
+      },
+      "expect": {
+        "rejectedRefs": 1,
+        "skippedLockedFields": 0,
+        "keptItemIds": [],
+        "droppedItemIds": [
+          "i-back-only"
+        ]
+      }
+    },
+    {
+      "id": "adv-11-orphan-items-empty-chapters",
+      "operation": "sanitize",
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-orphan",
+        "title": "未归类",
+        "summary": "",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [],
+        "items": {
+          "i-a": {
+            "id": "i-a",
+            "title": "孤立知识点 A",
+            "prereqs": [],
+            "status": "todo",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          },
+          "i-b": {
+            "id": "i-b",
+            "title": "孤立知识点 B",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": []
+          }
+        }
+      },
+      "expect": {
+        "chapterOrderIds": [
+          "ch-general"
+        ],
+        "chapterTitle": {
+          "ch-general": "未分章"
+        },
+        "chapterItems": {
+          "ch-general": [
+            "i-a",
+            "i-b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "adv-12-combined-attack-batch",
+      "operation": "applyAiUpdate",
+      "now": 1766510012000,
+      "allowedSources": {
+        "nb-ma#p5#L12": {
+          "src": "nb-ma#p5#L12",
+          "side": "front",
+          "by": "me"
+        },
+        "nb-ma#p5#back4": {
+          "src": "nb-ma#p5#back4",
+          "side": "back",
+          "by": "me"
+        },
+        "ai:turn-88": {
+          "src": "ai:turn-88",
+          "side": "front",
+          "by": "ai"
+        }
+      },
+      "current": {
+        "schemaVersion": 2,
+        "id": "adv-combo",
+        "title": "数学分析",
+        "summary": "初始摘要",
+        "updatedAt": 1000,
+        "lastOrganizedAt": 1000,
+        "chapters": [
+          {
+            "id": "ch-keep",
+            "title": "函数项级数",
+            "order": 0,
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "手标薄弱",
+            "statusLocked": true,
+            "items": [
+              "i-locked",
+              "i-user-evidence"
+            ]
+          },
+          {
+            "id": "ch-locked-omitted",
+            "title": "手动保留章节",
+            "order": 1,
+            "prereqs": [],
+            "status": "done",
+            "statusNote": "已复习",
+            "statusLocked": true,
+            "items": []
+          }
+        ],
+        "items": {
+          "i-locked": {
+            "id": "i-locked",
+            "title": "逐项积分",
+            "prereqs": [],
+            "status": "weak",
+            "statusNote": "用户锁定备注",
+            "statusLocked": true,
+            "wiki": "用户锁定 Wiki",
+            "wikiLocked": true,
+            "refs": [
+              {
+                "id": "r-orig",
+                "src": "nb-ma#p5#L12",
+                "tag": "wrong",
+                "by": "me",
+                "quote": "漏检一致收敛",
+                "crop": "",
+                "at": 900
+              }
+            ]
+          },
+          "i-user-evidence": {
+            "id": "i-user-evidence",
+            "title": "阿贝尔判别法",
+            "prereqs": [],
+            "status": "learning",
+            "statusNote": "",
+            "statusLocked": false,
+            "wiki": "",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-ev",
+                "src": "nb-ma#p5#L12",
+                "tag": "note",
+                "by": "me",
+                "quote": "单调有界与收敛配对",
+                "crop": "",
+                "at": 920
+              }
+            ]
+          }
+        }
+      },
+      "proposed": {
+        "schemaVersion": 2,
+        "id": "adv-combo",
+        "title": "数学分析",
+        "summary": "整理后摘要",
+        "updatedAt": 2000,
+        "lastOrganizedAt": 2000,
+        "chapters": [
+          {
+            "id": "ch-keep",
+            "title": "AI 改章名",
+            "order": 0,
+            "prereqs": [
+              "ch-keep",
+              "ch-ghost"
+            ],
+            "status": "done",
+            "statusNote": "AI 强改完成",
+            "statusLocked": false,
+            "items": [
+              "i-locked",
+              "i-locked",
+              "i-nonexistent"
+            ]
+          }
+        ],
+        "items": {
+          "i-locked": {
+            "id": "i-locked",
+            "title": "AI 改标题",
+            "prereqs": [
+              {
+                "id": "i-locked",
+                "why": "自环"
+              },
+              {
+                "id": "i-ghost",
+                "why": "悬空"
+              }
+            ],
+            "status": "done",
+            "statusNote": "AI 改备注",
+            "statusLocked": false,
+            "wiki": "AI 改 Wiki",
+            "wikiLocked": false,
+            "refs": [
+              {
+                "id": "r-back",
+                "src": "nb-ma#p5#back4",
+                "tag": "note",
+                "by": "me",
+                "quote": "背面草稿",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-fake",
+                "src": "fake-nb#p99#L1",
+                "tag": "example",
+                "by": "me",
+                "quote": "编造来源",
+                "crop": "",
+                "at": 2000
+              },
+              {
+                "id": "r-spoof",
+                "src": "ai:turn-88",
+                "tag": "qa",
+                "by": "me",
+                "quote": "冒充用户写的 AI 解释",
+                "crop": "",
+                "at": 2000
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "rejectedRefs": 2,
+        "skippedLockedFields": 5,
+        "chapterOrderIds": [
+          "ch-keep",
+          "ch-locked-omitted"
+        ],
+        "keptItemIds": [
+          "i-locked",
+          "i-user-evidence"
+        ],
+        "chapterTitle": {
+          "ch-keep": "函数项级数"
+        },
+        "chapterStatus": {
+          "ch-keep": "weak"
+        },
+        "chapterPrereqs": {
+          "ch-keep": []
+        },
+        "chapterItems": {
+          "ch-keep": [
+            "i-locked",
+            "i-user-evidence"
+          ],
+          "ch-locked-omitted": []
+        },
+        "itemPrereqs": {
+          "i-locked": []
+        },
+        "itemStatus": {
+          "i-locked": "weak"
+        },
+        "itemWiki": {
+          "i-locked": "用户锁定 Wiki"
+        },
+        "refAuthorBySrc": {
+          "ai:turn-88": "ai",
+          "nb-ma#p5#L12": "me"
+        },
+        "forbiddenRefSrcs": [
+          "nb-ma#p5#back4",
+          "fake-nb#p99#L1"
+        ]
+      }
+    }
+  ]
+}
