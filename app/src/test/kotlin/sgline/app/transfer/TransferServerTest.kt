@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
+import sgline.app.i18n.UiLanguage
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,7 +24,8 @@ class TransferServerTest {
         val page = request(server, "GET", "/", mapOf("Sec-Fetch-Site" to "cross-site"))
         assertEquals(200, page.status)
         assertEquals("text/html; charset=utf-8", page.headers["content-type"])
-        assertTrue(page.text.contains("電腦互傳"))
+        assertTrue(page.text.contains("电脑互传"))
+        assertTrue(page.text.contains("lang=\"zh-Hans\""))
         assertTrue(page.text.contains("/exchange.js"))
         assertEquals("no-store", page.headers["cache-control"])
         assertEquals("same-origin", page.headers["referrer-policy"])
@@ -227,10 +229,29 @@ class TransferServerTest {
         }
     }
 
-    private fun webAssets(): Map<String, ByteArray> {
+    @Test fun englishTransferUsesTheSameRoutesAndSelectors() {
+        val zh = webAssets()
+        val en = webAssets(UiLanguage.English)
+        assertEquals(zh.keys, en.keys)
+        assertArrayEquals(zh.getValue("/exchange.js"), en.getValue("/exchange.js"))
+        assertArrayEquals(zh.getValue("/exchange.css"), en.getValue("/exchange.css"))
+        val ids = Regex("id=\"([a-z-]+)\"")
+        fun controls(content: String) = ids.findAll(content).map { it.groupValues[1] }.toList()
+        withServer(en) { server ->
+            val page = request(server, "GET", "/")
+            assertEquals(200, page.status)
+            assertTrue(page.text.contains("lang=\"en\""))
+            assertTrue(page.text.contains("Desktop transfer"))
+            assertFalse(Regex("[一-龥]").containsMatchIn(page.text))
+            assertEquals(controls(zh.getValue("/").decodeToString()), controls(page.text))
+            assertEquals(404, request(server, "GET", "/index-en.html").status)
+        }
+    }
+
+    private fun webAssets(language: UiLanguage = UiLanguage.Chinese): Map<String, ByteArray> {
         val root = listOf(File("src/main/assets/transfer"), File("app/src/main/assets/transfer"))
             .first { it.isDirectory }
-        return TRANSFER_ASSETS.mapValues { (_, asset) -> File(root, asset.file).readBytes() }
+        return transferAssets(language) { name -> File(root, name).readBytes() }
     }
 
     private fun withServer(

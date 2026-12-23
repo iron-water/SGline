@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>電腦互傳 · SGline</title>
+  <title>电脑互传 · SGline</title>
   <link rel="stylesheet" href="/exchange.css">
   <script src="/exchange.js" defer></script>
 </head>
@@ -11,45 +11,45 @@
   <main>
     <header>
       <p class="brand">SGline</p>
-      <h1>電腦互傳</h1>
+      <h1>电脑互传</h1>
     </header>
 
-    <section class="session" aria-label="配對">
+    <section class="session" aria-label="配对">
       <form id="pair-form" method="post" autocomplete="off">
-        <label for="code">平板上的六位數配對碼</label>
+        <label for="code">平板上的六位配对码</label>
         <div class="pair-line">
           <input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
-          <button id="pair" class="primary" type="submit">配對</button>
+          <button id="pair" class="primary" type="submit">配对</button>
         </div>
       </form>
-      <button id="disconnect" type="button" hidden>斷開連線</button>
+      <button id="disconnect" type="button" hidden>断开连接</button>
       <p id="status" role="status" aria-live="polite"></p>
     </section>
 
     <fieldset id="transfer" hidden disabled>
-      <legend class="visually-hidden">內容互傳</legend>
+      <legend class="visually-hidden">内容互传</legend>
       <section aria-labelledby="upload-title">
         <div class="section-heading">
-          <h2 id="upload-title">傳到平板</h2>
-          <label class="pin"><input id="pin" type="checkbox"> 釘成題目</label>
+          <h2 id="upload-title">发送到平板</h2>
+          <label class="pin"><input id="pin" type="checkbox"> 钉为题目</label>
         </div>
         <div id="drop" class="drop">
-          <p>直接貼上截圖，或把圖片、PDF 拖到這裡。</p>
-          <button id="pick" type="button">選擇檔案</button>
+          <p>粘贴截图，或将图片、PDF 拖到这里。</p>
+          <button id="pick" type="button">选择文件</button>
           <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" hidden>
-          <small>每個檔案最多 16 MiB</small>
+          <small>每个文件最多 16 MiB</small>
         </div>
         <form id="text-form" method="post">
-          <label for="text">傳送文字</label>
+          <label for="text">发送文字</label>
           <textarea id="text" rows="4" required></textarea>
-          <button class="primary" type="submit">傳送</button>
+          <button class="primary" type="submit">发送</button>
         </form>
       </section>
       <section class="downloads" aria-labelledby="download-title">
-        <h2 id="download-title">取走平板內容</h2>
-        <p>在平板選好要取走的內容，再選擇格式。</p>
+        <h2 id="download-title">从平板下载</h2>
+        <p>先在平板上选择内容，再选择下载格式。</p>
         <div class="formats">
-          <button type="button" data-format="png">圖片</button>
+          <button type="button" data-format="png">图片</button>
           <button type="button" data-format="pdf">PDF</button>
           <button type="button" data-format="md">Markdown</button>
           <button type="button" data-format="tex">LaTeX</button>

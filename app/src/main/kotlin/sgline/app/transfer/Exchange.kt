@@ -3,13 +3,20 @@ package sgline.app.transfer
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import sgline.app.i18n.UiLanguage
 import java.io.Closeable
 import java.net.Inet4Address
+
+internal fun transferAssets(language: UiLanguage, read: (String) -> ByteArray) =
+    TRANSFER_ASSETS.mapValues { (_, asset) ->
+        read(if (asset.file == "index.html" && language == UiLanguage.English) "index-en.html" else asset.file)
+    }
 
 class Exchange(
     context: Context,
     private val receive: (ByteArray, String, Boolean) -> Unit,
     private val send: (String) -> ByteArray,
+    private val language: UiLanguage = UiLanguage.Chinese,
 ) : Closeable {
     private val appContext = context.applicationContext
     private var server: TransferServer? = null
@@ -23,9 +30,7 @@ class Exchange(
             if (it.code.isNotEmpty()) return it.url
             it.close()
         }
-        val assets = TRANSFER_ASSETS.mapValues { (_, asset) ->
-            appContext.assets.open("transfer/${asset.file}").use { it.readBytes() }
-        }
+        val assets = transferAssets(language) { file -> appContext.assets.open("transfer/$file").use { it.readBytes() } }
         return TransferServer(findLan(), assets, receive, send).also { server = it }.url
     }
 

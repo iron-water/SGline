@@ -18,18 +18,19 @@
     png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
     gif: 'image/gif', pdf: 'application/pdf',
   });
+  const textFor = (zh, en) => document.documentElement.lang === 'en' ? en : zh;
   const errors = Object.freeze({
-    bad_code: '配對碼不正確。',
-    bad_pair_body: '請輸入平板上的六位數配對碼。',
-    pair_used: '這次的配對已使用。請在平板重新開啟互傳。',
-    pair_required: '連線已失效。請在平板重新開啟互傳。',
-    session_expired: '連線已到期。請在平板重新開啟互傳。',
-    nothing_to_export: '平板目前沒有可取走的內容。',
-    unsupported_media_type: '請選擇 PNG、JPEG、WebP、GIF 或 PDF。',
-    body_too_large: '檔案超過 16 MiB，或文字超過 256 KiB。',
-    export_too_large: '匯出內容超過 32 MiB。',
-    invalid_content: '平板無法讀取這份內容。',
-    busy: '平板正在處理另一筆互傳，請稍後再試。',
+    bad_code: textFor('配对码不正确。', 'Incorrect pairing code.'),
+    bad_pair_body: textFor('请输入平板上的六位配对码。', 'Enter the six-digit code on the tablet.'),
+    pair_used: textFor('此配对码已使用。请在平板上重新开启互传。', 'This code was used. Restart transfer on the tablet.'),
+    pair_required: textFor('连接已失效。请在平板上重新开启互传。', 'Connection lost. Restart transfer on the tablet.'),
+    session_expired: textFor('连接已到期。请在平板上重新开启互传。', 'Connection expired. Restart transfer on the tablet.'),
+    nothing_to_export: textFor('平板没有可下载的内容。', 'Nothing is available to download.'),
+    unsupported_media_type: textFor('请选择 PNG、JPEG、WebP、GIF 或 PDF。', 'Choose PNG, JPEG, WebP, GIF or PDF.'),
+    body_too_large: textFor('文件超过 16 MiB，或文字超过 256 KiB。', 'File exceeds 16 MiB or text exceeds 256 KiB.'),
+    export_too_large: textFor('导出内容超过 32 MiB。', 'Export exceeds 32 MiB.'),
+    invalid_content: textFor('平板无法读取此内容。', 'The tablet could not read the content.'),
+    busy: textFor('平板正忙，请稍后再试。', 'The tablet is busy. Try again shortly.'),
   });
   let token = '';
   let expiration;
@@ -71,9 +72,9 @@
     if (path !== '/api/pair' && response.status === 401) endSession();
     if (response.status === 429) {
       const seconds = Number(response.headers.get('Retry-After')) || 60;
-      throw new Error(`操作太頻繁，請等 ${seconds} 秒後再試。`);
+      throw new Error(textFor(`操作过于频繁，请在 ${seconds} 秒后重试。`, `Too many requests. Try again in ${seconds} s.`));
     }
-    throw new Error(errors[body?.error] || '平板無法完成操作。');
+    throw new Error(errors[body?.error] || textFor('平板无法完成操作。', 'The tablet could not complete the action.'));
   }
 
   async function run(work) {
@@ -84,7 +85,7 @@
       await work();
     } catch (error) {
       const connectionError = error instanceof TypeError || error.name === 'TimeoutError';
-      message(connectionError ? '無法連到平板，請確認平板仍開著互傳。' : error.message, true);
+      message(connectionError ? textFor('无法连接平板，请确认平板已开启互传。', 'Could not connect. Check that transfer is still open on the tablet.') : error.message, true);
     } finally {
       busy = false;
       updateControls();
@@ -100,7 +101,7 @@
     }
     code.value = '';
     void run(async () => {
-      message('正在配對…');
+      message(textFor('正在配对…', 'Pairing…'));
       const response = await request('/api/pair', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: offered }),
       });
@@ -110,7 +111,7 @@
         endSession();
         message(errors.session_expired, true);
       }, session.expiresIn * 1000);
-      message('已連線。');
+      message(textFor('已连接。', 'Connected.'));
     });
   });
 
@@ -118,7 +119,7 @@
     void run(async () => {
       try {
         await request('/api/pair', { method: 'DELETE' });
-        message('已斷開。');
+        message(textFor('已断开。', 'Disconnected.'));
       } finally {
         endSession();
       }
@@ -134,7 +135,7 @@
   function sendFile(files) {
     if (!token || busy || !files.length) return;
     if (files.length !== 1) {
-      message('每次請選擇一個檔案。', true);
+      message(textFor('每次请选择一个文件。', 'Choose one file at a time.'), true);
       return;
     }
     const file = files[0];
@@ -144,14 +145,14 @@
       return;
     }
     if (!file.size || file.size > fileLimit) {
-      message('請選擇 16 MiB 以內且有內容的檔案。', true);
+      message(textFor('请选择不超过 16 MiB 的非空文件。', 'Choose a nonempty file up to 16 MiB.'), true);
       return;
     }
     const pinned = pin.checked;
     void run(async () => {
-      message('正在傳送檔案…');
+      message(textFor('正在发送文件…', 'Sending file…'));
       await upload(file, type, pinned);
-      message(pinned ? '已釘成題目。' : '已傳到平板。');
+      message(pinned ? textFor('已钉为题目。', 'Pinned as a question.') : textFor('已发送到平板。', 'Sent to the tablet.'));
     });
   }
 
@@ -191,15 +192,15 @@
     const value = text.value;
     if (!value.trim()) return;
     if (new TextEncoder().encode(value).length > textLimit) {
-      message('文字上限為 256 KiB。', true);
+      message(textFor('文字上限为 256 KiB。', 'Text is limited to 256 KiB.'), true);
       return;
     }
     const pinned = pin.checked;
     void run(async () => {
-      message('正在傳送文字…');
+      message(textFor('正在发送文字…', 'Sending text…'));
       await upload(value, 'text/plain; charset=utf-8', pinned);
       text.value = '';
-      message(pinned ? '已釘成題目。' : '已傳到平板。');
+      message(pinned ? textFor('已钉为题目。', 'Pinned as a question.') : textFor('已发送到平板。', 'Sent to the tablet.'));
     });
   });
 
@@ -208,7 +209,7 @@
       if (!token) return;
       const format = button.dataset.format;
       void run(async () => {
-        message('正在向平板取檔…');
+        message(textFor('正在从平板下载…', 'Downloading…'));
         const response = await request(`/api/download?type=${format}`);
         const objectUrl = URL.createObjectURL(await response.blob());
         const link = document.createElement('a');
@@ -218,7 +219,7 @@
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-        message('下載已開始。');
+        message(textFor('下载已开始。', 'Download started.'));
       });
     });
   }
