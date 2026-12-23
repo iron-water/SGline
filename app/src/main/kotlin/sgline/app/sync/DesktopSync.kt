@@ -2,27 +2,26 @@ package sgline.app.sync
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.graphics.Bitmap
+import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import org.json.JSONException
-import sgline.app.Objects
 import sgline.app.library.Library
-import sgline.app.snapshot.Sheets
-import sgline.scene.Obj
-import sgline.scene.Paper
+import sgline.scene.Page
+
+internal typealias PreviewFactory = (File) -> (Page, File) -> Unit
 
 /** Result of a user-confirmed attempt. A continuation already received survives a later upload error. */
 data class SyncResult(val continuation: String = "", val error: String? = null)
 
-object DesktopSync {
+internal object DesktopSync {
     private data class Pairing(val origin: URI, val code: String, val token: String)
     private var pairing: Pairing? = null
 
     /** Blocking. Pulls a continuation when the user has authorized no book upload. */
     fun sync(context: Context, baseUrl: String, code: String, library: Library): String =
-        attempt(context, baseUrl, code, library, null, Paper.DOTS).continuation
+        attempt(context, baseUrl, code, library, null, null).continuation
 
     /** Blocking. The caller flushes pending edits and passes the exact book named in the confirmation. */
     fun sync(
@@ -31,17 +30,8 @@ object DesktopSync {
         code: String,
         library: Library,
         bookId: String,
-        paper: Paper = Paper.DOTS,
-    ): SyncResult = attempt(context, baseUrl, code, library, bookId, paper)
-
-    fun syncSelected(
-        context: Context,
-        baseUrl: String,
-        code: String,
-        library: Library,
-        bookId: String,
-        paper: Paper = Paper.DOTS,
-    ): SyncResult = sync(context, baseUrl, code, library, bookId, paper)
+        previews: PreviewFactory,
+    ): SyncResult = attempt(context, baseUrl, code, library, bookId, previews)
 
     @Synchronized
     private fun attempt(
@@ -50,7 +40,7 @@ object DesktopSync {
         code: String,
         library: Library,
         bookId: String?,
-        paper: Paper,
+        previews: PreviewFactory?,
     ): SyncResult {
         var continuation = ""
         val error = try {
@@ -74,20 +64,8 @@ object DesktopSync {
             } else {
                 val staging = Files.createTempDirectory(context.cacheDir.toPath(), "sgline-sync-").toFile()
                 try {
-                    val objects = Objects(context, staging)
-                    val archive = stageArchive(library.directory(book.id), staging) { page, output ->
-                        for (item in page.items.filterIsInstance<Obj>()) objects.prepare(item)
-                        val bitmap = Sheets.render(page.items, paper) { canvas, item -> objects.draw(canvas, item, false) }
-                        try {
-                            output.outputStream().use {
-                                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
-                                    throw SyncFailure("無法建立頁面預覽")
-                                }
-                            }
-                        } finally {
-                            bitmap.recycle()
-                        }
-                    }
+                    val render = requireNotNull(previews)(staging)
+                    val archive = stageArchive(library.directory(book.id), staging, render)
                     peer.sync(book, archive) { continuation = it }
                 } finally {
                     staging.deleteRecursively()

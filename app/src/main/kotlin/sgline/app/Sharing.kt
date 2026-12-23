@@ -15,8 +15,23 @@ import kotlinx.coroutines.*
 import sgline.app.export.Export
 import sgline.app.snapshot.Sheets
 import sgline.app.sync.DesktopSync
+import sgline.app.sync.PreviewFactory
 import sgline.app.transfer.Exchange
 import sgline.scene.*
+
+private fun Notebook.previews(style: Paper): PreviewFactory = { staging ->
+    val cache = Objects(app, staging)
+    fun render(page: Page, output: File) {
+        page.items.filterIsInstance<Obj>().forEach(cache::prepare)
+        val bitmap = Sheets.render(page.items, style) { canvas, obj -> cache.draw(canvas, obj, false) }
+        try {
+            output.outputStream().use {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw java.io.IOException("無法建立頁面預覽")
+            }
+        } finally { bitmap.recycle() }
+    }
+    ::render
+}
 
 private fun Notebook.sharedContent(d: Document, type: String): ByteArray = runBlocking {
     val (items,cache) = withContext(Dispatchers.Main) {
@@ -100,7 +115,7 @@ private fun Notebook.receiveShared(d: Document, bytes: ByteArray, mime: String, 
                     scope.launch {
                         try {
                             withContext(storage) { d.flush(); check(!d.failed) }
-                            val result = withContext(Dispatchers.IO) { DesktopSync.sync(vm.app,address,code,vm.library,d.book.id,vm.paper) }
+                            val result = withContext(Dispatchers.IO) { DesktopSync.sync(vm.app,address,code,vm.library,d.book.id,vm.previews(vm.paper)) }
                             continuation = result.continuation
                             warning = result.error ?: "已同步"
                         } catch (e: Exception) { warning = e.message ?: "同步未完成" }
