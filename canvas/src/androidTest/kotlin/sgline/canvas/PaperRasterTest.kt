@@ -47,6 +47,17 @@ class PaperRasterTest {
         } finally { bitmap.recycle() }
     }
 
+    @Test fun zeroTimestampInkKeepsItsEntirePathInsideASecondStrip() {
+        val points = listOf(Pt(20f, 350f), Pt(60f, 350f), Pt(110f, 350f))
+        val stroke = Stroke("old", points, Brush(color = Color.RED, width = 8f), seam = 300f)
+        val bitmap = PaperRaster.render(listOf(stroke), Paper.PLAIN, ::draw,
+            seams = mapOf(100f to 50f, 300f to 90f))
+        try {
+            for (x in listOf(30, 60, 95)) assertTrue("missing ink at $x", Color.green(bitmap.getPixel(x, 400)) < 140)
+            assertTrue(points.all { it.ms == 0 })
+        } finally { bitmap.recycle() }
+    }
+
     @Test fun stripInkUsesOnlyItsOwnLayerIncludingBeyondA4() {
         val points = listOf(Pt(20f, 350f), Pt(90f, 350f, ms = 100))
         val stroke = Stroke("strip", points, Brush(color = Color.RED, width = 6f), seam = 300f)

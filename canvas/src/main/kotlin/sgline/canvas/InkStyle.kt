@@ -75,8 +75,12 @@ internal class InkStyle {
         var previous: Pt? = null
         for (raw in stroke.points) {
             if (!raw.x.isFinite() || !raw.y.isFinite()) continue
-            val point = raw.copy(ms = raw.ms.coerceAtLeast(previous?.ms ?: 0))
-            if (previous?.let { it.x == point.x && it.y == point.y && it.ms == point.ms } == true) continue
+            // Imported paths and old files can have zero or equal sample times. Ink's
+            // smoothing needs elapsed time between positions. Keep the stored points intact.
+            val last = previous
+            if (last != null && raw.x == last.x && raw.y == last.y && raw.ms <= last.ms) continue
+            val minimum = if (last == null) 0 else last.ms.coerceAtMost(Int.MAX_VALUE - 1) + 1
+            val point = if (raw.ms < minimum) raw.copy(ms = minimum) else raw
             inputs.append(point)
             previous = point
         }
