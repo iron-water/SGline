@@ -8,11 +8,13 @@ Formula layout is pure Kotlin, forked from [huarangmeng/latex](https://github.co
 
 ## Try a page
 
-1. Choose **新的一頁** on the shelf and drag twice on the page. Open **圓盤** at the last pointer position or use the toolbar and menus. Hold **復原** and drag to rewind.
-2. Writing works offline. For live questions, choose **设置** and enter an HTTPS endpoint, model and API key. The default is DeepSeek Flash with thinking off. The Android Keystore protects the local key. Testing the connection sends no notes. Asking a question can send front-page images, crops and relevant course context to the configured provider and may incur charges. Leave proactive mode off to control when requests run. To try a local response, open the arrow beside **問** and choose **載入回放檔**.
-3. Use **插入** for LaTeX, multiple choice, fill-in questions, step hints, a function plot, geometry, a mind map or a [custom component](app/src/main/kotlin/sgline/app/custom/PROTOCOL.md). Turn to **背面** for a private draft. Flip back and reopen the note.
-4. Open **课程** to add chapters, edit entries and view prerequisites in **星图**. Course memory comes from those entries. AI review is manual by default. Automatic review requires a linked notebook and an idle or charging trigger in settings. The history keeps up to 20 snapshots. From the editor, choose **側欄 → 更多 → 整理成一頁** to create a separate draft. Long-press a copied passage or ink excerpt to go back to the source.
-5. Use **傳到電腦** to start the [paired web interface](app/src/main/kotlin/sgline/app/transfer/PROTOCOL.md). Use a trusted network only. The local service uses plain HTTP. Close the panel to stop sharing. On an emulator, forward the port shown by the app with `adb forward tcp:0 tcp:<app-port>` and open the returned local port in a browser.
+The interface opens in Simplified Chinese. Choose **设置 → 语言 → English** to switch languages. The choice persists across launches and leaves your notes and course titles unchanged.
+
+1. Choose **New page** on the shelf and drag twice on the page. Open **Tools** at the last pointer position or use the toolbar and menus. Hold **Undo** and drag to rewind.
+2. Writing works offline. For live questions, choose **Settings** and enter an HTTPS endpoint, model and API key. The default is DeepSeek Flash with thinking off. The Android Keystore protects the local key. Testing the connection sends no notes. Asking a question can send front-page images, crops and relevant course context to the configured provider and may incur charges. Leave proactive mode off to control when requests run. To try a local response, open the arrow beside **Ask** and choose **Load recording**.
+3. Use **Insert** for LaTeX, multiple choice, fill-in questions, step hints, a function plot, geometry, a mind map or a [custom component](app/src/main/kotlin/sgline/app/custom/PROTOCOL.md). Tap the folded corner at the top right to write a private draft on the back. Flip back and reopen the note.
+4. Open **Courses** to add chapters, edit entries and view prerequisites in **Map**. Course memory comes from those entries. AI review is manual by default. Automatic review requires a linked notebook and an idle or charging trigger in settings. The history keeps up to 20 snapshots. From the editor, choose **Sidebar → More → Organize onto a page** to create a separate draft. Long-press a copied passage or ink excerpt, then choose **Go to source**.
+5. Use **Computer transfer** to start the [paired web interface](app/src/main/kotlin/sgline/app/transfer/PROTOCOL.md). Use a trusted network only. The local service uses plain HTTP. Close the panel to stop sharing. On an emulator, forward the port shown by the app with `adb forward tcp:0 tcp:<app-port>` and open the returned local port in a browser.
 
 ## Build on Windows
 
@@ -37,6 +39,8 @@ python scripts/verify-run.py out/verification app/build/android/outputs/apk/debu
 ```
 
 With no `-Avd`, the script runs host checks and builds the device tests. Supplying `-Avd` also starts a read-only emulator overlay, runs instrumentation, exercises the UI and paired transfer, and force-stops the app after each of 20 strokes. Use a fresh output directory for each run. Keep the APK alongside its report if you need to verify it after rebuilding. The verifier checks the APK hash, instrumented test output, page history, transfers, interactions and recovery records.
+
+The interface uses a Noto Sans SC variable font subset with weights 400, 500, 600 and 700. Run `python scripts/check-ui-font.py` to check the font’s weight range and character coverage against the repository. Personal notebooks can contain additional characters.
 
 The [formula module](math/README.md) tests 190 mathematical examples, subexpression placement and streaming updates on the JVM. Android instrumentation exercises the same examples on Canvas and checks subexpression selection with offline AI replay. The optional [KaTeX comparison](tools/layout_compare/README.md) uses a local browser and the official KaTeX package. The [font generator](tools/math-fonts/README.md) verifies all 19 bundled faces and rebuilds their metrics.
 
