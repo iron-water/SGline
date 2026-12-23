@@ -13,6 +13,7 @@ import sgline.scene.Brush
 import sgline.scene.Edit
 import sgline.scene.Item
 import sgline.scene.Obj
+import sgline.scene.PAGE_H
 import sgline.scene.Page
 import sgline.scene.Pt
 import sgline.scene.QA
@@ -66,6 +67,8 @@ private val sides = listOf(Side.FRONT, Side.BACK)
 private val tools = listOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.LASSO, Tool.PAN, Tool.PARTIAL)
 private const val STROKE = 1
 private const val OBJECT = 2
+// Tag 1 remains byte-for-byte SGP1. Tag 3 adds the strip anchor and fold bit before the points.
+private const val STRIP_STROKE = 3
 
 private class PayloadWriter {
     private val buffer = PayloadBuffer()
@@ -106,7 +109,7 @@ private class PayloadWriter {
 
     fun item(item: Item) {
         data.writeByte(when (item) {
-            is Stroke -> STROKE
+            is Stroke -> if (item.seam == null) STROKE else STRIP_STROKE
             is Obj -> OBJECT
         })
         string(item.id)
@@ -121,6 +124,10 @@ private class PayloadWriter {
                 int(item.brush.color)
                 float(item.brush.width)
                 string(item.line)
+                item.seam?.let {
+                    float(it)
+                    bool(item.folded)
+                }
                 points(item.points)
             }
             is Obj -> {
@@ -240,11 +247,14 @@ private class PayloadReader(bytes: ByteArray) {
         val qa = string()
         val kept = bool()
         return when (tag) {
-            STROKE -> {
+            STROKE, STRIP_STROKE -> {
                 val started = long()
                 val brush = Brush(enumCode(tools), int(), float())
                 val line = string()
-                Stroke(id, points(), brush, started, author, side, qa, kept, line)
+                val seam = if (tag == STRIP_STROKE) float() else null
+                if (seam != null && !(seam > 0f && seam < PAGE_H)) throw IOException("Invalid SGP strip anchor")
+                val folded = seam != null && bool()
+                Stroke(id, points(), brush, started, author, side, qa, kept, line, seam, folded)
             }
             OBJECT -> Obj(
                 id = id,

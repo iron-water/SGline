@@ -123,6 +123,56 @@ class InkHandoffTest {
         }
     }
 
+    @Test fun acceptedInkOutlivesDelayedPublicationAndIsRemovedByAuthoritativeUndo() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, InkHandoffActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val laidOut = CountDownLatch(1)
+        val handedOff = CountDownLatch(1)
+        val brush = Brush(width = 5f)
+        lateinit var paper: PaperView
+        lateinit var saved: Stroke
+        try {
+            instrumentation.runOnMainSync {
+                paper = PaperView(activity)
+                paper.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> laidOut.countDown() }
+                paper.show(emptyList(), brush, Paper.PLAIN, false, null)
+                paper.onInk = { points, style, started, seam ->
+                    Stroke("saved", points, style, started, seam = seam).also { saved = it }
+                }
+                val root = FrameLayout(activity)
+                root.addView(paper, FrameLayout.LayoutParams(PAGE_W.toInt(), PAGE_H.toInt()))
+                activity.setContentView(root)
+            }
+            assertTrue(laidOut.await(5, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync {
+                val wet = (0 until paper.childCount).map(paper::getChildAt).filterIsInstance<InProgressStrokesView>().single()
+                wet.addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
+                    override fun onStrokesFinished(strokes: Map<InProgressStrokeId, InkStroke>) = handedOff.countDown()
+                })
+            }
+            paper.send(instrumentation, listOf(Pt(30f, 80f), Pt(150f, 80f, ms = 55)))
+            assertTrue(handedOff.await(5, TimeUnit.SECONDS))
+            SystemClock.sleep(650L) // Beyond the former preview timeout. The UI thread remains free to draw.
+            instrumentation.runOnMainSync {
+                val bitmap = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888)
+                try {
+                    fun hasDryInk(): Boolean {
+                        paper.getChildAt(0).draw(Canvas(bitmap))
+                        return bitmap.hasInk(55, 74, 125, 86)
+                    }
+                    assertTrue(hasDryInk())
+                    paper.show(listOf(saved), brush, Paper.PLAIN, false, null)
+                    assertTrue(hasDryInk())
+                    paper.show(emptyList(), brush, Paper.PLAIN, false, null)
+                    assertFalse(hasDryInk())
+                } finally { bitmap.recycle() }
+            }
+        } finally {
+            instrumentation.runOnMainSync { activity.finish() }
+        }
+    }
+
     private fun PaperView.send(instrumentation: Instrumentation, trace: List<Pt>) {
         val down = SystemClock.uptimeMillis()
         for ((index, point) in trace.withIndex()) {

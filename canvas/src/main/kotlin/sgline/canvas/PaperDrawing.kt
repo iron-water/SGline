@@ -22,20 +22,21 @@ internal class PaperDrawing(private val style: InkStyle) {
     private val marker = DryInk(style) { renderer }
     private val pen = DryInk(style) { renderer }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var objects = emptyList<Obj>()
+    private var objects = emptyMap<Float?, List<Obj>>()
 
     var drawObject: (Canvas, Obj) -> Unit = { _, _ -> }
 
     fun update(items: List<Item>, dry: List<Stroke>, dark: Boolean, handoffs: Map<String, InkStroke>) {
-        objects = items.filterIsInstance<Obj>()
+        objects = items.filterIsInstance<Obj>().groupBy { it.seam }
         marker.update(dry.filter { it.brush.tool == Tool.HIGHLIGHTER }, dark, handoffs)
         pen.update(dry.filter { it.brush.tool == Tool.PEN }, dark, handoffs)
     }
 
-    fun draw(canvas: Canvas, layout: PaperLayout, paper: Paper, dark: Boolean, focus: Box?, rasterScale: Float) {
-        compose(canvas, layout, paper, dark, objects, focus) { tool ->
+    fun draw(canvas: Canvas, layout: PaperLayout, paper: Paper, dark: Boolean, focus: Box?, rasterScale: Float,
+        focusSeam: Float? = null) {
+        compose(canvas, layout, paper, dark, objects, focus, focusSeam) { section, tool ->
             val layer = if (tool == Tool.HIGHLIGHTER) marker else pen
-            forEachSection(canvas, layout) { layer.draw(canvas, rasterScale) }
+            layer.draw(canvas, rasterScale, section.seam)
         }
     }
 
@@ -57,20 +58,18 @@ internal class PaperDrawing(private val style: InkStyle) {
                 preTranslate(-region.left, -region.top)
             }
             canvas.concat(pageToBitmap)
-            val strokes = items.filterIsInstance<Stroke>()
-            compose(canvas, layout, paper, dark, items.filterIsInstance<Obj>(), null) { tool ->
-                val layer = strokes.filter { it.brush.tool == tool }.map { stroke ->
-                    stroke.box.pad(maxOf(2f, stroke.brush.width)) to lazy { style.replay(stroke, dark) }
-                }
-                val clip = Rect()
-                forEachSection(canvas, layout) { offset ->
-                    if (canvas.getClipBounds(clip)) {
-                        val area = Box(clip.left.toFloat(), clip.top.toFloat(), clip.right.toFloat(), clip.bottom.toFloat())
-                        val transform = Matrix(pageToBitmap).apply { preTranslate(0f, offset) }
-                        for ((bounds, stroke) in layer) {
-                            if (bounds.intersects(area)) stroke.value?.draw(canvas, renderer, transform)
-                        }
-                    }
+            val strokes = items.filterIsInstance<Stroke>().groupBy({ it.seam to it.brush.tool }) { stroke ->
+                stroke.box.pad(maxOf(2f, stroke.brush.width)) to lazy { style.replay(stroke, dark) }
+            }
+            val clip = Rect()
+            val objects = items.filterIsInstance<Obj>().groupBy { it.seam }
+            compose(canvas, layout, paper, dark, objects, null, null) { section, tool ->
+                val layer = strokes[section.seam to tool] ?: return@compose
+                if (!canvas.getClipBounds(clip)) return@compose
+                val area = Box(clip.left.toFloat(), clip.top.toFloat(), clip.right.toFloat(), clip.bottom.toFloat())
+                val transform = Matrix(pageToBitmap).apply { preTranslate(0f, section.offset) }
+                for ((bounds, stroke) in layer) {
+                    if (bounds.intersects(area)) stroke.value?.draw(canvas, renderer, transform)
                 }
             }
             return bitmap
@@ -86,42 +85,41 @@ internal class PaperDrawing(private val style: InkStyle) {
     }
 
     private inline fun compose(canvas: Canvas, layout: PaperLayout, paper: Paper, dark: Boolean,
-        visibleObjects: List<Obj>, focus: Box?, strokes: (Tool) -> Unit) {
+        visibleObjects: Map<Float?, List<Obj>>, focus: Box?, focusSeam: Float?, strokes: (PaperSection, Tool) -> Unit) {
         val saved = canvas.save()
         if (!canvas.clipRect(0f, 0f, PAGE_W, layout.height)) {
             canvas.restoreToCount(saved)
             return
         }
         drawPaper(canvas, layout, paper, dark)
-        if (focus != null) {
-            paint.color = if (dark) 0x26ffffff else 0x19232323
-            val y = layout.sectionAt(focus.top).offset
-            canvas.drawRoundRect(focus.left, focus.top + y, focus.right, focus.bottom + y, 3f, 3f, paint)
-        }
-        strokes(Tool.HIGHLIGHTER)
         val clip = Rect()
-        canvas.getClipBounds(clip)
-        for (obj in visibleObjects) {
-            val offset = layout.objectOffset(obj.box.top, obj.seam)
-            val box = obj.box
-            if (box.right < clip.left || box.left > clip.right ||
-                box.bottom + offset < clip.top || box.top + offset > clip.bottom) continue
-            val objectSave = canvas.save()
-            canvas.translate(0f, offset)
-            try {
-                drawObject(canvas, obj)
-            } finally {
-                canvas.restoreToCount(objectSave)
+        forEachSection(canvas, layout) { section ->
+            if (focus != null && focusSeam == section.seam) {
+                paint.color = if (dark) 0x26ffffff else 0x19232323
+                canvas.drawRoundRect(focus.left, focus.top, focus.right, focus.bottom, 3f, 3f, paint)
             }
+            strokes(section, Tool.HIGHLIGHTER)
+            canvas.getClipBounds(clip)
+            for (obj in visibleObjects[section.seam].orEmpty()) {
+                val box = obj.box
+                if (box.right < clip.left || box.left > clip.right || box.bottom < clip.top || box.top > clip.bottom) continue
+                val objectSave = canvas.save()
+                try {
+                    drawObject(canvas, obj)
+                } finally {
+                    canvas.restoreToCount(objectSave)
+                }
+            }
+            strokes(section, Tool.PEN)
         }
-        strokes(Tool.PEN)
         canvas.restoreToCount(saved)
     }
 
     private fun drawPaper(canvas: Canvas, layout: PaperLayout, paper: Paper, dark: Boolean) {
         paint.color = if (dark) 0xff202225.toInt() else if (paper == Paper.GRID) 0xfff3f4f5.toInt() else 0xfffcfcfc.toInt()
         canvas.drawRect(0f, 0f, PAGE_W, layout.height, paint)
-        forEachSection(canvas, layout) {
+        forEachSection(canvas, layout) { section ->
+            if (section.seam != null) return@forEachSection
             paint.color = if (dark) 0xff42464c.toInt() else 0xffd2d8de.toInt()
             paint.strokeWidth = .5f
             when (paper) {
@@ -150,12 +148,12 @@ internal class PaperDrawing(private val style: InkStyle) {
         }
     }
 
-    private inline fun forEachSection(canvas: Canvas, layout: PaperLayout, draw: (Float) -> Unit) {
+    private inline fun forEachSection(canvas: Canvas, layout: PaperLayout, draw: (PaperSection) -> Unit) {
         for (section in layout.sections) {
             val save = canvas.save()
-            if (canvas.clipRect(0f, section.top + section.offset, PAGE_W, section.bottom + section.offset)) {
+            if (canvas.clipRect(0f, section.viewTop, PAGE_W, section.viewBottom)) {
                 canvas.translate(0f, section.offset)
-                draw(section.offset)
+                draw(section)
             }
             canvas.restoreToCount(save)
         }

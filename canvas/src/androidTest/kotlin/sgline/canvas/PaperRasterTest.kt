@@ -38,6 +38,42 @@ class PaperRasterTest {
         }
     }
 
+    @Test fun optionalNightRasterUsesDarkPaperAndLegibleDefaultInk() {
+        val ink = Stroke("p", listOf(Pt(30f, 70f), Pt(120f, 70f, ms = 80)), Brush(width = 8f))
+        val bitmap = PaperRaster.render(listOf(ink), Paper.PLAIN, ::draw, dark = true)
+        try {
+            assertTrue(Color.red(bitmap.getPixel(70, 20)) < 70)
+            assertTrue(Color.red(bitmap.getPixel(70, 70)) > 180)
+        } finally { bitmap.recycle() }
+    }
+
+    @Test fun stripInkUsesOnlyItsOwnLayerIncludingBeyondA4() {
+        val points = listOf(Pt(20f, 350f), Pt(90f, 350f, ms = 100))
+        val stroke = Stroke("strip", points, Brush(color = Color.RED, width = 6f), seam = 300f)
+        val deep = stroke.copy(id = "deep", points = points.map { it.copy(y = 945f) })
+        val drawing = PaperDrawing(InkStyle())
+        val items = listOf(stroke, deep)
+        val layout = PaperLayout.of(mapOf(100f to 50f, 300f to 700f))
+        drawing.update(items, items, false, emptyMap())
+        val live = Bitmap.createBitmap(PAGE_W.toInt(), layout.height.toInt(), Bitmap.Config.ARGB_8888)
+        val snapshot = drawing.snapshot(items, layout, Paper.PLAIN, false)
+        try {
+            drawing.draw(Canvas(live), layout, Paper.PLAIN, false, null, 1f)
+            for (image in listOf(live, snapshot)) {
+                assertTrue(Color.green(image.getPixel(45, 400)) < 100)
+                assertTrue(Color.green(image.getPixel(45, 995)) < 100)
+                assertTrue(Color.green(image.getPixel(45, 1100)) > 200)
+            }
+            val closed = drawing.snapshot(items, PaperLayout.of(emptyMap()), Paper.PLAIN, false)
+            try {
+                assertTrue(Color.green(closed.getPixel(45, 350)) > 200)
+            } finally { closed.recycle() }
+        } finally {
+            live.recycle()
+            snapshot.recycle()
+        }
+    }
+
     @Test fun cropsInExpandedCoordinatesAtTheRequestedResolution() {
         val tile = Obj("tile", "formula", Box(30f, 350f, 50f, 370f), "x")
         val hidden = tile.copy(id = "outside", box = Box(50f, 40f, 60f, 70f))

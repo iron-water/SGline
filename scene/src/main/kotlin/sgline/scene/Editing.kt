@@ -41,6 +41,18 @@ object Editing {
     private const val EPS = 1e-9
     private const val REACH_EPS = 1e-6
 
+    /** [items] is the current side including collapsed strips. An edit never touches another anchor. */
+    fun toggleSeam(items: List<Item>, seam: Float): Edit {
+        val strip = items.filter { it.seam == seam }
+        val fold = strip.any { !it.folded }
+        return Edit(put = strip.map {
+            when (it) {
+                is Stroke -> it.copy(folded = fold)
+                is Obj -> it.copy(folded = fold)
+            }
+        }, action = "fold")
+    }
+
     // ---------------------------------------------------------------- erase
 
     /**
@@ -105,8 +117,7 @@ object Editing {
         val pieces = splitPieces(pts, cuts)
         remove.add(stroke.id)
         for (piece in pieces) {
-            put.add(Stroke(id = fresh(), points = piece, brush = stroke.brush, started = stroke.started,
-                author = stroke.author, side = stroke.side, qa = stroke.qa, kept = stroke.kept, line = stroke.line))
+            put.add(stroke.copy(id = fresh(), points = piece))
         }
     }
 
@@ -266,19 +277,26 @@ object Editing {
      *   整筆交易拒絕，回傳空的 [Edit]（action 仍標明 move/copy），不呼叫 [fresh]。
      * - [Obj] 的 [Obj.seam] 跟著 dy 走。移動零位移（且非複製）是 no-op。
      */
-    fun move(items: List<Item>, dx: Float, dy: Float, fresh: (() -> String)? = null): Edit {
+    fun move(items: List<Item>, dx: Float, dy: Float, fresh: (() -> String)? = null): Edit =
+        moveItems(items, dx, dy, fresh, insideLayer = false)
+
+    /** Interactive selection stays in its original strip. Strip content can be taller than an A4 page. */
+    fun moveInLayer(items: List<Item>, dx: Float, dy: Float, fresh: (() -> String)? = null): Edit =
+        moveItems(items, dx, dy, fresh, insideLayer = true)
+
+    private fun moveItems(items: List<Item>, dx: Float, dy: Float, fresh: (() -> String)?, insideLayer: Boolean): Edit {
         val action = if (fresh == null) ACTION_MOVE else ACTION_COPY
         if (items.isEmpty()) return Edit(action = action)
         if (fresh == null && dx == 0f && dy == 0f) return Edit(action = action)
-        val translated = items.map { translate(it, dx, dy) }
-        if (translated.any { !insidePage(it) }) return Edit(action = action)
+        val translated = items.map { translate(it, dx, dy, insideLayer) }
+        if (translated.any { !insidePage(it, insideLayer) }) return Edit(action = action)
         if (fresh == null) return Edit(put = translated, remove = items.map { it.id }, action = action)
         return Edit(put = translated.map { withId(it, fresh()) }, action = action)
     }
 
-    private fun translate(item: Item, dx: Float, dy: Float): Item = when (item) {
+    private fun translate(item: Item, dx: Float, dy: Float, insideLayer: Boolean): Item = when (item) {
         is Stroke -> item.copy(points = item.points.map { it.copy(x = it.x + dx, y = it.y + dy) })
-        is Obj -> item.copy(box = item.box.translate(dx, dy), seam = item.seam?.plus(dy))
+        is Obj -> item.copy(box = item.box.translate(dx, dy), seam = if (insideLayer) item.seam else item.seam?.plus(dy))
     }
 
     private fun withId(item: Item, id: String): Item = when (item) {
@@ -286,12 +304,17 @@ object Editing {
         is Obj -> item.copy(id = id)
     }
 
-    private fun insidePage(item: Item): Boolean = when (item) {
+    private fun insidePage(item: Item, insideLayer: Boolean): Boolean = when (item) {
         is Stroke -> item.points.all {
-            it.x >= -PAGE_EPS && it.x <= PAGE_W + PAGE_EPS && it.y >= -PAGE_EPS && it.y <= PAGE_H + PAGE_EPS
+            it.x >= -PAGE_EPS && it.x <= PAGE_W + PAGE_EPS &&
+                it.y >= (item.seam ?: 0f) - PAGE_EPS && it.y.isFinite() && (item.seam != null || it.y <= PAGE_H + PAGE_EPS)
         }
-        is Obj -> item.box.left >= -PAGE_EPS && item.box.top >= -PAGE_EPS &&
-            item.box.right <= PAGE_W + PAGE_EPS && item.box.bottom <= PAGE_H + PAGE_EPS
+        is Obj -> {
+            val seam = item.seam.takeIf { insideLayer }
+            item.box.left >= -PAGE_EPS && item.box.top >= (seam ?: 0f) - PAGE_EPS &&
+                item.box.right <= PAGE_W + PAGE_EPS && item.box.bottom.isFinite() &&
+                (seam != null || item.box.bottom <= PAGE_H + PAGE_EPS)
+        }
     }
 
     // -------------------------------------------------------------- inverse

@@ -1,78 +1,176 @@
 package sgline.canvas
 
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.min
+import sgline.scene.Item
 import sgline.scene.PAGE_H
 import sgline.scene.PAGE_W
 import sgline.scene.Pt
 
 @ConsistentCopyVisibility
 internal data class PaperLayout private constructor(val openings: List<PaperOpening>) {
-    val seam get() = openings.singleOrNull()?.seam
-    val gap get() = openings.singleOrNull()?.gap ?: 0f
     val height = PAGE_H + (openings.lastOrNull()?.nextOffset ?: 0f)
+    private val bySeam = openings.associateBy { it.seam }
+    /** Every section uses its own canonical Y. Its offset is the only transform used for ink, hits and clipping. */
     val sections: List<PaperSection> = buildList {
         var top = 0f
         for (opening in openings) {
             add(PaperSection(top, opening.seam, opening.offset, endsAtOpening = true))
+            val start = opening.seam + opening.scroll
+            add(PaperSection(start, start + opening.gap, opening.offset - opening.scroll,
+                endsAtOpening = true, seam = opening.seam, viewTop = opening.top, viewBottom = opening.bottom))
             top = opening.seam
         }
         add(PaperSection(top, PAGE_H, openings.lastOrNull()?.nextOffset ?: 0f))
     }
 
     fun lift(y: Float): Float = y + sectionAt(y).offset
+    fun sectionAt(pageY: Float): PaperSection = sections.firstOrNull { it.seam == null && pageY < it.bottom } ?: sections.last()
+    fun openingAt(seam: Float) = bySeam[seam]
+    fun objectOffset(top: Float, seam: Float?): Float = if (seam == null) sectionAt(top).offset
+        else openingAt(seam)?.let { it.offset - it.scroll } ?: 0f
 
-    fun sectionAt(pageY: Float): PaperSection = sections.firstOrNull { pageY < it.bottom } ?: sections.last()
-
-    fun objectOffset(top: Float, seam: Float?): Float =
-        if (seam == null) sectionAt(top).offset else openings.firstOrNull { it.seam == seam }?.offset ?: 0f
-
-    fun contains(x: Float, y: Float): Boolean = x in 0f..PAGE_W && y in 0f..height
-
-    fun pagePoint(x: Float, y: Float): Pt? {
-        if (!contains(x, y)) return null
-        for (section in sections) {
-            if (y >= section.top + section.offset &&
-                (y < section.bottom + section.offset || !section.endsAtOpening)) return Pt(x, section.pageY(y))
-        }
-        return null
+    fun inputSection(x: Float, y: Float): PaperSection? {
+        if (x !in 0f..PAGE_W || y !in 0f..height) return null
+        return sections.firstOrNull { y < it.viewBottom } ?: sections.last()
     }
 
-    fun hitPoint(x: Float, y: Float): Pt? =
-        if (contains(x, y)) pagePoint(x, y) ?: Pt(x, y) else null
+    fun pagePoint(x: Float, y: Float): Pt? = inputSection(x, y)?.let { Pt(x, it.pageY(y)) }
+
+    fun scroll(seam: Float, delta: Float): PaperLayout {
+        val opening = openingAt(seam) ?: return this
+        if (!delta.isFinite() || opening.maxScroll <= 0f) return this
+        val position = (opening.scroll + delta).coerceIn(0f, opening.maxScroll)
+        if (position == opening.scroll) return this
+        return PaperLayout(openings.map { if (it == opening) it.copy(scroll = position) else it })
+    }
+
+    fun transition(to: PaperLayout, progress: Float): PaperLayout {
+        if (progress <= 0f) return this
+        if (progress >= 1f) return to
+        val anchors = (openings.map { it.seam } + to.openings.map { it.seam }).toSortedSet()
+        return build(anchors) { seam, offset ->
+            val old = openingAt(seam)
+            val next = to.openingAt(seam)
+            val source = next ?: requireNotNull(old)
+            val fromGap = old?.gap ?: 0f
+            val gap = fromGap + ((next?.gap ?: 0f) - fromGap) * progress
+            source.copy(gap = gap, offset = offset)
+        }
+    }
 
     companion object {
         private val closed = PaperLayout(emptyList())
+        const val MAX_GAP = 240f
+        private const val MIN_GAP = 108f
 
-        fun of(seam: Float?, gap: Float): PaperLayout =
-            if (seam != null && valid(seam, gap)) PaperLayout(listOf(PaperOpening(seam, gap, 0f))) else closed
+        /** Interactive windows leave writing room below objects and remember a separate scroll per anchor. */
+        fun windows(items: List<Item>, scroll: Map<Float, Float>): Map<Float, PaperWindow> {
+            val windows = sortedMapOf<Float, PaperWindow>()
+            for (item in items) {
+                val seam = item.seam ?: continue
+                if (!(seam > 0f && seam < PAGE_H) || !item.box.bottom.isFinite()) continue
+                val previous = windows[seam]
+                val extent = maxOf(previous?.extent ?: MIN_GAP, item.box.bottom - seam + 36f)
+                windows[seam] = PaperWindow(extent, previous?.open == true || !item.folded, scroll[seam] ?: 0f)
+            }
+            return windows
+        }
 
-        fun of(seams: Map<Float, Float>): PaperLayout {
-            if (seams.isEmpty()) return closed
+        fun expanded(windows: Map<Float, PaperWindow>): PaperLayout = build(windows.keys.sorted()) { seam, offset ->
+            val window = windows.getValue(seam)
+            val gap = if (window.open) min(window.extent, MAX_GAP) else 0f
+            PaperOpening(seam, gap, offset, window.extent, window.scroll.coerceIn(0f, window.extent - gap))
+        }
+
+        fun of(seam: Float?, gap: Float): PaperLayout = if (seam == null) closed else of(mapOf(seam to gap))
+
+        /** Raster output opens the full content, with neither a window cap nor a scroll offset. */
+        fun of(seams: Map<Float, Float>): PaperLayout = build(seams.keys.sorted()) { seam, offset ->
+            PaperOpening(seam, seams.getValue(seam), offset)
+        }
+
+        private inline fun build(anchors: Iterable<Float>, make: (Float, Float) -> PaperOpening): PaperLayout {
             val openings = buildList {
                 var offset = 0f
-                for ((seam, gap) in seams.toSortedMap()) {
-                    if (!valid(seam, gap) || !(PAGE_H + offset + gap).isFinite()) continue
-                    val opening = PaperOpening(seam, gap, offset)
+                for (seam in anchors) {
+                    if (!(seam > 0f && seam < PAGE_H)) continue
+                    val opening = make(seam, offset)
+                    if (!opening.bottom.isFinite() || opening.bottom <= opening.top ||
+                        !(PAGE_H + opening.nextOffset).isFinite()) continue
                     add(opening)
                     offset = opening.nextOffset
                 }
             }
             return if (openings.isEmpty()) closed else PaperLayout(openings)
         }
-
-        private fun valid(seam: Float, gap: Float) = seam > 0f && seam < PAGE_H && gap.isFinite() && seam + gap > seam
     }
 }
 
-internal data class PaperOpening(val seam: Float, val gap: Float, val offset: Float) {
+internal data class PaperWindow(val extent: Float, val open: Boolean, val scroll: Float)
+
+internal data class PaperOpening(val seam: Float, val gap: Float, val offset: Float,
+    val extent: Float = gap, val scroll: Float = 0f) {
     val nextOffset get() = offset + gap
     val top get() = seam + offset
     val bottom get() = seam + nextOffset
+    val maxScroll get() = (extent - gap).coerceAtLeast(0f)
 }
 
-internal data class PaperSection(val top: Float, val bottom: Float, val offset: Float, val endsAtOpening: Boolean = false) {
-    private val lastY = if (endsAtOpening) Math.nextDown(bottom) else bottom
+internal data class PaperSection(val top: Float, val bottom: Float, val offset: Float,
+    val endsAtOpening: Boolean = false, val seam: Float? = null,
+    val viewTop: Float = top + offset, val viewBottom: Float = bottom + offset) {
+    private val lastY = if (endsAtOpening) Math.nextDown(bottom).coerceAtLeast(top) else bottom
     fun pageY(expandedY: Float): Float = (expandedY - offset).coerceIn(top, lastY)
+}
+
+/** View-pixel hit geometry, shared by button drawing and input. */
+internal class SeamTargets(private val density: Float) {
+    data class Button(val seam: Float, val x: Float, val y: Float, val open: Boolean)
+    private val positions = mutableListOf<Button>()
+    val buttons: List<Button> get() = positions
+    private val radius = 24f * density
+    // The host rounds its top-right 48 dp control to whole pixels. Round outwards on fractional displays.
+    private val corner = ceil(48f * density)
+    private var cornerLeft = 0f
+
+    fun position(layout: PaperLayout, anchors: Map<Float, PaperWindow>, viewport: PaperViewport, width: Int, height: Int) {
+        positions.clear()
+        cornerLeft = width - corner
+        val right = minOf(viewport.viewX(PAGE_W), width.toFloat())
+        val left = maxOf(viewport.viewX(0f), 0f)
+        if (right <= left || height <= 0) return
+        val x = maxOf(right - radius, (left + right) / 2f)
+        val inset = minOf(radius, height / 2f)
+        for ((seam, window) in anchors) {
+            val top = layout.openingAt(seam)?.top ?: layout.lift(seam)
+            val anchor = viewport.viewY(top)
+            if (anchor !in -radius..height + radius) continue
+            var cy = anchor.coerceIn(inset, height - inset)
+            var cx = x
+            // Pack coincident targets into adjacent columns without moving the underlying paper.
+            while ((cx + radius > cornerLeft && cy - radius < corner) ||
+                positions.any { abs(cx - it.x) < radius * 1.99f && abs(cy - it.y) < radius * 1.99f }) {
+                cx -= corner
+                if (cx - radius < left) {
+                    cx = x
+                    cy += corner
+                }
+            }
+            positions.add(Button(seam, cx, cy, window.open))
+        }
+    }
+
+    fun hit(x: Float, y: Float, stylus: Boolean): Float? {
+        if (x >= cornerLeft && y < corner) return null
+        return positions.firstOrNull {
+            val dx = x - it.x
+            val dy = y - it.y
+            // A pen can place a dot next to the visible button. Fingers get a larger 48 dp target.
+            if (stylus) dx * dx + dy * dy <= 225f * density * density else abs(dx) < radius && abs(dy) < radius
+        }?.seam
+    }
 }
 
 internal class PaperViewport {
@@ -94,6 +192,24 @@ internal class PaperViewport {
         scale = fitScale
         x = 0f
         y = 0f
+        constrain(paperHeight)
+    }
+
+    /** A toolbar changing height must not reset pan or zoom. Width changes preserve the reading position. */
+    fun resize(width: Int, height: Int, paperHeight: Float) {
+        if (width <= 0 || height <= 0) return
+        if (this.width == 0) return fit(width, height, paperHeight)
+        if (width != this.width) {
+            val zoom = scale / fitScale
+            val center = paperX(this.width / 2f)
+            val top = paperY(0f)
+            fit(width, height, paperHeight)
+            scale = fitScale * zoom
+            x = width / 2f - center * scale
+            y = -top * scale
+        } else {
+            this.height = height
+        }
         constrain(paperHeight)
     }
 

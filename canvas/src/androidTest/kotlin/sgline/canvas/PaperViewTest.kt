@@ -92,9 +92,12 @@ class PaperViewTest {
         assertEquals(listOf(listOf(Pt(120f, 70f), Pt(200f, 75f, ms = 15), Pt(230f, 80f, ms = 20))), paths)
     }
 
-    @Test fun seamTapAndCanceledContactNeverDeliverInk() = onMain { view ->
+    @Test fun consumedFingerTapAndCancellationDoNotSuppressStylusInkInSeam() = onMain { view ->
         val taps = mutableListOf<Pt>()
-        view.onStroke = { _, _, _ -> error("unexpected ink") }
+        val saved = mutableListOf<Stroke>()
+        view.onInk = { points, style, started, seam ->
+            Stroke("ink", points, style, started, seam = seam).also { saved += it }
+        }
         view.onTap = {
             taps += it
             true
@@ -108,7 +111,82 @@ class PaperViewTest {
         val stylusStart = SystemClock.uptimeMillis()
         view.send(stylusStart, MotionEvent.ACTION_DOWN, 30f, 130f, MotionEvent.TOOL_TYPE_STYLUS, InputDevice.SOURCE_STYLUS)
         view.send(stylusStart, MotionEvent.ACTION_UP, 30f, 130f, MotionEvent.TOOL_TYPE_STYLUS, InputDevice.SOURCE_STYLUS, 12)
-        assertEquals(listOf(Pt(20f, 130f), Pt(30f, 130f)), taps)
+        assertEquals(listOf(Pt(20f, 130f)), taps)
+        assertEquals(100f, saved.single().seam)
+        assertEquals(130f, saved.single().points.first().y)
+    }
+
+    @Test fun resizeAndRejectedHoldKeepSlowDotsAndChangedLayoutKeepsStrokeCoordinates() = onMain { view ->
+        val saved = mutableListOf<Stroke>()
+        var tries = 0
+        view.onTryHold = { tries++; false }
+        view.onInk = { points, style, started, seam ->
+            Stroke("ink", points, style, started, seam = seam).also { saved += it }
+        }
+        val down = SystemClock.uptimeMillis()
+        view.send(down, MotionEvent.ACTION_DOWN, 110f, 190f)
+        view.layout(0, 0, 430, 600)
+        view.show(emptyList(), Brush(), Paper.PLAIN, true, 50f, 100f, null)
+        view.send(down, MotionEvent.ACTION_UP, 110f, 190f, delay = ViewConfiguration.getLongPressTimeout() + 10L)
+        assertEquals(1, tries)
+        assertEquals(Pt(110f, 190f), saved.single().points.first())
+        assertEquals(190f, saved.single().points.last().y)
+        assertEquals(null, saved.single().seam)
+    }
+
+    @Test fun seamButtonReservesPageTurnCornerWhenPannedToTheTop() = onMain { _ ->
+        val controls = SeamControls(1f)
+        val anchors = mapOf(100f to PaperWindow(120f, false, 0f))
+        val layout = PaperLayout.expanded(anchors)
+        val viewport = PaperViewport()
+        viewport.fit(595, 700, PAGE_H)
+        viewport.move(0f, 100f, 0f, 5f, 1f, PAGE_H)
+        controls.position(layout, anchors, viewport, 595, 700)
+        assertEquals(null, controls.hit(571f, 24f, stylus = false))
+        assertEquals(100f, controls.hit(523f, 24f, stylus = true))
+    }
+
+    @Test fun controlsToggleExactlyOneWindowWithoutLeavingInk() = onMain { view ->
+        val first = Obj("first", "text", Box(10f, 110f, 200f, 150f), "a", seam = 100f, folded = true)
+        val second = first.copy(id = "other", box = first.box.translate(0f, 180f), seam = 280f, folded = false)
+        val toggled = mutableListOf<Float>()
+        view.onToggleSeam = { toggled.add(it) }
+        view.onInk = { _, _, _, _ -> error("button left ink") }
+        view.seamDurationMillis = 0
+        view.show(listOf(first, second), Brush(), Paper.PLAIN, false, null)
+        val start = SystemClock.uptimeMillis()
+        val density = view.resources.displayMetrics.density
+        val y = maxOf(100f, 24f * density)
+        val x = PAGE_W - (if (y < 72f * density) 72f else 24f) * density
+        view.send(start, MotionEvent.ACTION_DOWN, x, y)
+        view.send(start, MotionEvent.ACTION_UP, x, y, delay = 8)
+        assertEquals(listOf(100f), toggled)
+        view.show(listOf(first.copy(folded = false), second), Brush(), Paper.PLAIN, false, null)
+        assertEquals(listOf(100f, 280f), view.paperLayout.openings.map { it.seam })
+    }
+
+    @Test fun scrollSecondStripThenEraseAtItsOwnCanonicalLocation() = onMain { view ->
+        val first = Obj("first", "text", Box(10f, 110f, 200f, 150f), "a", seam = 100f)
+        val second = first.copy(id = "other", box = Box(10f, 310f, 300f, 1200f), seam = 300f)
+        view.show(listOf(first, second), Brush(), Paper.PLAIN, false, null)
+        val start = SystemClock.uptimeMillis()
+        view.send(start, MotionEvent.ACTION_DOWN, 100f, 580f)
+        view.send(start, MotionEvent.ACTION_MOVE, 100f, 480f, delay = 8)
+        view.send(start, MotionEvent.ACTION_UP, 100f, 480f, delay = 16)
+        assertEquals(0f, view.paperLayout.openingAt(100f)?.scroll)
+        assertEquals(100f, view.paperLayout.openingAt(300f)?.scroll)
+        val erased = mutableListOf<Pt>()
+        view.onTap = { error("eraser must not activate a control") }
+        view.onInk = { points, brush, _, seam ->
+            assertEquals(Tool.ERASER, brush.tool)
+            assertEquals(300f, seam)
+            erased += points.first()
+            null
+        }
+        view.show(listOf(first, second), Brush(Tool.ERASER), Paper.PLAIN, false, null)
+        view.send(start, MotionEvent.ACTION_DOWN, 100f, 480f)
+        view.send(start, MotionEvent.ACTION_UP, 100f, 480f, delay = 10)
+        assertEquals(listOf(Pt(100f, 472f)), erased)
     }
 
     @Test fun composesHighlighterObjectsAndPenWithAnExpandedSeam() = onMain { view ->

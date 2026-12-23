@@ -263,6 +263,43 @@ class EditingTest {
     }
 
     @Test
+    fun stripInkSurvivesPartialEraseFoldUndoAndMoveBeyondTheBaseSheet() {
+        val points = listOf(Pt(30f, 900f), Pt(180f, 900f))
+        val ink = Stroke("s", points, seam = 710f, line = "L7")
+        val owner = Obj("ai", "text", Box(15f, 720f, 500f, 820f), "", seam = 710f)
+        val other = ink.copy(id = "else", seam = 330f)
+        val page = Page(listOf(owner, ink, other))
+        val fold = Editing.toggleSeam(page.items, 710f)
+        assertEquals(listOf("ai", "s"), fold.put.map { it.id })
+        assertTrue(fold.put.all { it.folded })
+        val folded = page.apply(fold)
+        assertEquals(other, folded.items.first())
+        assertEquals(listOf(owner, ink), Editing.toggleSeam(folded.items, 710f).put)
+        val erased = Editing.erase(listOf(ink), listOf(Pt(100f, 900f)), true, counter("part"))
+        assertEquals(2, erased.put.size)
+        assertTrue(erased.put.all { it.seam == 710f && it is Stroke && it.line == "L7" })
+        assertEquals(page.items.toSet(), page.apply(erased).apply(Editing.inverse(page, erased)).items.toSet())
+        assertEquals(710f, Editing.move(listOf(ink), 2f, 3f).put.single().seam)
+        assertTrue(Editing.move(listOf(ink), 0f, -220f).put.isEmpty())
+    }
+
+    @Test
+    fun movingOrCopyingASelectionKeepsObjectsAndInkInTheSameStrip() {
+        val owner = Obj("note", "text", Box(40f, 720f, 200f, 820f), "", seam = 710f)
+        val ink = Stroke("s", listOf(Pt(45f, 730f)), seam = 710f)
+        val selected = listOf(owner, ink)
+        val moved = Editing.moveInLayer(selected, 0f, 200f)
+        assertEquals(listOf(710f, 710f), moved.put.map { it.seam })
+        assertEquals(920f, moved.put.first().box.top)
+        val copied = Editing.moveInLayer(selected, 0f, 200f, counter("copy"))
+        assertEquals(moved.put.map { it.box }, copied.put.map { it.box })
+        assertEquals(listOf(710f, 710f), copied.put.map { it.seam })
+        assertTrue(copied.remove.isEmpty())
+        assertTrue(Editing.moveInLayer(selected, 0f, -11f).put.isEmpty())
+        assertTrue(Editing.moveInLayer(listOf(owner.copy(seam = null)), 0f, 200f).put.isEmpty())
+    }
+
+    @Test
     fun moveTranslatesObjectBoxAndSeam() {
         val o = Obj("o", "formula", Box(300f, 300f, 360f, 330f), "x^2", seam = 400f, folded = true, source = "s1")
         val edit = Editing.move(listOf(o), 10f, 5f)

@@ -33,8 +33,9 @@
 | 类型 | 字段顺序 |
 | --- | --- |
 | `Edit` | `action:string`, `time:i64`, `put:vector<Item>`, `remove:vector<string>`, `answer:optional<QA>` |
-| `Item` | `tag:u8`（`1` 笔迹，`2` 对象），`id:string`, `author:u8`, `side:u8`, `qa:string`, `kept:bool`，接对应主体 |
-| 笔迹主体 | `started:i64`, `tool:u8`, `color:i32`, `width:f32`, `line:string`, `points:vector<Point>` |
+| `Item` | `tag:u8`（`1` 正文笔迹，`2` 对象，`3` 纸缝笔迹），`id:string`, `author:u8`, `side:u8`, `qa:string`, `kept:bool`，接对应主体 |
+| 正文笔迹主体（`tag=1`） | `started:i64`, `tool:u8`, `color:i32`, `width:f32`, `line:string`, `points:vector<Point>` |
+| 纸缝笔迹主体（`tag=3`） | `started:i64`, `tool:u8`, `color:i32`, `width:f32`, `line:string`, `seam:f32`, `folded:bool`, `points:vector<Point>` |
 | 对象主体 | `kind:string`, `left:f32`, `top:f32`, `right:f32`, `bottom:f32`, `body:string`, `seam:optional<f32>`, `folded:bool`, `source:string` |
 | `Point` | `x:varuint`, `y:varuint`, `pressure:varuint`, `tilt:varuint`, `ms:varuint`，均按下文差分规则写入 |
 | `QA` | `id:string`, `target:string`, `calls:string` |
@@ -43,6 +44,12 @@
 - `time` 和 `started` 使用 Unix 毫秒，点的 `ms` 是相对本笔起点的有符号 32 位毫秒值。每笔至少有一个点。笔迹外框由点与笔宽重建。
 - 一笔开始时，前一点的四个 `f32` 位模式及 `ms` 都为零。每个点的四个浮点值分别将当前 binary32 原始位模式与前值异或，结果作为 `varuint`。`ms` 先取 `delta = current - previous`（32 位二补数回绕），再 ZigZag 编码为 `((delta << 1) XOR (delta >> 31)) & 0xffffffff`，其中右移有符号。读回时逆运算，并将还原后的五个值作为下一点的前值。坐标、压力和倾斜均无量化。
 - 回放时，从当前场景移除 `remove` 中及 `put` 中同编号的项，再把 `put` 按原序加入末尾。`answer` 存在时追加至问答历史。原稿含背面草稿和临时内容。对外 JSON 只导出当前场景里 `side=FRONT` 且 `kept=true` 的项，完整历史和问答保留在本地原稿。
+
+## 纸缝坐标与兼容性
+
+- `tag=3` 的 `seam` 是正文上的纸缝锚点，必须满足 `0 < seam < 842`。其 4 个字节后直接写 1 字节 `folded`。锚点必填，不带 `optional` 存在位。`tag=1` 仍按原字段解码，等价于 `seam=null`、`folded=false`。`tag=2` 的 `seam` 仍采用可选格式。
+- 同一页同一面上，纸缝笔迹与对象共用锚点。存储的纵坐标等于锚点加上缝内纵坐标，可以超过 842 pt。其他纸缝的展开高度、当前纸缝的滚动量及缩放均不写入原稿。`folded=true` 只表示收起，公开导出仍按 `side` 和 `kept` 筛选。Python JSON 保留旧正文笔迹字段集合，纸缝笔迹额外包含 `seam` 和 `folded`。
+- SGP1 与 SGS1 的文件签名、帧结构、原 `tag=1/2` 字节布局保持不变。新版可直接打开旧页并追加编辑，无需改写已有帧。旧客户端仅识别 `tag=1/2`，读取包含完整有效 `tag=3` 的编辑历史会报错。遇到通过 CRC 的未知项必须保留原文件并停止解码，禁止当作残尾截断、跳过或继续追加。含新标签的页请使用支持纸缝笔迹的版本打开。即使后续撤销或删除了该笔，原始历史帧仍保留新标签。
 
 ## 快照
 

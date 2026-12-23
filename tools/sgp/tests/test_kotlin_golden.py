@@ -43,12 +43,38 @@ KOTLIN_DEFAULT_GOLDEN_HEX = (
 )
 
 
+# PageLog.append(Edit(listOf(Stroke("S3", [Pt(42f, 912f), Pt(100f, 972f, ms=38)],
+#     line="L9", seam=750.25f, folded=true)), action="fold", time=2L))
+KOTLIN_STRIP_GOLDEN_HEX = (
+    "534750310d0a1a0a4d000000b2ffffff04666f6c640200000000000000010302533300000001"
+    "000000000000000000232323ffcdcccc3f024c3900903b4401028080a09104808090a3048080"
+    "80f80300008080800780805c00004c00008b0cb229"
+)
+
+
 class KotlinGoldenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.raw = bytes.fromhex(KOTLIN_DEFAULT_GOLDEN_HEX)
         cls.result = read_sgp_bytes(cls.raw)
         cls.page = replay(cls.result.edits)
+
+    def test_kotlin_strip_frame_preserves_base_prefix_and_roundtrips_json(self):
+        strip = bytes.fromhex(KOTLIN_STRIP_GOLDEN_HEX)
+        self.assertEqual(len(strip), 97)
+        mixed = self.raw + strip[8:]
+        result = read_sgp_bytes(mixed)
+        expected = Stroke("S3", (Pt(42, 912), Pt(100, 972, ms=38)), line="L9", seam=750.25, folded=True)
+        self.assertEqual(result.edits, self.result.edits + (Edit((expected,), action="fold", time=2),))
+        self.assertEqual(build_sgp_bytes(result.edits), mixed)
+        page = replay(result.edits)
+        doc = export_public(page)
+        self.assertNotIn("seam", doc["items"][0])
+        self.assertEqual(doc["items"][-1]["seam"], 750.25)
+        self.assertTrue(doc["items"][-1]["folded"])
+        local = export_local(result.edits, page)
+        self.assertEqual(page_from_json(local["page"]), page)
+        self.assertEqual(build_sgp_bytes([edit_from_json(e) for e in local["edits"]]), mixed)
 
     def test_golden_length_and_header(self):
         self.assertEqual(len(self.raw), 162)

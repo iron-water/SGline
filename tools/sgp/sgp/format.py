@@ -47,6 +47,9 @@ MAGIC = b"SGP1\r\n\x1a\n"
 SNAPSHOT_MAGIC = b"SGS1\r\n\x1a\n"
 MAX_PAYLOAD = 67_108_864
 
+_STROKE = 1
+_OBJECT = 2
+_STRIP_STROKE = 3
 _AUTHOR_CODES = {0: Author.USER, 1: Author.AI}
 _SIDE_CODES = {0: Side.FRONT, 1: Side.BACK}
 _TOOL_CODES = {int(t): t for t in Tool}
@@ -255,7 +258,7 @@ def _decode_points(r: _Reader) -> Tuple[Pt, ...]:
 
 def _encode_item(w: _Writer, item: Item) -> None:
     if isinstance(item, Stroke):
-        w.u8(1)
+        w.u8(_STROKE if item.seam is None else _STRIP_STROKE)
         w.string(item.id)
         w.u8(int(item.author))
         w.u8(int(item.side))
@@ -267,9 +270,12 @@ def _encode_item(w: _Writer, item: Item) -> None:
         w.i32(item.brush.color)
         w.f32(item.brush.width)
         w.string(item.line)
+        if item.seam is not None:
+            w.f32(item.seam)
+            w.bool(item.folded)
         _encode_points(w, item.points)
     elif isinstance(item, Obj):
-        w.u8(2)
+        w.u8(_OBJECT)
         w.string(item.id)
         w.u8(int(item.author))
         w.u8(int(item.side))
@@ -295,7 +301,7 @@ def _encode_item(w: _Writer, item: Item) -> None:
 
 def _decode_item(r: _Reader) -> Item:
     tag = r.u8()
-    if tag not in (1, 2):
+    if tag not in (_STROKE, _OBJECT, _STRIP_STROKE):
         raise SgpFormatError(f"unknown item tag: {tag}")
     item_id = r.string()
     author_code = r.u8()
@@ -306,7 +312,7 @@ def _decode_item(r: _Reader) -> Item:
         raise SgpFormatError(f"unknown side code: {side_code}")
     qa = r.string()
     kept = r.bool()
-    if tag == 1:
+    if tag in (_STROKE, _STRIP_STROKE):
         started = r.i64()
         tool_code = r.u8()
         if tool_code not in _TOOL_CODES:
@@ -314,6 +320,8 @@ def _decode_item(r: _Reader) -> Item:
         color = r.i32()
         width = r.f32()
         line = r.string()
+        seam = r.f32() if tag == _STRIP_STROKE else None
+        folded = r.bool() if tag == _STRIP_STROKE else False
         points = _decode_points(r)
         return Stroke(
             id=item_id,
@@ -325,6 +333,8 @@ def _decode_item(r: _Reader) -> Item:
             qa=qa,
             kept=kept,
             line=line,
+            seam=seam,
+            folded=folded,
         )
     kind = r.string()
     left = r.f32()

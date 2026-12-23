@@ -42,7 +42,7 @@ python -m unittest discover -s tools/sgp/tests -t tools/sgp
 | `sgp/export.py` | 公开/本地 JSON 导出、`verify` 报告与统计 |
 | `sgp/cli.py` | `generate` / `export` / `verify` 命令行 |
 | `run.py`，`sgp/__main__.py` | 启动入口 |
-| `tests/` | 场景模型、SGP 编解码、合成器、导出、CLI 单测（65 项，含真实 Kotlin `PageLog` 写出的默认笔迹字节回归） |
+| `tests/` | 场景模型、SGP 编解码、合成器、导出、CLI 单测（含真实 Kotlin `PageLog` 写出的正文和纸缝笔迹字节回归） |
 | `out/` | `generate` 输出（被 `.gitignore` 忽略，不提交） |
 
 ## 合成样本
@@ -104,7 +104,8 @@ seed、字节数、SHA-256、帧数、场景计数。同一 seed 逐字节确定
 }
 ```
 
-- 字段与 `Scene.kt` 同名；`type` 仅为 JSON 判别用的 `"stroke"` / `"obj"`。
+- 字段与 `Scene.kt` 同名，`type` 仅为 JSON 判别用的 `"stroke"` / `"obj"`。
+- 正文笔迹（`tag=1`）保留旧 JSON 字段。纸缝笔迹（`tag=3`）额外输出 `seam` 和 `folded`。`seam` 为页面锚点，笔迹纵坐标已包含锚点，可超过 842 pt，不含其他缝的展开高度和滚动量。收起状态不影响公开导出筛选。
 - `stroke.box` 由点与笔宽 `width/2` 重建（与 `Scene.kt` 相同）；`obj.box` 原样保存；
   `seam` 为 `null` 或页面 y 坐标；`Obj.body` 按 `kind` 是纯文本、LaTeX、资源文件名或组件 JSON。
 - 浮点输出为能往返同一 binary32 的最短十进制；`color` 为小写 `#aarrggbb`；枚举用名字

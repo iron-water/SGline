@@ -27,18 +27,26 @@ sealed interface Item {
     val side: Side
     val qa: String
     val kept: Boolean
+    /** Null on the base sheet. Strip coordinates include their own anchor, never other openings or scroll. */
+    val seam: Float?
+    val folded: Boolean
 }
 data class Stroke(override val id: String, val points: List<Pt>, val brush: Brush = Brush(),
     val started: Long = 0, override val author: Author = Author.USER, override val side: Side = Side.FRONT,
-    override val qa: String = "", override val kept: Boolean = true, val line: String = "") : Item {
-    init { require(points.isNotEmpty()) }
+    override val qa: String = "", override val kept: Boolean = true, val line: String = "",
+    override val seam: Float? = null, override val folded: Boolean = false) : Item {
+    init {
+        require(points.isNotEmpty())
+        require(if (seam == null) !folded else seam > 0f && seam < PAGE_H)
+    }
     override val box = Box(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y }).pad(brush.width / 2)
 }
 // kind = text, formula, image, choice, fill, steps, plot, figure, mindmap, component or source.
 // body is plain text, LaTeX, an asset basename or component JSON. seam is a page y-coordinate.
 data class Obj(override val id: String, val kind: String, override val box: Box, val body: String,
     override val author: Author = Author.USER, override val side: Side = Side.FRONT, override val qa: String = "",
-    override val kept: Boolean = true, val seam: Float? = null, val folded: Boolean = false, val source: String = "") : Item
+    override val kept: Boolean = true, override val seam: Float? = null, override val folded: Boolean = false,
+    val source: String = "") : Item
 
 data class QA(val id: String, val target: String, val calls: String)
 // A single record is an atomic editing transaction. An undo is another transaction.

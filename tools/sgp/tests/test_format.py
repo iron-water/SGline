@@ -159,6 +159,20 @@ class FrameTests(unittest.TestCase):
         self.assertFalse(r.bool())  # no answer
         self.assertEqual(r.remaining(), 0)
 
+    def test_strip_anchor_and_fold_flag_are_validated_inside_complete_frames(self):
+        stroke = Stroke("strip", (Pt(10, 910),), seam=750.25)
+        payload = encode_edit(Edit(put=(stroke,)))
+        field = struct.pack("<fB", 750.25, 0)
+        self.assertEqual(payload.count(field), 1)
+        self.assertEqual(decode_edit(payload).put, (stroke,))
+        for bad in (0.0, -1.0, 842.0, float("inf"), float("nan")):
+            with self.subTest(anchor=bad), self.assertRaisesRegex(SgpFormatError, "strip anchor"):
+                read_sgp_bytes(MAGIC + frame(payload.replace(field, struct.pack("<fB", bad, 0))))
+        with self.assertRaisesRegex(SgpFormatError, "invalid bool"):
+            read_sgp_bytes(MAGIC + frame(payload.replace(field, struct.pack("<fB", 750.25, 2))))
+        with self.assertRaises(ValueError):
+            Stroke("invalid", (Pt(10, 20),), folded=True)
+
     def test_roundtrip_all_synthetic_presets(self):
         for name in ("derivation", "draft", "notes", "dense"):
             edits = tuple(build_preset(name, 20261222))

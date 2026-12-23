@@ -199,6 +199,18 @@ class TargetsTest {
     // -------------------------------------------------------------------- seam
 
     @Test
+    fun stripInkNeverJoinsUnderneathHandwritingOrMovesPageSeams() {
+        val page = Stroke("p", listOf(Pt(10f, 310f), Pt(15f, 325f)), started = 100L, line = "L1")
+        val strip = page.copy(id = "s", line = "", seam = 200f)
+        assertEquals("L2", Targets.line(listOf(page), strip, "L2"))
+        assertEquals("L1", Targets.line(listOf(page.copy(seam = 200f)), strip, "L2"))
+        assertEquals(320f, Targets.seam(listOf(strip.copy(line = "L2")), 320f), .001f)
+        val question = strip.copy(id = "q", points = listOf(Pt(35f, 312f), Pt(40f, 323f)))
+        assertNull(Targets.pick(listOf(page), listOf(question)))
+        assertEquals("L2", Targets.pick(listOf(page, strip.copy(line = "L2")), listOf(question)))
+    }
+
+    @Test
     fun seamKeepsFreePosition() {
         assertEquals(300f, Targets.seam(l17(), 300f), 0.001f)
     }

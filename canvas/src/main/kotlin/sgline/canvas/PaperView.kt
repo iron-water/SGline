@@ -1,14 +1,16 @@
 package sgline.canvas
 
+import android.animation.TimeInterpolator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.PointF
-import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import androidx.ink.authoring.InProgressStrokeId
 import androidx.ink.authoring.InProgressStrokesFinishedListener
@@ -27,21 +29,25 @@ import sgline.scene.Paper
 import sgline.scene.Pt
 import sgline.scene.Stroke
 
+/** One view owns a single page side. Recreate it when changing documents or sides. */
 class PaperView(context: Context) : FrameLayout(context) {
+    /** Return the stroke added to the scene, or null for an edit that created no ink. */
+    var onInk: ((List<Pt>, Brush, Long, Float?) -> Stroke?)? = null
     var onStroke: (List<Pt>, Brush, Long) -> Unit = { _, _, _ -> }
+    var onToggleSeam: (Float) -> Unit = {}
+    var seamDurationMillis = 280L
+    var seamInterpolator: TimeInterpolator = PathInterpolator(.2f, 0f, 0f, 1f)
+    var inputSeam: Float? = null
+        internal set
     var onCursor: (Pt) -> Unit = {}
     var onContact: (Boolean) -> Unit = {}
     var onDisk: (Pt) -> Unit = {}
-
-    /** Return true to consume a short point press before it becomes a stroke. */
     var onTap: (Pt) -> Boolean = { false }
     private val ignoreHold: (Pt) -> Unit = {}
-
-    /** A stationary finger or mouse press consumes the contact when a handler is installed. */
     var onHold: (Pt) -> Unit = ignoreHold
-    internal val hasHoldHandler get() = onHold !== ignoreHold
-
-    /** Receives the start and end of a drag. Return true to consume its ink or editing trail. */
+    /** Declining a hold preserves every sample, including the initial slow dot. */
+    var onTryHold: ((Pt) -> Boolean)? = null
+    internal val hasHoldHandler get() = onTryHold != null || onHold !== ignoreHold
     var onControlDrag: (Pt, Pt) -> Boolean = { _, _ -> false }
     var drawObject: (Canvas, Obj) -> Unit
         get() = drawing.drawObject
@@ -51,17 +57,25 @@ class PaperView(context: Context) : FrameLayout(context) {
             surface.invalidate()
         }
 
-    internal var paperLayout = PaperLayout.of(null, 0f)
+    internal var paperLayout = PaperLayout.of(emptyMap())
         private set
     internal var brush = Brush()
         private set
     internal var viewport = PaperViewport()
         private set
     private var nextViewport: PaperViewport? = null
-
+    private var resizePending = false
+    private var contact = false
+    private var shown = false
+    private var target = paperLayout
+    private var animator: ValueAnimator? = null
+    private var windows = emptyMap<Float, PaperWindow>()
+    private val scroll = mutableMapOf<Float, Float>()
+    internal val controls = SeamControls(resources.displayMetrics.density)
     private var paper = Paper.DOTS
     private var dark = false
     private var highlight: Box? = null
+    private var highlightSeam: Float? = null
     private var items = emptyList<Item>()
     private var rasterScale = 1f
     private val style = InkStyle()
@@ -74,24 +88,18 @@ class PaperView(context: Context) : FrameLayout(context) {
             val saved = canvas.save()
             canvas.translate(viewport.x, viewport.y)
             canvas.scale(viewport.scale, viewport.scale)
-            drawing.draw(canvas, paperLayout, paper, dark, highlight, rasterScale)
+            drawing.draw(canvas, paperLayout, paper, dark, highlight, rasterScale, highlightSeam)
             input.drawGuide(canvas)
             canvas.restoreToCount(saved)
+            controls.draw(canvas, paperLayout, viewport, dark)
         }
     }
 
-    private class PendingInk(val source: Stroke) {
-        var persistedId: String? = null
-        var finished: InkStroke? = null
-        var expiresAt = 0L
-
-        fun matches(other: Stroke): Boolean =
-            other.author == Author.USER && other.started == source.started &&
-                other.brush == source.brush && other.points == source.points
-    }
-
+    private data class PendingInk(val source: Stroke, val section: PaperSection)
     private val pending = linkedMapOf<InProgressStrokeId, PendingInk>()
+    private var activeSection: PaperSection? = null
     private var nextPreviewId = 0L
+    private val frozen get() = contact || pending.isNotEmpty()
     private val settleZoom = Runnable {
         val scale = rasterBucket(viewport.scale)
         if (rasterScale != scale) {
@@ -100,10 +108,6 @@ class PaperView(context: Context) : FrameLayout(context) {
         }
     }
     private val prepareWetInk = Runnable { wet?.eagerInit() }
-    private val expireBridges = Runnable {
-        val now = SystemClock.uptimeMillis()
-        if (pending.values.removeAll { it.expiresAt in 1..now && it.persistedId == null }) updateDryInk()
-    }
 
     init {
         isFocusableInTouchMode = true
@@ -116,21 +120,20 @@ class PaperView(context: Context) : FrameLayout(context) {
         layer.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         layer.addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
             override fun onStrokesFinished(strokes: Map<InProgressStrokeId, InkStroke>) {
-                val expires = SystemClock.uptimeMillis() + BRIDGE_MS
+                val handoffs = mutableMapOf<String, InkStroke>()
                 for ((id, stroke) in strokes) {
-                    pending[id]?.let {
-                        it.finished = stroke
-                        it.expiresAt = expires
-                    }
+                    val entry = pending.remove(id) ?: continue
+                    if (items.any { it == entry.source }) handoffs[entry.source.id] = stroke
                 }
-                updateDryInk()
+                updateDryInk(handoffs)
                 layer.removeFinishedStrokes(strokes.keys)
-                if (pending.values.none { it.finished == null }) {
+                if (pending.isEmpty()) {
                     nextViewport?.let {
                         viewport = it
                         refreshViewport()
                     }
                     nextViewport = null
+                    resumeLayout()
                 }
             }
         })
@@ -140,60 +143,145 @@ class PaperView(context: Context) : FrameLayout(context) {
         return layer
     }
 
-    /** Items are the caller's visible scene. Input callbacks use page coordinates. A tap, hold
-     * or drag point on the inserted strip uses expanded Y to hit its pre-positioned objects. */
+    /** The caller supplies all items on this side, including folded strips so their buttons remain reachable. */
+    fun show(items: List<Item>, brush: Brush, paper: Paper, dark: Boolean, highlight: Box?, highlightSeam: Float? = null) {
+        val strips = PaperLayout.windows(items, scroll)
+        scroll.keys.retainAll(strips.keys)
+        // A closed strip stays behind its shrinking clip during the exit animation. In old logs
+        // multiple answers may share an anchor but have different fold states.
+        val drawable = items.filterNot { item -> item.folded && item.seam?.let { strips[it]?.open } != false }
+        present(drawable, brush, paper, dark, highlight, highlightSeam, strips, PaperLayout.expanded(strips), animate = shown)
+    }
+
+    /** Explicit single-opening geometry for clients supplying a prefiltered scene. */
     fun show(items: List<Item>, brush: Brush, paper: Paper, dark: Boolean, seam: Float?, gap: Float, highlight: Box?) {
-        val layout = PaperLayout.of(seam, gap)
-        val layoutChanged = layout != paperLayout
-        if (layoutChanged || dark != this.dark) input.cancel()
+        present(items, brush, paper, dark, highlight, null, emptyMap(), PaperLayout.of(seam, gap), animate = false)
+    }
+
+    private fun present(items: List<Item>, brush: Brush, paper: Paper, dark: Boolean, highlight: Box?,
+        highlightSeam: Float?, windows: Map<Float, PaperWindow>, layout: PaperLayout, animate: Boolean) {
         val inkChanged = items != this.items || dark != this.dark
-        val paperChanged = this.paper != paper || this.highlight != highlight
+        val paperChanged = this.paper != paper || this.highlight != highlight || this.highlightSeam != highlightSeam
+        val changed = windows != this.windows
+        this.windows = windows
         this.items = items
         this.brush = brush
         this.paper = paper
         this.dark = dark
         this.highlight = highlight
-        if (layoutChanged) {
-            paperLayout = layout
-            viewport.constrain(layout.height)
-            nextViewport?.constrain(layout.height)
-            updateWetMask()
+        this.highlightSeam = highlightSeam
+        shown = true
+        if (layout != target) {
+            target = layout
+            stopAnimation()
+            if (!frozen) resumeLayout(animate)
         }
+        if (changed) positionControls()
         if (inkChanged) updateDryInk()
-        else if (layoutChanged || paperChanged) surface.invalidate()
+        else if (paperChanged || changed) surface.invalidate()
     }
 
-    /** Position of a canonical page point in window pixels, for an AndroidView overlay. */
-    fun screenPoint(pt: Pt): PointF {
+    private fun stopAnimation() {
+        animator?.cancel()
+        animator = null
+    }
+
+    /** Ink's front buffer is in screen pixels. Keep the entire transform fixed until pen-up and handoff. */
+    private fun resumeLayout(animate: Boolean = true) {
+        if (frozen) return
+        if (resizePending) resizeViewport()
+        if (target == paperLayout || animator?.isRunning == true) return
+        if (target.openings.size == paperLayout.openings.size && target.openings.all {
+                paperLayout.openingAt(it.seam)?.gap == it.gap
+            }) {
+            applyLayout(target)
+            return
+        }
+        if (!animate || !isAttachedToWindow || seamDurationMillis <= 0 || !ValueAnimator.areAnimatorsEnabled()) {
+            applyLayout(target)
+            return
+        }
+        val start = paperLayout
+        val end = target
+        val animation = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = seamDurationMillis
+            interpolator = seamInterpolator
+            addUpdateListener { applyLayout(start.transition(end, it.animatedFraction)) }
+        }
+        animator = animation
+        animation.start()
+    }
+
+    private fun applyLayout(layout: PaperLayout) {
+        if (paperLayout == layout) return
+        paperLayout = layout
+        viewport.constrain(layout.height)
+        positionControls()
+        // A running animation has no wet strokes. The first pen-down reconstructs its exact clip.
+        if (layout.openings.isEmpty()) updateWetMask()
+        surface.invalidate()
+    }
+
+    internal fun scrollSeam(seam: Float, distance: Float): Boolean {
+        val opening = target.openingAt(seam) ?: return false
+        if (opening.maxScroll <= 0f) return false
+        val delta = distance / viewport.scale
+        target = target.scroll(seam, delta)
+        scroll[seam] = requireNotNull(target.openingAt(seam)).scroll
+        if (pending.isEmpty()) {
+            stopAnimation()
+            applyLayout(paperLayout.scroll(seam, delta))
+            if (!contact) resumeLayout()
+        }
+        return true
+    }
+
+    private fun positionControls() = controls.position(paperLayout, windows, viewport, width, height)
+
+    /** Position of a canonical point in window pixels, for an AndroidView overlay. */
+    fun screenPoint(pt: Pt, seam: Float? = inputSeam): PointF {
         val location = IntArray(2)
         getLocationInWindow(location)
-        return PointF(location[0] + viewport.viewX(pt.x), location[1] + viewport.viewY(paperLayout.lift(pt.y)))
+        val y = pt.y + paperLayout.objectOffset(pt.y, seam)
+        return PointF(location[0] + viewport.viewX(pt.x), location[1] + viewport.viewY(y))
     }
 
-    /** Full page at the current paper style and fold, independent of pan and zoom. */
     fun snapshot(): Bitmap = snapshot(items)
-
-    /** Compose when the caller supplies a scene filtered for its destination. */
-    fun snapshot(items: List<Item>, seam: Float? = paperLayout.seam, gap: Float = paperLayout.gap): Bitmap =
+    fun snapshot(items: List<Item>): Bitmap = drawing.snapshot(items, paperLayout, paper, dark)
+    fun snapshot(items: List<Item>, seam: Float?, gap: Float): Bitmap =
         drawing.snapshot(items, PaperLayout.of(seam, gap), paper, dark)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        input.cancel()
-        nextViewport = null
-        viewport.fit(w, h, paperLayout.height)
+        if (frozen) {
+            resizePending = true
+            updateWetMask()
+        } else resizeViewport()
+    }
+
+    private fun resizeViewport() {
+        resizePending = false
+        viewport.resize(width, height, paperLayout.height)
         rasterScale = rasterBucket(viewport.scale)
+        positionControls()
         updateWetMask()
+        surface.invalidate()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         wetLayer()
         post(prepareWetInk)
+        resumeLayout(animate = false)
     }
 
     override fun onDetachedFromWindow() {
+        stopAnimation()
         input.reset()
+        contact = false
+        inputSeam = null
+        controls.pressed = null
+        activeSection = null
         onContact(false)
         removeCallbacks(prepareWetInk)
         removeCallbacks(settleZoom)
@@ -214,22 +302,24 @@ class PaperView(context: Context) : FrameLayout(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            stopAnimation()
+            contact = true
             onContact(true)
             requestFocus()
             parent?.requestDisallowInterceptTouchEvent(true)
         }
         input.touch(event)
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            contact = false
             onContact(false)
             parent?.requestDisallowInterceptTouchEvent(false)
+            resumeLayout()
         }
         return true
     }
 
     override fun onHoverEvent(event: MotionEvent): Boolean = input.hover(event) || super.onHoverEvent(event)
-
     override fun onGenericMotionEvent(event: MotionEvent): Boolean = input.generic(event) || super.onGenericMotionEvent(event)
-
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -245,7 +335,10 @@ class PaperView(context: Context) : FrameLayout(context) {
 
     internal fun startInk(first: Pt, brush: Brush, section: PaperSection): InProgressStrokeId {
         nextViewport = null
-        return wetLayer().startStroke(first.inkInput(), style.brush(brush, dark),
+        activeSection = section
+        val layer = wetLayer()
+        if (paperLayout.openings.isNotEmpty()) updateWetMask()
+        return layer.startStroke(first.inkInput(), style.brush(brush, dark),
             paperMatrix(viewport.scale, viewport.x, viewport.viewY(section.offset)))
     }
 
@@ -254,22 +347,34 @@ class PaperView(context: Context) : FrameLayout(context) {
     }
 
     internal fun cancelInk(id: InProgressStrokeId) {
+        activeSection = null
         wet?.cancelStroke(id)
     }
 
-    internal fun finishInk(id: InProgressStrokeId, points: List<Pt>, brush: Brush, started: Long) {
-        val preview = Stroke("\u0000ink:${nextPreviewId++}", points, brush, started)
-        pending[id] = PendingInk(preview)
+    internal fun finishTrail(id: InProgressStrokeId?, points: List<Pt>, brush: Brush, started: Long, section: PaperSection) {
+        inputSeam = section.seam
+        val commit = onInk
+        val accepted = if (commit != null) commit(points, brush, started, section.seam) else {
+            onStroke(points, brush, started)
+            if (id == null) return
+            items.lastOrNull { it is Stroke && it.author == Author.USER && it.started == started &&
+                it.brush == brush && it.seam == section.seam && it.points == points } as? Stroke
+                ?: Stroke("\u0000ink:${nextPreviewId++}", points, brush, started, seam = section.seam)
+        }
+        if (id == null) return
+        if (accepted == null || wet == null) return cancelInk(id)
+        activeSection = null
+        pending[id] = PendingInk(accepted, section)
+        // Use the host's committed ID immediately. The next authoritative show() supersedes this
+        // copy, including undo or deletion. No wall-clock expiry can erase ink during a slow redraw.
+        if (items.none { it.id == accepted.id }) items = items + accepted else updateDryInk()
         checkNotNull(wet).finishStroke(points.last().inkInput(), id)
-        onStroke(points, brush, started)
     }
 
     internal fun invalidateGuide() = surface.invalidate()
 
     internal fun moveViewport(fromX: Float, fromY: Float, toX: Float, toY: Float, factor: Float) {
-        // Ink 1.0 retains its front buffer in screen pixels. Accumulate the gesture until the
-        // finished marks are in our scene, then move those marks together with the paper.
-        if (pending.values.any { it.finished == null }) {
+        if (pending.isNotEmpty()) {
             val queued = nextViewport ?: viewport.copy().also { nextViewport = it }
             queued.move(fromX, fromY, toX, toY, factor, paperLayout.height)
             return
@@ -279,72 +384,32 @@ class PaperView(context: Context) : FrameLayout(context) {
     }
 
     private fun refreshViewport() {
+        positionControls()
         updateWetMask()
         surface.invalidate()
         removeCallbacks(settleZoom)
         postDelayed(settleZoom, 120)
     }
 
-    private fun updateDryInk() {
-        val stored = items.filterIsInstance<Stroke>()
-        val byId = stored.associateBy(Stroke::id)
-        val claimed = mutableSetOf<String>()
-        val hidden = mutableSetOf<String>()
-        val bridges = mutableListOf<Stroke>()
-        val handoffs = mutableMapOf<String, InkStroke>()
-        var nextExpiry = Long.MAX_VALUE
-        val waiting = pending.values.iterator()
-        while (waiting.hasNext()) {
-            val entry = waiting.next()
-            val matching = entry.persistedId?.let { byId[it]?.takeIf(entry::matches) }
-                ?: stored.firstOrNull { entry.persistedId == null && it.id !in claimed && entry.matches(it) }
-            if (matching != null) {
-                entry.persistedId = matching.id
-                claimed += matching.id
-            }
-            val finished = entry.finished
-            if (finished == null) {
-                matching?.let { hidden += it.id }
-                continue
-            }
-            if (matching != null) {
-                handoffs[matching.id] = finished
-                waiting.remove()
-            } else if (entry.persistedId == null) {
-                bridges += entry.source
-                nextExpiry = minOf(nextExpiry, entry.expiresAt)
-                handoffs[entry.source.id] = finished
-            } else {
-                waiting.remove()
-            }
-        }
-        removeCallbacks(expireBridges)
-        if (nextExpiry != Long.MAX_VALUE) {
-            // Compose may publish the authoritative item after the native handoff.
-            postDelayed(expireBridges, (nextExpiry - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-        }
-        drawing.update(items, stored.filterNot { it.id in hidden } + bridges, dark, handoffs)
+    private fun updateDryInk(handoffs: Map<String, InkStroke> = emptyMap()) {
+        val hidden = pending.values.mapTo(mutableSetOf()) { it.source.id }
+        val stored = items.filterIsInstance<Stroke>().filterNot { it.id in hidden }
+        drawing.update(items, stored, dark, handoffs)
         surface.invalidate()
     }
 
     private fun updateWetMask() {
         val layer = wet ?: return
-        val layout = paperLayout
         val mask = Path().apply {
             fillType = Path.FillType.EVEN_ODD
             val left = viewport.viewX(0f).coerceIn(0f, width.toFloat())
             val right = viewport.viewX(PAGE_W).coerceIn(0f, width.toFloat())
-            val top = viewport.viewY(0f).coerceIn(0f, height.toFloat())
-            val bottom = viewport.viewY(layout.height).coerceIn(0f, height.toFloat())
             addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)
-            val seam = layout.seam
-            if (seam == null) {
+            for (section in paperLayout.sections) {
+                if (activeSection != null && activeSection != section && pending.values.none { it.section == section }) continue
+                val top = viewport.viewY(section.viewTop).coerceIn(0f, height.toFloat())
+                val bottom = viewport.viewY(section.viewBottom).coerceIn(0f, height.toFloat())
                 if (bottom > top) addRect(left, top, right, bottom, Path.Direction.CW)
-            } else {
-                val splitTop = viewport.viewY(seam).coerceIn(top, bottom)
-                val splitBottom = viewport.viewY(seam + layout.gap).coerceIn(top, bottom)
-                if (splitTop > top) addRect(left, top, right, splitTop, Path.Direction.CW)
-                if (bottom > splitBottom) addRect(left, splitBottom, right, bottom, Path.Direction.CW)
             }
         }
         layer.maskPath = mask
@@ -356,9 +421,5 @@ class PaperView(context: Context) : FrameLayout(context) {
     private fun rasterBucket(scale: Float): Float {
         val steps = round(kotlin.math.log2(scale) * 2f)
         return 2f.pow(steps / 2f).coerceIn(.5f, 4f)
-    }
-
-    private companion object {
-        const val BRIDGE_MS = 500L
     }
 }

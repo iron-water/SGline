@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.ink.authoring.InProgressStrokeId
 import androidx.ink.strokes.MutableStrokeInputBatch
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.pow
 import sgline.scene.Brush
@@ -22,6 +23,7 @@ internal class PaperInput(private val view: PaperView) {
     private sealed interface Gesture {
         sealed class Press(val id: Int, val stylus: Boolean, val time: Long, val startX: Float, val startY: Float) : Gesture {
             var dragged = false
+            var holdChecked = false
         }
 
         class Trail(id: Int, stylus: Boolean, val brush: Brush, val section: PaperSection,
@@ -30,7 +32,7 @@ internal class PaperInput(private val view: PaperView) {
             val points = mutableListOf(first)
         }
         class Tap(id: Int, stylus: Boolean, time: Long, x: Float, y: Float) : Press(id, stylus, time, x, y)
-        class Pan(val id: Int, var x: Float, var y: Float) : Gesture
+        class Pan(val id: Int, var x: Float, var y: Float, val seam: Float?) : Gesture
         class Pinch(val first: Int, val second: Int, var sample: Span) : Gesture
         data object Held : Gesture
     }
@@ -133,7 +135,10 @@ internal class PaperInput(private val view: PaperView) {
                     view.moveViewport(event.x, event.y, event.x, event.y, 1.15f.pow(scroll))
                 } else {
                     val step = 42f * view.resources.displayMetrics.density
-                    view.moveViewport(0f, 0f, horizontal * step, scroll * step, 1f)
+                    val seam = section(event.x, event.y)?.seam
+                    if (seam == null || !view.scrollSeam(seam, -scroll * step)) {
+                        view.moveViewport(0f, 0f, horizontal * step, scroll * step, 1f)
+                    }
                 }
                 at(event, 0)
                 true
@@ -162,8 +167,7 @@ internal class PaperInput(private val view: PaperView) {
     }
 
     fun openDisk(): Boolean {
-        val point = cursor ?: view.paperLayout.pagePoint(view.viewport.paperX(view.width / 2f),
-            view.viewport.paperY(view.height / 2f)) ?: return false
+        val point = cursor ?: pointAt(view.width / 2f, view.height / 2f) ?: return false
         view.onDisk(point)
         return true
     }
@@ -172,6 +176,7 @@ internal class PaperInput(private val view: PaperView) {
         view.removeCallbacks(hold)
         val current = gesture
         gesture = null
+        view.controls.pressed = null
         if (current is Gesture.Trail) current.wet?.let(view::cancelInk)
         view.invalidateGuide()
     }
@@ -192,7 +197,7 @@ internal class PaperInput(private val view: PaperView) {
         val last = current.points.last()
         val offset = current.section.offset
         val saved = canvas.save()
-        canvas.clipRect(0f, current.section.top + offset, PAGE_W, current.section.bottom + offset)
+        canvas.clipRect(0f, current.section.viewTop, PAGE_W, current.section.viewBottom)
         if (current.brush.tool == Tool.LASSO) {
             guidePath.rewind()
             guidePath.moveTo(current.first.x, current.first.y + offset)
@@ -215,17 +220,23 @@ internal class PaperInput(private val view: PaperView) {
         val x = event.getX(index)
         val y = event.getY(index)
         val brush = effectiveBrush(event, index, stylus)
+        val section = section(x, y)
+        val button = view.controls.hit(x, y, stylus)
+        if (button != null) {
+            view.controls.pressed = button
+            view.invalidateGuide()
+        }
         if (brush.tool == Tool.PAN || event.buttonState and MotionEvent.BUTTON_TERTIARY != 0) {
-            gesture = Gesture.Pan(id, x, y)
+            gesture = if (button == null) Gesture.Pan(id, x, y, section?.seam)
+                else Gesture.Tap(id, stylus, event.eventTime, x, y)
             return
         }
         val point = at(event, index)
-        if (point == null) {
+        if (point == null || section == null) {
             begin(Gesture.Tap(id, stylus, event.eventTime, x, y))
             return
         }
         val first = point.copy(pressure = pressure(event, index, stylus), tilt = tilt(event, index, stylus))
-        val section = view.paperLayout.sectionAt(first.y)
         view.requestUnbufferedDispatch(event)
         val wet = if (brush.tool == Tool.PEN || brush.tool == Tool.HIGHLIGHTER) view.startInk(first, brush, section) else null
         val started = System.currentTimeMillis() - (SystemClock.uptimeMillis() - event.eventTime).coerceAtLeast(0L)
@@ -235,7 +246,7 @@ internal class PaperInput(private val view: PaperView) {
 
     private fun begin(press: Gesture.Press) {
         gesture = press
-        if (!press.stylus && view.hasHoldHandler && hitPoint(press.startX, press.startY) != null) {
+        if (!press.stylus && view.controls.pressed == null && view.hasHoldHandler && press is Gesture.Trail && press.wet != null) {
             val elapsed = (SystemClock.uptimeMillis() - press.time).coerceAtLeast(0L)
             view.postDelayed(hold, (holdTimeout - elapsed).coerceAtLeast(0L))
         }
@@ -246,7 +257,10 @@ internal class PaperInput(private val view: PaperView) {
             is Gesture.Press -> {
                 val index = event.findPointerIndex(current.id)
                 if (index < 0) return
+                val wasDragged = current.dragged
                 trackMovement(event, index, current)
+                if (!wasDragged && current.dragged && current is Gesture.Trail && event.isFinger(index) &&
+                    current.wet != null && beginScroll(event, index, current)) return
                 if (current is Gesture.Trail && !switchStylusTool(event, index, current)) {
                     addSamples(event, index, current, ending = false)
                     report(current.points.last())
@@ -257,7 +271,9 @@ internal class PaperInput(private val view: PaperView) {
                 if (index < 0) return
                 val x = event.getX(index)
                 val y = event.getY(index)
-                view.moveViewport(current.x, current.y, x, y, 1f)
+                if (current.seam == null || !view.scrollSeam(current.seam, current.y - y)) {
+                    view.moveViewport(current.x, current.y, x, y, 1f)
+                }
                 current.x = x
                 current.y = y
                 at(event, index)
@@ -275,6 +291,17 @@ internal class PaperInput(private val view: PaperView) {
         }
     }
 
+    private fun beginScroll(event: MotionEvent, index: Int, trail: Gesture.Trail): Boolean {
+        val seam = trail.section.seam ?: return false
+        val x = event.getX(index)
+        val y = event.getY(index)
+        val dy = trail.startY - y
+        if (abs(dy) <= abs(x - trail.startX) || !view.scrollSeam(seam, dy)) return false
+        cancel()
+        gesture = Gesture.Pan(trail.id, x, y, seam)
+        return true
+    }
+
     private fun finish(event: MotionEvent, index: Int, press: Gesture.Press) {
         view.removeCallbacks(hold)
         if (event.flags and MotionEvent.FLAG_CANCELED != 0) {
@@ -282,16 +309,29 @@ internal class PaperInput(private val view: PaperView) {
             return
         }
         trackMovement(event, index, press)
+        val button = view.controls.pressed
+        if (button != null) {
+            cancel()
+            if (button == view.controls.hit(event.getX(index), event.getY(index), press.stylus)) {
+                view.performClick()
+                view.onToggleSeam(button)
+            }
+            return
+        }
+        if (press is Gesture.Trail) view.inputSeam = press.section.seam
         val elapsed = event.eventTime - press.time
         if (elapsed >= holdTimeout && dispatchHold(press)) {
             if (gesture == Gesture.Held) gesture = null
             return
         }
-        val end = hitPoint(event.getX(index), event.getY(index))
-        val accepted = if (press.dragged) {
+        val endX = event.getX(index)
+        val endY = event.getY(index)
+        val end = if (press is Gesture.Trail && section(endX, endY)?.seam == press.section.seam)
+            hitPoint(endX, endY) else null
+        val accepted = if (press.dragged && press is Gesture.Trail && press.wet != null) {
             val start = hitPoint(press.startX, press.startY)
             start != null && end != null && view.onControlDrag(start, end)
-        } else if (elapsed < holdTimeout && (!press.stylus || press is Gesture.Tap)) {
+        } else if (!press.dragged && elapsed < holdTimeout && !press.stylus && press is Gesture.Trail && press.wet != null) {
             (end?.let(view.onTap) == true).also { if (it) view.performClick() }
         } else false
         if (gesture !== press) return
@@ -302,20 +342,24 @@ internal class PaperInput(private val view: PaperView) {
         addSamples(event, index, press, ending = true)
         gesture = null
         val points = press.points.toList()
-        if (press.wet != null) view.finishInk(press.wet, points, press.brush, press.started)
-        else {
-            view.invalidateGuide()
-            view.onStroke(points, press.brush, press.started)
-        }
+        if (press.wet == null) view.invalidateGuide()
+        view.finishTrail(press.wet, points, press.brush, press.started, press.section)
         report(points.last())
     }
 
     private fun dispatchHold(press: Gesture.Press): Boolean {
-        if (gesture !== press || press.dragged || press.stylus || !view.hasHoldHandler) return false
+        if (gesture !== press || press.dragged || press.holdChecked || press.stylus || !view.hasHoldHandler ||
+            press !is Gesture.Trail || press.wet == null || view.controls.pressed != null) return false
+        press.holdChecked = true
+        view.inputSeam = press.section.seam
         val point = hitPoint(press.startX, press.startY) ?: return false
+        val handled = view.onTryHold?.invoke(point) ?: run {
+            view.onHold(point)
+            true
+        }
+        if (!handled) return false
         cancel()
         gesture = Gesture.Held
-        view.onHold(point)
         return true
     }
 
@@ -327,6 +371,10 @@ internal class PaperInput(private val view: PaperView) {
             }
         if (pastSlop) {
             press.dragged = true
+            if (view.controls.pressed != null) {
+                view.controls.pressed = null
+                view.invalidateGuide()
+            }
             view.removeCallbacks(hold)
         }
     }
@@ -374,8 +422,16 @@ internal class PaperInput(private val view: PaperView) {
         }
     }
 
-    private fun at(event: MotionEvent, index: Int): Pt? = view.paperLayout.pagePoint(
-        view.viewport.paperX(event.getX(index)), view.viewport.paperY(event.getY(index)))?.also(::report)
+    private fun at(event: MotionEvent, index: Int): Pt? = pointAt(event.getX(index), event.getY(index))?.also(::report)
+
+    private fun pointAt(x: Float, y: Float): Pt? {
+        val section = section(x, y) ?: return null
+        view.inputSeam = section.seam
+        return Pt(view.viewport.paperX(x), section.pageY(view.viewport.paperY(y)))
+    }
+
+    private fun section(x: Float, y: Float): PaperSection? =
+        view.paperLayout.inputSection(view.viewport.paperX(x), view.viewport.paperY(y))
 
     private fun report(point: Pt) {
         cursor = point
@@ -412,7 +468,7 @@ internal class PaperInput(private val view: PaperView) {
     }
 
     private fun hitPoint(viewX: Float, viewY: Float): Pt? =
-        view.paperLayout.hitPoint(view.viewport.paperX(viewX), view.viewport.paperY(viewY))
+        view.paperLayout.pagePoint(view.viewport.paperX(viewX), view.viewport.paperY(viewY))
 
     private fun pressure(event: MotionEvent, index: Int, stylus: Boolean, history: Int = -1, fallback: Float = .5f): Float {
         if (!stylus) return .5f

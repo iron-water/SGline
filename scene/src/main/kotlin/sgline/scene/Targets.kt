@@ -106,12 +106,16 @@ object Targets {
      * 避免问题指向自己。
      */
     fun pick(items: List<Item>, recent: List<Stroke>, cursor: Pt? = null): String? {
-        val lines = linesOf(items)
+        // A cursor has no layer identity, so its caller supplies the hit layer. For gestures,
+        // infer it from the last front stroke before comparing any overlapping coordinates.
+        val latest = recent.lastOrNull { it.side == Side.FRONT }
+        if (cursor == null && latest == null) return null
+        val layer = if (cursor != null) items else items.filter { it.seam == latest?.seam }
+        val lines = linesOf(layer)
         val lineIds = lines.keys
-        val idx = index(items)
+        val idx = index(layer)
         if (cursor != null) return atCursor(idx, lineIds, cursor)
-        val ink = recent.filter { it.side == Side.FRONT }
-        if (ink.isEmpty()) return null
+        val ink = recent.filter { it.side == Side.FRONT && it.seam == latest?.seam }
 
         val recentIds = HashSet<String>()
         for (s in ink) recentIds.add(s.id)
@@ -386,8 +390,9 @@ object Targets {
      */
     fun seam(items: List<Item>, after: Float): Float {
         val obstacles = ArrayList<Box>()
-        for (it in items) if (it.side == Side.FRONT) obstacles.add(it.box)
-        for ((_, strokes) in linesOf(items)) obstacles.add(unionOf(strokes.map { it.box }))
+        val page = items.filter { it.side == Side.FRONT && it.seam == null }
+        for (it in page) obstacles.add(it.box)
+        for ((_, strokes) in linesOf(page)) obstacles.add(unionOf(strokes.map { it.box }))
         var y = if (after.isNaN()) 0f else after.coerceIn(0f, PAGE_H)
         var guard = obstacles.size + 2
         while (y < PAGE_H && guard-- > 0) {
@@ -519,7 +524,7 @@ object Targets {
         val box = stroke.box
         val raw = HashMap<String, MutableList<Stroke>>()
         for (it in items) {
-            if (it !is Stroke || it.id == stroke.id) continue
+            if (it !is Stroke || it.id == stroke.id || it.seam != stroke.seam) continue
             if (it.side != Side.FRONT || !isHandwriting(it) || it.line.isBlank()) continue
             raw.getOrPut(it.line) { ArrayList() }.add(it)
         }
@@ -598,7 +603,7 @@ object Targets {
     private fun enclosesInk(loop: Stroke, items: List<Item>): Boolean {
         val lb = loop.box
         for (it in items) {
-            if (it !is Stroke || it.id == loop.id) continue
+            if (it !is Stroke || it.id == loop.id || it.seam != loop.seam) continue
             if (it.side != loop.side || !isHandwriting(it)) continue
             val b = it.box
             if (lb.width >= b.width && lb.height >= b.height && lb.contains(b.cx, b.cy)) return true

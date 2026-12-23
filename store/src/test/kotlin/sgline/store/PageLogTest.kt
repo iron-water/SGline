@@ -42,6 +42,32 @@ class PageLogTest {
         assertEquals(listOf(Edit(action = "pen", time = 0x0102030405060708L)), PageLog(path).read())
     }
 
+    @Test fun oldInkPrefixSurvivesStripInkSnapshotsFoldingAndReplay() {
+        val path = logPath()
+        requireNotNull(path.parentFile).mkdirs()
+        // A pre-strip SGP1 frame. This must not depend on the new writer to be a compatibility test.
+        val prefix = logMagic + frame(hex("00 00 00 00 00 00 00 00 00 01 01 01 53 00 00 00 01 " +
+            "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 01 00 00 00 00 00 00 00"))
+        val old = Stroke("S", listOf(Pt(0f, 0f, pressure = 0f)), Brush(color = 0, width = 1f))
+        val first = Edit(listOf(old), action = "", time = 0L)
+        assertArrayEquals(prefix, logMagic + frame(PageCodec.encode(first)))
+        path.writeBytes(prefix)
+        val log = PageLog(path)
+        assertEquals(listOf(first), log.read())
+        val ink = Stroke("seam", listOf(Pt(42f, 912f), Pt(100f, 972f, ms = 38)), seam = 750.25f, line = "L9")
+        val write = Edit(listOf(ink), action = "ink")
+        val fold = Edit(listOf(ink.copy(folded = true)), action = "fold")
+        log.append(write)
+        log.snapshot()
+        log.append(fold)
+        val history = listOf(first, write, fold)
+        assertArrayEquals(prefix, path.readBytes().copyOf(prefix.size))
+        assertEquals(history, PageLog(path).read())
+        assertEquals(history.replay(), PageLog(path).readPage())
+        log.snapshot()
+        assertEquals(history.replay(), PageLog(path).readPage())
+    }
+
     @Test fun preservesAllFieldsAndAppendsUndoAsItsOwnEdit() {
         val path = logPath()
         val stroke = Stroke(
@@ -93,7 +119,7 @@ class PageLogTest {
         assertEquals(Page(), log.readPage())
         log.snapshot()
         assertFalse(path.exists())
-        path.parentFile.mkdirs()
+        requireNotNull(path.parentFile).mkdirs()
         for (cut in 1 until logMagic.size) {
             path.writeBytes(logMagic.copyOf(cut))
             assertEquals(emptyList<Edit>(), log.read())
@@ -182,7 +208,7 @@ class PageLogTest {
         assertFalse(oldSnapshot.contentEquals(snapshot.readBytes()))
         assertEquals(expected.replay(), PageLog(path).readPage())
         assertEquals(expected, PageLog(path).read())
-        assertTrue(path.parentFile.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        assertTrue(requireNotNull(path.parentFile).listFiles().orEmpty().none { it.name.endsWith(".tmp") })
     }
 
     @Test fun rejectsDamagedStaleAndMidFrameSnapshots() {

@@ -9,7 +9,7 @@ import sgline.scene.PAGE_H
 import sgline.scene.PAGE_W
 import sgline.scene.Paper
 
-/** Renders caller-selected items on light paper, using the same layers as [PaperView]. */
+/** Renders caller-selected items on light or dark paper, using the same layers as [PaperView]. */
 object PaperRaster {
     private val entireSheet = Box(0f, 0f, PAGE_W, PAGE_H)
 
@@ -28,11 +28,12 @@ object PaperRaster {
         maxEdge: Int = 1300,
         scale: Float = 1f,
         seams: Map<Float, Float> = emptyMap(),
+        dark: Boolean = false,
     ): Bitmap {
         val layout = PaperLayout.of(seams)
         // An explicit A4-sized region still selects only that area of an expanded sheet.
         val area = if (region === entireSheet) entireSheet.copy(bottom = layout.height) else region
         return PaperDrawing(InkStyle()).apply { drawObject = draw }
-            .snapshot(items, layout, paper, dark = false, region = area, maxEdge = maxEdge, scale = scale)
+            .snapshot(items, layout, paper, dark = dark, region = area, maxEdge = maxEdge, scale = scale)
     }
 }

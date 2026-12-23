@@ -252,6 +252,8 @@ class Stroke:
     qa: str = ""
     kept: bool = True
     line: str = ""
+    seam: Optional[float] = None
+    folded: bool = False
 
     def __post_init__(self) -> None:
         points = tuple(self.points)
@@ -267,6 +269,14 @@ class Stroke:
         object.__setattr__(self, "qa", str(self.qa))
         object.__setattr__(self, "kept", bool(self.kept))
         object.__setattr__(self, "line", str(self.line))
+        if self.seam is not None:
+            anchor = f32(self.seam)
+            if not 0.0 < anchor < PAGE_H:
+                raise ValueError("invalid strip anchor")
+            object.__setattr__(self, "seam", anchor)
+        elif self.folded:
+            raise ValueError("a base stroke cannot be folded")
+        object.__setattr__(self, "folded", bool(self.folded))
 
     @property
     def box(self) -> Box:
@@ -442,7 +452,7 @@ def brush_from_json(d: Mapping[str, Any]) -> Brush:
 
 
 def stroke_to_json(s: Stroke) -> Dict[str, Any]:
-    return {
+    doc = {
         "type": "stroke",
         "id": s.id,
         "box": box_to_json(s.box),
@@ -455,6 +465,10 @@ def stroke_to_json(s: Stroke) -> Dict[str, Any]:
         "started": s.started,
         "line": s.line,
     }
+    # Keep the JSON shape of legacy base strokes exactly as it was.
+    if s.seam is not None:
+        doc.update(seam=f32_json(s.seam), folded=s.folded)
+    return doc
 
 
 def obj_to_json(o: Obj) -> Dict[str, Any]:
@@ -495,6 +509,8 @@ def item_from_json(d: Mapping[str, Any]) -> Item:
             qa=str(d.get("qa", "")),
             kept=bool(d.get("kept", True)),
             line=str(d.get("line", "")),
+            seam=d.get("seam"),
+            folded=d.get("folded", False),
         )
     if kind == "obj":
         seam = d.get("seam")
