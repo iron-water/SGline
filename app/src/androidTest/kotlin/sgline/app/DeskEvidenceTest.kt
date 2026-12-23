@@ -73,12 +73,36 @@ class DeskEvidenceTest {
         }
     }
 
-    private fun shot(name: String, settle: Boolean = true) {
+    private fun cover(name: String, book: String, dark: Boolean) {
+        waitFor("继续写")
+        val tag = "cover-$book-1200"
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+        ui.waitForIdle()
+        val node = ui.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+        val bounds = node.boundsInWindow
+        shot(name) { screenshot ->
+            val bitmap = if (screenshot.config == Bitmap.Config.HARDWARE) screenshot.copy(Bitmap.Config.ARGB_8888, false) else screenshot
+            try {
+                val values = mutableSetOf<Int>()
+                for (i in 1..48) for (j in 1..30) {
+                    val x = (bounds.left + bounds.width * i / 50).toInt()
+                    val y = (bounds.top + bounds.height * j / 32).toInt()
+                    values += android.graphics.Color.green(bitmap.getPixel(x, y))
+                }
+                assertTrue("empty cover $name", values.size > 3)
+                val paper = android.graphics.Color.green(bitmap.getPixel(bounds.center.x.toInt(), bounds.center.y.toInt()))
+                assertTrue("cover $name has the wrong paper shade $paper", if (dark) paper < 105 else paper > 160)
+            } finally { if (bitmap !== screenshot) bitmap.recycle() }
+        }
+    }
+
+    private fun shot(name: String, settle: Boolean = true, verify: (Bitmap) -> Unit = {}) {
         if (settle) { ui.waitForIdle(); SystemClock.sleep(440) }
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         try {
             val dir = File(instrumentation.targetContext.cacheDir, "desk-evidence").apply { mkdirs() }
             File(dir, "$name.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            verify(image)
         } finally { image.recycle() }
     }
     private fun tap(text: String) = ui.onNodeWithText(text).performClick()
@@ -167,9 +191,9 @@ class DeskEvidenceTest {
         assertFalse(vm.aiBusy)
         ui.runOnIdle { vm.needsKey = false; vm.shelf() }
         ui.waitUntil(15_000) { vm.route == AppRoute.Shelf && vm.books.any { it.id == doc.book.id && it.preview != null } }
-        shot("15-shelf-dark")
+        cover("15-shelf-dark", doc.book.id, dark = true)
         tap("设置"); toggle("外观与书写"); toggle("深色模式")
-        tap("书架"); shot("16-shelf-light-cover")
+        tap("书架"); cover("16-shelf-light-cover", doc.book.id, dark = false)
         ui.runOnIdle { vm.open(doc.book.id, doc.number) }
         ui.waitUntil(12_000) { vm.doc != null && !vm.busy }
         assertEquals(2, vm.visible.filterIsInstance<Stroke>().count { it.seam != null })

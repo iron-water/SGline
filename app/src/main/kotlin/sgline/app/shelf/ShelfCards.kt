@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
@@ -84,7 +85,7 @@ internal fun PagePreview(book: Book, c: SGlineColors, modifier: Modifier, maxWid
             Image(
                 bitmap = bitmap,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = opacity.value },
+                modifier = Modifier.fillMaxSize().testTag("cover-${book.id}-$maxWidthPx").graphicsLayer { alpha = opacity.value },
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
                 colorFilter = filter,

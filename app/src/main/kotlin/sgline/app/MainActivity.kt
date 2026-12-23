@@ -101,8 +101,14 @@ private fun Desk(vm: Notebook) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column {
                 AnimatedContent(vm.route, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
-                    (fadeIn(SGlineMotion.enter()) + slideInHorizontally(SGlineMotion.enter()) { it / 48 }) togetherWith
-                        fadeOut(SGlineMotion.tween(SGlineMotion.Exit))
+                    if (initialState == AppRoute.Editor && doc == null) {
+                        // The outgoing view is already detached after flushing the document.
+                        fadeIn(SGlineMotion.tween(SGlineMotion.Fast), initialAlpha = .75f) togetherWith
+                            androidx.compose.animation.ExitTransition.None
+                    } else {
+                        (fadeIn(SGlineMotion.enter()) + slideInHorizontally(SGlineMotion.enter()) { it / 48 }) togetherWith
+                            fadeOut(SGlineMotion.tween(SGlineMotion.Exit))
+                    }
                 }, label = "page") { route ->
                     when (route) {
                         AppRoute.Editor -> if (doc != null) Editor(vm, doc, command)
