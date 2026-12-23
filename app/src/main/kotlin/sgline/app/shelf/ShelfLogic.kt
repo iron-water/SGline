@@ -36,7 +36,7 @@ object ShelfLogic {
         return alive(books).filter { localDate(it.updated, zone) == today }
     }
 
-    /** 最後一頁的頁碼；還沒有任何頁面時算第 1 頁。 */
+    /** 最後一頁的頁碼；還沒有任何頁面時算第 1 页。 */
     fun lastPage(pages: Int): Int = pages.coerceAtLeast(1)
 
     /** 日期標籤：今天、昨天、同年級的「月/日」，跨年帶年份。 */
@@ -54,15 +54,15 @@ object ShelfLogic {
     /** 書名；尚未命名時給「未命名」。 */
     fun displayTitle(book: Book): String = if (book.title.isBlank()) "未命名" else book.title
 
-    /** 書卡第二行：「37 頁，昨天」。 */
+    /** 書卡第二行：「37 页，昨天」。 */
     fun meta(book: Book, now: Long, zone: ZoneId = ZoneId.systemDefault()): String =
-        "${book.pages.coerceAtLeast(0)} 頁，${day(book.updated, now, zone)}"
+        "${book.pages.coerceAtLeast(0)} 页，${day(book.updated, now, zone)}"
 
-    /** 「繼續寫」卡片右側：「函數列的一致收斂，第 3 頁」。 */
-    fun continueCaption(book: Book): String = "${displayTitle(book)}，第 ${lastPage(book.pages)} 頁"
+    /** 「繼續寫」卡片右側：「函數列的一致收斂，第 3 页」。 */
+    fun continueCaption(book: Book): String = "${displayTitle(book)}，第 ${lastPage(book.pages)} 页"
 
-    /** 散頁區標題：「今天寫了 5 本」；今天還沒動筆時說「今天還沒寫」。 */
-    fun todayHeadline(count: Int): String = if (count > 0) "今天寫了 $count 本" else "今天還沒寫"
+    /** 散頁區標題：「今天写了 5 本」；今天還沒動筆時說「今天还没写」。 */
+    fun todayHeadline(count: Int): String = if (count > 0) "今天写了 $count 本" else "今天还没写"
 
     /** 改名用的清理：去掉前後空白；空白字串代表取消（回傳 null）。 */
     fun cleanTitle(raw: String): String? = raw.trim().ifEmpty { null }

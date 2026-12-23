@@ -32,6 +32,10 @@ object SGlineMotion {
     fun <T> tween(durationMillis: Int = Standard): TweenSpec<T> =
         composeTween(durationMillis = durationMillis, easing = Emphasized)
 
+    // Text on the departing page must be gone before text at the same position appears.
+    const val Exit = 80
+    fun <T> enter(): TweenSpec<T> = composeTween(durationMillis = Standard - Exit, delayMillis = Exit, easing = Emphasized)
+
     fun <T> spring(): SpringSpec<T> = composeSpring(dampingRatio = 0.83f, stiffness = 560f)
 }
 

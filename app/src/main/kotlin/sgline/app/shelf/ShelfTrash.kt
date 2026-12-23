@@ -43,7 +43,7 @@ internal fun TrashBody(
     ) {
         item {
             Text(
-                if (trashed.isEmpty()) "回收筒是空的" else "筆記移到回收筒後，30 天內可以還原。",
+                if (trashed.isEmpty()) "回收站是空的" else "笔记移到回收站后，30 天内可以还原。",
                 color = c.mute,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -80,7 +80,7 @@ internal fun TrashBody(
                         .sgClickable { onRestore(book.id) }.padding(horizontal = SGlineSpacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("還原", color = c.ink, style = MaterialTheme.typography.labelLarge)
+                    Text("还原", color = c.ink, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

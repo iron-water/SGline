@@ -53,7 +53,7 @@ internal fun ContinueCard(book: Book, c: SGlineColors, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(SGlineSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("繼續寫", color = c.paper, style = MaterialTheme.typography.titleMedium)
+            Text("继续写", color = c.paper, style = MaterialTheme.typography.titleMedium)
             Text(
                 ShelfLogic.continueCaption(book),
                 color = c.paper.copy(alpha = 0.84f),
@@ -142,7 +142,7 @@ private fun BookMenu(book: Book, c: SGlineColors, onAction: (String, String) -> 
             Modifier.size(SGlineSpacing.touch).clip(CircleShape).background(c.paper).sgClickable { open = true },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(SGlineIcons.More, "${ShelfLogic.displayTitle(book)}的選項", tint = c.mute)
+            Icon(SGlineIcons.More, "${ShelfLogic.displayTitle(book)}的选项", tint = c.mute)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
@@ -153,7 +153,7 @@ private fun BookMenu(book: Book, c: SGlineColors, onAction: (String, String) -> 
                 },
             )
             DropdownMenuItem(
-                text = { Text("移到回收筒") },
+                text = { Text("移到回收站") },
                 onClick = {
                     open = false
                     onAction(ShelfAction.TRASH, book.id)
@@ -171,7 +171,7 @@ internal fun EmptyShelf(c: SGlineColors) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(SGlineIcons.Shelf, contentDescription = null, modifier = Modifier.size(40.dp), tint = c.mute)
-        Text("還沒有筆記", color = c.ink, style = MaterialTheme.typography.titleLarge)
-        Text("點「新的一頁」開始寫。", color = c.mute, style = MaterialTheme.typography.bodyMedium)
+        Text("还没有笔记", color = c.ink, style = MaterialTheme.typography.titleLarge)
+        Text("点「新的一頁」开始写。", color = c.mute, style = MaterialTheme.typography.bodyMedium)
     }
 }

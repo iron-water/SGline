@@ -39,7 +39,7 @@ import sgline.app.design.SGlineMotion
 import sgline.app.design.SGlineSpacing
 import sgline.app.design.sgClickable
 
-/** 全域導覽由外層提供。書架只持有回收筒層級、捲動位置與書卡選單。 */
+/** 全域導覽由外層提供。書架只持有回收站層級、捲動位置與書卡選單。 */
 @Composable
 fun Shelf(
     books: List<Book>,
@@ -87,7 +87,7 @@ fun Shelf(
                         }
                         item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("全部筆記", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                                Text("全部笔记", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink)
                                 Text(ShelfLogic.todayHeadline(today), style = MaterialTheme.typography.bodyMedium, color = c.mute)
                             }
                         }
@@ -119,11 +119,11 @@ private fun ShelfHeader(
         if (inTrash) {
             Box(Modifier.size(SGlineSpacing.touch).clip(MaterialTheme.shapes.medium).sgClickable(onClick = onBack),
                 contentAlignment = Alignment.Center) {
-                Icon(SGlineIcons.ChevronLeft, "返回書架", tint = c.ink)
+                Icon(SGlineIcons.ChevronLeft, "返回书架", tint = c.ink)
             }
         }
         Text(
-            text = if (inTrash) "回收筒" else "書架",
+            text = if (inTrash) "回收站" else "书架",
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.headlineMedium,
             color = c.ink,
@@ -133,7 +133,7 @@ private fun ShelfHeader(
         if (!inTrash && trashedCount > 0) {
             Box(Modifier.size(SGlineSpacing.touch).clip(MaterialTheme.shapes.medium).sgClickable(onClick = onTrash),
                 contentAlignment = Alignment.Center) {
-                Icon(SGlineIcons.Trash, "回收筒 $trashedCount", tint = c.mute)
+                Icon(SGlineIcons.Trash, "回收站 $trashedCount", tint = c.mute)
             }
         }
     }

@@ -6,7 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import sgline.app.design.LocalSGlineColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,12 +74,12 @@ import kotlin.math.min
  * - 只在正面搜尋（[Notes.search] 嚴格排除背面），回收筒的書不搜。
  * - 讀檔與比對在 IO 執行緒；離開畫面（協程取消）就不再搜。
  *
- * 配色取自設計稿：介面只有黑、白、灰，高亮是黃色；深色跟隨系統。
+ * 搜尋與編輯器共用同一套外觀與對比度。
  */
 @Composable
 fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val c = if (dark) DarkFind else LightFind
+    val colors = LocalSGlineColors.current
+    val c = with(colors) { FindColors(bar, paper, ink, mute, line, sel, sel) }
     val owner = LocalOnBackPressedDispatcherOwner.current
     if (owner != null) BackHandler(enabled = true) { onBack() }
 
@@ -128,7 +128,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "搜尋",
+                        "搜索",
                         color = c.ink,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
@@ -152,7 +152,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                     onValueChange = { query = it.replace('\n', ' ').take(120) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("打字搜尋筆記", color = c.mute) },
+                    placeholder = { Text("输入文字搜索笔记", color = c.mute) },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = c.ink,
@@ -168,7 +168,7 @@ fun Search(library: Library, onJump: (String, Int, String) -> Unit, onBack: () -
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FindButton("改用手寫", c) { keyboard = false }
+                    FindButton("改用手写", c) { keyboard = false }
                     FindButton("清除", c) { query = ""; ink.clear() }
                 }
             } else {
@@ -284,7 +284,7 @@ private fun InkPad(
         }
         if (ink.isEmpty() && live == null) {
             Text(
-                "用筆在這裡寫下要搜尋的式子或文字",
+                "在这里手写要搜索的公式或文字",
                 Modifier.align(Alignment.CenterStart).padding(24.dp),
                 color = c.mute,
                 fontSize = 16.sp,
@@ -294,7 +294,7 @@ private fun InkPad(
             Modifier.align(Alignment.BottomEnd).padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FindButton("改用鍵盤", c, onKeyboard)
+            FindButton("改用键盘", c, onKeyboard)
             FindButton("清除", c, onClear)
         }
     }
@@ -388,24 +388,4 @@ private data class FindColors(
     val line: Color,
     val sel: Color,
     val mark: Color,
-)
-
-private val LightFind = FindColors(
-    bar = Color(0xFFECECEC),
-    paper = Color(0xFFFFFFFF),
-    ink = Color(0xFF191919),
-    mute = Color(0xFF5A5A5A),
-    line = Color(0xFFCACACA),
-    sel = Color(0xFFD9D9D9),
-    mark = Color(0xFFD4D4D4),
-)
-
-private val DarkFind = FindColors(
-    bar = Color(0xFF202020),
-    paper = Color(0xFF292929),
-    ink = Color(0xFFEEEEEE),
-    mute = Color(0xFFAAAAAA),
-    line = Color(0xFF454545),
-    sel = Color(0xFF3C3C3C),
-    mark = Color(0xFF545454),
 )

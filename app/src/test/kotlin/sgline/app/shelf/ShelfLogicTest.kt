@@ -88,9 +88,9 @@ class ShelfLogicTest {
     @Test
     fun metaJoinsPagesAndDay() {
         val b = book("b", pages = 37, updated = at(2026, 12, 21, 9))
-        assertEquals("37 頁，昨天", ShelfLogic.meta(b, now, taipei))
+        assertEquals("37 页，昨天", ShelfLogic.meta(b, now, taipei))
         val negative = book("n", pages = -2, updated = now)
-        assertEquals("0 頁，今天", ShelfLogic.meta(negative, now, taipei))
+        assertEquals("0 页，今天", ShelfLogic.meta(negative, now, taipei))
     }
 
     @Test
@@ -110,16 +110,16 @@ class ShelfLogicTest {
     @Test
     fun continueCaptionShowsTitleAndLastPage() {
         assertEquals(
-            "函數列的一致收斂，第 3 頁",
+            "函數列的一致收斂，第 3 页",
             ShelfLogic.continueCaption(book("x", title = "函數列的一致收斂", pages = 3)),
         )
-        assertEquals("未命名，第 1 頁", ShelfLogic.continueCaption(book("x", title = "", pages = 0)))
+        assertEquals("未命名，第 1 页", ShelfLogic.continueCaption(book("x", title = "", pages = 0)))
     }
 
     @Test
     fun todayHeadlineCountsBooks() {
-        assertEquals("今天還沒寫", ShelfLogic.todayHeadline(0))
-        assertEquals("今天寫了 5 本", ShelfLogic.todayHeadline(5))
+        assertEquals("今天还没写", ShelfLogic.todayHeadline(0))
+        assertEquals("今天写了 5 本", ShelfLogic.todayHeadline(5))
     }
 
     @Test

@@ -244,7 +244,10 @@ private fun DrawScope.drawDisk(
         val hot = DiskModel.HOT_BAND * u
         val ringScale = 0.9f + 0.1f * expansion
 
-        // 動畫只改變圖層，判定中心和命中半徑從第一幀就保持固定。
+        // Keep underlying text out of the ring. Hit testing still leaves the hand sector empty.
+        val plate = (DiskModel.INNER_RADIUS + DiskModel.INNER_BAND / 2) * u
+        drawCircle(colors.paper, plate, Offset.Zero)
+        drawCircle(colors.line, plate, Offset.Zero, style = Stroke(u))
         drawPaperBands(group, expanded, leftHanded, colors, u, ringScale)
 
         // 第二圈：熱區、旋鈕與條目
@@ -283,7 +286,7 @@ private fun DrawScope.drawDisk(
         }
 
         // 中央圓與文字
-        drawCircle(colors.paper, radius = DiskModel.CENTER_RADIUS * u, center = Offset.Zero)
+        drawCircle(colors.sel, radius = DiskModel.CENTER_RADIUS * u, center = Offset.Zero)
         val label = DiskModel.centerLabel(state)
         val sub = DiskModel.centerSub(state)
         drawCenteredText(
