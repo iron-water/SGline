@@ -8,7 +8,7 @@ import sgline.scene.*
 internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = false) {
     if (doc?.contact?.value == true && key in setOf("back", "search", "settings", "courses", "menu", "more")) return
     if (side == Side.BACK && key in setOf("pin", "pinImage", "transfer", "sync", "keep", "drop", "correct")) {
-        return notice("請先翻回正面")
+        return notice(ui.frontFirst)
     }
     when (key) {
         "settings" -> { needsKey = false; return navigate(AppRoute.Settings) }
@@ -17,7 +17,7 @@ internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = fa
         "search" -> return navigate(AppRoute.Search)
         "shelf" -> return navigate(AppRoute.Shelf)
         "cancelAI" -> { dialog?.cancel(); return }
-        "disk" -> if (!diskEnabled) return notice("圓盤已關閉，可在設定開啟")
+        "disk" -> if (!diskEnabled) return notice(ui.diskDisabled)
     }
     val d = doc ?: return
     val mark = cursor
@@ -25,7 +25,7 @@ internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = fa
     val line = if (disk || selected.isEmpty()) Targets.pick(shown.filter { it.seam == cursorSeam }, emptyList(), mark) else selected.firstOrNull()?.targetId()
     val relevant = selected.ifEmpty { shown.filter { it.targetId() == line } }
     when (key) {
-        "ask", "check", "draw", "hint", "explain" -> if (side == Side.FRONT) { mine = false; dialog?.ask(key, if (disk) mark else null) } else notice("背面草稿不送出")
+        "ask", "check", "draw", "hint", "explain" -> if (side == Side.FRONT) { mine = false; dialog?.ask(key, if (disk) mark else null) } else notice(ui.noDraftSend)
         "undo" -> rewind(1)
         "redo" -> rewind(-1)
         "rewind" -> if (amount == 0f) panel = EditorPanel.Rewind else rewind(amount.toInt())
@@ -34,8 +34,12 @@ internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = fa
         "next" -> open(d.book.id,d.number + 1)
         "organize" -> organize()
         "editObject", "source", "saveComponent" -> editSelection(key)
-        in componentNames -> insertComponent(key)
-        "back" -> { dialog?.cancel(); resetSelection(); cursorSeam = null; side = if (side == Side.FRONT) Side.BACK else Side.FRONT }
+        in componentNames(ui) -> insertComponent(key)
+        "back" -> {
+            dialog?.cancel(); resetSelection()
+            cursor = null; cursorSeam = null
+            side = if (side == Side.FRONT) Side.BACK else Side.FRONT
+        }
         "black", "red", "blue", "highlight" -> {
             val color = when (key) { "red" -> InkColors.RED; "blue" -> InkColors.BLUE; "highlight" -> InkColors.HIGHLIGHT; else -> InkColors.BLACK }
             if (selected.isNotEmpty()) {
@@ -47,7 +51,7 @@ internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = fa
         "erase", "partial", "lasso", "pan" -> { resetSelection(); brush = brush.copy(tool = when(key) { "erase" -> Tool.ERASER; "partial" -> Tool.PARTIAL; "pan" -> Tool.PAN; else -> Tool.LASSO }) }
         "line" -> select(relevant)
         "copy" -> commit(Editing.moveInLayer(relevant,10f,18f) { d.fresh("C") })
-        "move" -> { move = true; notice("拖到新的位置") }
+        "move" -> { move = true; notice(ui.dragToMove) }
         "delete", "eraseLine" -> commit(Edit(remove = relevant.map(Item::id), action = "erase"))
         "eraseAI" -> commit(Edit(remove = visible.filter { it.author == Author.AI }.map(Item::id), action = "erase"))
         "keep" -> commit(Edit(answerItems.map { it.retain(true) }, action = "keep"))
@@ -69,12 +73,12 @@ internal fun Notebook.action(key: String, amount: Float = 0f, disk: Boolean = fa
                 "convert", "formula" -> if (o?.kind == "formula") o.body else if (key == "convert") "" else SAMPLE_FORMULA
                 else -> ""
             }
-            renameId = d.book.id; panel = EditorPanel.forCommand(key) ?: return notice("此操作無法使用")
+            renameId = d.book.id; panel = EditorPanel.forCommand(key) ?: return notice(ui.unavailable)
         }
         "mine" -> { mine = !mine; resetSelection() }
         "dark" -> configure(settings.value.copy(dark = !dark))
         "left" -> configure(settings.value.copy(left = !left))
         "paper" -> configure(settings.value.copy(paper = Paper.entries[(paper.ordinal + 1) % Paper.entries.size]))
-        else -> panel = EditorPanel.forCommand(key) ?: return notice("此操作無法使用")
+        else -> panel = EditorPanel.forCommand(key) ?: return notice(ui.unavailable)
     }
 }

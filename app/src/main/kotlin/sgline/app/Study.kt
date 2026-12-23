@@ -18,8 +18,8 @@ import sgline.store.PageLog
 internal fun Notebook.jump(book: String, number: Int, id: String) = open(book, number, id)
 
 internal fun Notebook.organize() {
-    val d = doc ?: return notice("請先開啟筆記")
-    if (side == Side.BACK) return notice("草稿不參與整理")
+    val d = doc ?: return notice(ui.openBookFirst)
+    if (side == Side.BACK) return notice(ui.noDraftReview)
     organizePage(d.book.id, d.number, selected.map { it.id }.toSet())
 }
 
@@ -32,14 +32,14 @@ private fun Notebook.organizePage(book: String, number: Int, ids: Set<String>) {
             doc?.awaitSaved()
             val source = withContext(storage) {
                 val info = library.open(book)
-                require(!info.trashed && number in 1..info.pages) { "找不到原頁" }
+                require(!info.trashed && number in 1..info.pages) { ui.noSource }
                 PageLog(library.page(book, number)).readPage().exportable().filter {
                     ids.isEmpty() || it.id in ids || it.targetId() in ids
                 }
             }
-            check(source.isNotEmpty()) { "沒有可整理的正面內容" }
+            check(source.isNotEmpty()) { ui.emptyReview }
             val draft = withContext(Dispatchers.Default) {
-                val layout = Notes.organize(mapOf(number to Page(source))) { prefix -> "$prefix${UUID.randomUUID()}" }
+                val layout = Notes.organize(mapOf(number to Page(source)), ui) { prefix -> "$prefix${UUID.randomUUID()}" }
                 val lines = source.filterIsInstance<Stroke>().filter { it.author == Author.USER }.groupBy(Item::targetId)
                 layout.copy(put = layout.put.map { item ->
                     if (item !is Obj || item.kind != "source") return@map item
@@ -50,7 +50,7 @@ private fun Notebook.organizePage(book: String, number: Int, ids: Set<String>) {
                     item.copy(kind = "image", body = name)
                 })
             }
-            check(draft.put.isNotEmpty()) { "沒有可整理的正面內容" }
+            check(draft.put.isNotEmpty()) { ui.emptyReview }
             withContext(storage) {
                 val n = library.open(book).pages + 1
                 library.ensurePage(book, n)
@@ -59,7 +59,7 @@ private fun Notebook.organizePage(book: String, number: Int, ids: Set<String>) {
             }
         } finally { busy = false }
         open(book, newNumber)
-        notice("整理稿已另存，長按內容可回原頁")
+        notice(ui.draftSaved)
     }
 }
 

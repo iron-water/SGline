@@ -44,8 +44,8 @@ class EditorShellTest {
         fun awaitText(label: String) = compose.waitUntil(5_000) {
             compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
         }
-        awaitText("重試")
-        compose.onNodeWithText("重試").performClick()
+        awaitText("重试")
+        compose.onNodeWithText("重试").performClick()
         awaitText("元件一")
         compose.onNodeWithText("元件一").assertIsDisplayed()
         assertEquals(2, reads.get())
@@ -92,7 +92,7 @@ class EditorShellTest {
             }
         }
         val pinned = compose.onNodeWithText("釘住的問題").fetchSemanticsNode().boundsInRoot
-        val sheet = compose.onNodeWithContentDescription("A4 書寫區").fetchSemanticsNode().boundsInRoot
+        val sheet = compose.onNodeWithContentDescription("A4 书写区").fetchSemanticsNode().boundsInRoot
         assertTrue("Pin must follow the active page", sheet.contains(pinned.center))
         compose.runOnIdle { state.value = state.value.copy(diskEnabled = false, panel = EditorPanel.Disk) }
         compose.runOnIdle { assertEquals(EditorPanel.None, state.value.panel) }

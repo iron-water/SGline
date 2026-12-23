@@ -21,7 +21,7 @@ class EditorIndexTest {
     private val ink = Stroke("S1", listOf(Pt(20f, 8f)), line = "L1")
 
     @Test fun sixDrawerRoutesAndMenuShortcutLeaveModalCommandsAlone() {
-        assertEquals(listOf("頁面", "目錄", "筆記本", "搜尋", "問答", "更多"), DrawerPage.entries.map { it.title })
+        assertEquals(listOf("页面", "目录", "笔记本", "搜索", "问答", "更多"), DrawerPage.entries.map { it.label(sgline.app.i18n.UiLanguage.Chinese) })
         for (page in DrawerPage.entries) assertEquals(page, DrawerPage.from(page.panel))
         assertEquals(DrawerPage.Pages, DrawerPage.from(EditorPanel.Menu))
         assertNull(DrawerPage.from(EditorPanel.Correct))

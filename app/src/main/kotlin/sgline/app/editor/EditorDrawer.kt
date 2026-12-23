@@ -1,5 +1,6 @@
 package sgline.app.editor
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,7 +83,7 @@ internal fun EditorDrawer(
         // An edge-to-edge pen stroke must never start a drawer swipe.
         gesturesEnabled = drawer.isOpen && requested != null,
         drawerContent = {
-            ModalDrawerSheet(Modifier.width(360.dp).fillMaxHeight(), windowInsets = WindowInsets(0, 0, 0, 0)) {
+            ModalDrawerSheet(Modifier.width(420.dp).fillMaxHeight(), windowInsets = WindowInsets(0, 0, 0, 0)) {
                 if (requested != null || drawer.isOpen || drawer.isAnimationRunning) {
                     DrawerContents(nav, state, requested ?: last)
                 }
@@ -94,15 +95,16 @@ internal fun EditorDrawer(
 
 @Composable
 private fun DrawerContents(nav: EditorNavigation, state: EditorState, tab: DrawerPage) {
+    val ui = LocalUiLanguage.current
     val colors = MaterialTheme.colorScheme
     var query by rememberSaveable(nav.book.id) { mutableStateOf("") }
-    val index = key(nav.library, nav.book.id, nav.book.pages, nav.number) {
+    val index = key(nav.library, nav.book.id, nav.book.pages, nav.number, ui) {
         var snapshot by remember { mutableStateOf<BookIndexSnapshot?>(null) }
         val needed = tab == DrawerPage.Outline || (tab == DrawerPage.Answers && state.side == Side.FRONT)
         LaunchedEffect(needed) {
             if (needed && snapshot == null) {
                 snapshot = withContext(Dispatchers.IO) {
-                    BookIndexSnapshot.read(nav.book.pages, nav.number) { number ->
+                    BookIndexSnapshot.read(nav.book.pages, nav.number, ui) { number ->
                         ensureActive()
                         PageLog(nav.library.page(nav.book.id, number)).readPage()
                     }
@@ -113,13 +115,13 @@ private fun DrawerContents(nav: EditorNavigation, state: EditorState, tab: Drawe
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = SGlineSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Text(nav.book.title.ifBlank { "未命名" }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            Text(nav.book.title.ifBlank { ui.untitled }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            TextButton(onClick = { nav.panel(EditorPanel.None) }) { Text("關閉") }
+            TextButton(onClick = { nav.panel(EditorPanel.None) }) { Text(ui.close) }
         }
         HorizontalDivider()
         Row(Modifier.weight(1f)) {
-            Column(Modifier.width(84.dp).fillMaxHeight().verticalScroll(rememberScrollState())
+            Column(Modifier.width(if (ui == sgline.app.i18n.UiLanguage.English) 104.dp else 84.dp).fillMaxHeight().verticalScroll(rememberScrollState())
                 .padding(SGlineSpacing.xs), verticalArrangement = Arrangement.spacedBy(SGlineSpacing.xs)) {
                 for (page in DrawerPage.entries) {
                     val active = tab == page
@@ -127,7 +129,7 @@ private fun DrawerContents(nav: EditorNavigation, state: EditorState, tab: Drawe
                         .background(if (active) colors.secondaryContainer else colors.surfaceContainerLow)
                         .sgSelectable(selected = active, role = Role.Tab) { nav.panel(page.panel) },
                         contentAlignment = Alignment.Center) {
-                        Text(page.title, style = MaterialTheme.typography.labelLarge,
+                        Text(page.label(ui), style = MaterialTheme.typography.labelLarge,
                             color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
                     }
@@ -135,15 +137,15 @@ private fun DrawerContents(nav: EditorNavigation, state: EditorState, tab: Drawe
             }
             VerticalDivider()
             AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(), transitionSpec = {
-                fadeIn(SGlineMotion.tween()) togetherWith fadeOut(SGlineMotion.tween(SGlineMotion.Fast))
-            }, label = "側欄分頁") { page ->
+                fadeIn(SGlineMotion.enter()) togetherWith fadeOut(SGlineMotion.tween(SGlineMotion.Exit))
+            }, label = "drawerPage") { page ->
                 when (page) {
                     DrawerPage.Pages -> PageList(nav)
                     DrawerPage.Outline -> BookIndex(nav, index, answers = false)
                     DrawerPage.Books -> NotebookList(nav)
                     DrawerPage.Search -> QuickSearch(nav, query) { query = it }
                     DrawerPage.Answers -> if (state.side == Side.BACK) {
-                        DrawerRow("回到正面查看問答") { nav.command("back") }
+                        DrawerRow(ui.seeAnswers) { nav.command("back") }
                     } else BookIndex(nav, index, answers = true, active = state.answer.firstOrNull()?.qa)
                     DrawerPage.More -> MoreActions(nav, state)
                 }
@@ -178,10 +180,11 @@ private fun Hint(text: String) {
 
 @Composable
 private fun PageList(nav: EditorNavigation) {
+    val ui = LocalUiLanguage.current
     val scroll = rememberLazyGridState(initialFirstVisibleItemIndex = (nav.number - 2).coerceAtLeast(0))
     val colors = LocalSGlineColors.current
     Column(Modifier.fillMaxSize()) {
-        DrawerRow("新增一頁", "共 ${nav.book.pages} 頁") { nav.command("newPage") }
+        DrawerRow(ui.addPage, ui.pagesCount(nav.book.pages)) { nav.command("newPage") }
         HorizontalDivider()
         LazyVerticalGrid(columns = GridCells.Adaptive(104.dp), modifier = Modifier.weight(1f), state = scroll,
             contentPadding = PaddingValues(SGlineSpacing.sm), verticalArrangement = Arrangement.spacedBy(SGlineSpacing.sm),
@@ -204,7 +207,7 @@ private fun PageList(nav: EditorNavigation) {
                     .padding(SGlineSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
                     PagePreview(page, colors, Modifier.fillMaxWidth().aspectRatio(PAGE_W / PAGE_H)
                         .clip(MaterialTheme.shapes.small), maxWidthPx = 320)
-                    Text("第 $n 頁", Modifier.padding(top = SGlineSpacing.xs), style = MaterialTheme.typography.labelMedium,
+                    Text(ui.page(n), Modifier.padding(top = SGlineSpacing.xs), style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (here) FontWeight.Bold else FontWeight.Normal)
                 }
             }
@@ -214,6 +217,7 @@ private fun PageList(nav: EditorNavigation) {
 
 @Composable
 private fun NotebookList(nav: EditorNavigation) {
+    val ui = LocalUiLanguage.current
     val books by produceState<List<Book>?>(null, nav.library) {
         value = try {
             withContext(Dispatchers.IO) { nav.library.list().filterNot(Book::trashed) }
@@ -224,13 +228,13 @@ private fun NotebookList(nav: EditorNavigation) {
         }
     }
     LazyColumn(Modifier.fillMaxSize()) {
-        item { DrawerRow("回到書架") { nav.command("shelf") } }
-        item { DrawerRow("新增筆記本") { nav.open(null, null) } }
-        if (books == null) item { Hint("讀取筆記本…") }
-        if (books?.isEmpty() == true) item { Hint("無法讀取筆記本清單。") }
+        item { DrawerRow(ui.backShelf) { nav.command("shelf") } }
+        item { DrawerRow(ui.newNotebook) { nav.open(null, null) } }
+        if (books == null) item { Hint(ui.readingBooks) }
+        if (books?.isEmpty() == true) item { Hint(ui.bookListError) }
         items(books.orEmpty(), key = Book::id) { book ->
             val here = book.id == nav.book.id
-            DrawerRow(book.title.ifBlank { "未命名" }, "${book.pages} 頁", here) {
+            DrawerRow(book.title.ifBlank { ui.untitled }, ui.pagesCount(book.pages), here) {
                 if (here) nav.panel(EditorPanel.None) else nav.open(book.id, null)
             }
         }
@@ -239,17 +243,18 @@ private fun NotebookList(nav: EditorNavigation) {
 
 @Composable
 private fun BookIndex(nav: EditorNavigation, index: BookIndexSnapshot?, answers: Boolean, active: String? = null) {
+    val ui = LocalUiLanguage.current
     if (index == null) {
-        Hint("正在讀取正面內容…")
+        Hint(ui.readingFront)
         return
     }
     val current = nav.currentPage()
     val rows = remember(index, current, answers) { index.rows(current, answers) }
     LazyColumn(Modifier.fillMaxSize()) {
-        if (index.failed > 0) item { Hint("${index.failed} 頁讀取失敗") }
-        if (rows.isEmpty()) item { Hint(if (answers) "這本筆記還沒有問答。" else "尚無可列入目錄的正面內容。") }
+        if (index.failed > 0) item { Hint(ui.failedPages(index.failed)) }
+        if (rows.isEmpty()) item { Hint(if (answers) ui.emptyAnswers else ui.emptyOutline) }
         items(rows) { row ->
-            val detail = if (answers) "第 ${row.number} 頁 · ${row.answer}" else "第 ${row.number} 頁"
+            val detail = if (answers) "${ui.page(row.number)} · ${row.answer}" else ui.page(row.number)
             DrawerRow(row.label, detail, row.number == nav.number && (!answers || row.answer == active)) {
                 if (answers && row.number == nav.number) nav.chooseAnswer(row.answer)
                 else nav.jump(nav.book.id, row.number, row.id)
@@ -260,13 +265,14 @@ private fun BookIndex(nav: EditorNavigation, index: BookIndexSnapshot?, answers:
 
 @Composable
 private fun QuickSearch(nav: EditorNavigation, query: String, onQuery: (String) -> Unit) {
+    val ui = LocalUiLanguage.current
     var hits by remember(query) { mutableStateOf<List<Found>?>(null) }
     var failed by remember(query) { mutableStateOf(false) }
     LaunchedEffect(query, nav.library) {
         if (query.isNotBlank()) {
             delay(250)
             try {
-                hits = withContext(Dispatchers.IO) { Notes.find(nav.library, query, emptyList()) }
+                hits = withContext(Dispatchers.IO) { Notes.find(nav.library, query, emptyList(), ui) }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
@@ -276,16 +282,16 @@ private fun QuickSearch(nav: EditorNavigation, query: String, onQuery: (String) 
     }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(query, { onQuery(it.take(120)) }, Modifier.fillMaxWidth().padding(SGlineSpacing.sm),
-            singleLine = true, label = { Text("搜尋筆記與公式") })
-        TextButton(onClick = { nav.command("search") }) { Text("手寫與全頁搜尋") }
+            singleLine = true, label = { Text(ui.searchNotes) })
+        TextButton(onClick = { nav.command("search") }) { Text(ui.fullSearch) }
         LazyColumn(Modifier.weight(1f)) {
-            if (failed) item { Hint("搜尋未完成。") }
-            else if (query.isNotBlank() && hits == null) item { Hint("正在搜尋…") }
-            if (hits?.isEmpty() == true) item { Hint("沒有相符的正面內容。") }
+            if (failed) item { Hint(ui.searchIncomplete) }
+            else if (query.isNotBlank() && hits == null) item { Hint(ui.searching) }
+            if (hits?.isEmpty() == true) item { Hint(ui.noFrontMatch) }
             items(hits.orEmpty()) { result ->
                 val hit = result.hit
-                val location = result.title.ifBlank { "未命名" }
-                DrawerRow(hit.snippet, "$location · 第 ${hit.number} 頁") { nav.jump(hit.book, hit.number, hit.id) }
+                val location = result.title.ifBlank { ui.untitled }
+                DrawerRow(hit.snippet, "$location · ${ui.page(hit.number)}") { nav.jump(hit.book, hit.number, hit.id) }
             }
         }
     }
@@ -293,36 +299,37 @@ private fun QuickSearch(nav: EditorNavigation, query: String, onQuery: (String) 
 
 @Composable
 private fun MoreActions(nav: EditorNavigation, state: EditorState) {
+    val ui = LocalUiLanguage.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         @Composable fun action(label: String, key: String) = DrawerRow(label) { nav.command(key) }
-        action("回到書架", "shelf")
-        action("課程", "courses")
-        action("設定", "settings")
-        if (state.side == Side.FRONT) action("整理成一頁", "organize")
+        action(ui.backShelf, "shelf")
+        action(ui.courses, "courses")
+        action(ui.settings, "settings")
+        if (state.side == Side.FRONT) action(ui.makeDraft, "organize")
         HorizontalDivider()
-        if (state.diskEnabled) action("圓盤", "disk")
-        action("圓盤全部功能", "diskMenu")
-        action("倒帶", "rewind")
-        action("局部橡皮", "partial")
-        action("平移與縮放", "pan")
+        if (state.diskEnabled) action(ui.disk, "disk")
+        action(ui.allTools, "diskMenu")
+        action(ui.rewind, "rewind")
+        action(ui.partialEraser, "partial")
+        action(ui.panZoom, "pan")
         if (state.side == Side.FRONT) {
-            action("釘住題目", "pin")
+            action(ui.pinProblem, "pin")
             val paper = when (state.paper) {
-                Paper.DOTS -> "點陣"
-                Paper.GRID -> "方格"
-                Paper.LINES -> "橫線"
-                Paper.PLAIN -> "空白"
+                Paper.DOTS -> ui.dots
+                Paper.GRID -> ui.grid
+                Paper.LINES -> ui.ruled
+                Paper.PLAIN -> ui.plain
             }
-            action("切換紙張 · $paper", "paper")
+            action(ui.switchPaper(paper), "paper")
         }
-        action(if (state.dark) "淺色模式" else "深色模式", "dark")
-        action(if (state.left) "改用右手" else "改用左手", "left")
+        action(if (state.dark) ui.lightMode else ui.darkMode, "dark")
+        action(if (state.left) ui.rightHanded else ui.leftHanded, "left")
         HorizontalDivider()
         if (state.side == Side.FRONT) {
-            action("傳到電腦", "transfer")
-            action("匯出 PDF", "pdf")
-            action("匯出 Markdown", "md")
+            action(ui.toComputer, "transfer")
+            action(ui.exportPdf, "pdf")
+            action(ui.exportMd, "md")
         }
-        action("指定自動備份資料夾", "backup")
+        action(ui.backupFolder, "backup")
     }
 }

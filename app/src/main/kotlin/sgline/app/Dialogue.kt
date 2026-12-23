@@ -1,5 +1,8 @@
 package sgline.app
 
+import sgline.app.i18n.problem
+import sgline.app.i18n.modelError
+
 import android.content.Context
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -29,6 +32,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
     // must be able to write without running QuickJS or preparing page images.
     @Volatile private var available: Boolean? = null
     private var initialized = false
+    private val ui get() = vm.ui
     private val generation = AtomicLong()
     @Volatile private var closed = false
     private var requestGeneration = 0L
@@ -55,9 +59,9 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
                     else -> e.javaClass.simpleName
                 }
                 android.util.Log.w("SGlineDialogue", "$reason at $site")
-                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice("助理暫停，仍可書寫") } }
+                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice(ui.assistantPaused) } }
             } catch (_: LinkageError) {
-                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice("JS 引擎無法載入，仍可書寫") } }
+                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice(ui.jsFailed) } }
             }
         }
         configure()
@@ -160,7 +164,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
                 ?: items.lastOrNull { it.author == Author.USER && it.targetId() in table }?.targetId()
                 ?: table.keys.lastOrNull()
             if (key == null) {
-                withContext(Dispatchers.Main) { vm.notice("先寫一筆或插入公式，再點問") }
+                withContext(Dispatchers.Main) { vm.notice(ui.writeFirst) }
                 return@submit
             }
             val frame = scene.copy(chosen = key)
@@ -187,7 +191,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
                 val receipt = json("req" to effect.getInt("req"), "id" to effect.getString("id"), "ok" to (error == null), "error" to error?.message)
                 handle(session.event("result", receipt))
             }
-            if (error != null) withContext(Dispatchers.Main) { if (front) vm.notice(error.message ?: "目標已改變") }
+            if (error != null) withContext(Dispatchers.Main) { if (front) vm.notice(ui.problem(error, ui.targetChanged)) }
         }
         for (action in actions) when (action.getString("type")) {
             "cancel" -> model?.cancel()
@@ -288,8 +292,8 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
                     withContext(Dispatchers.Main) {
                         if (front && epoch == generation.get()) when (error) {
                             is MissingKey -> vm.needsKey = true
-                            is ChatException -> vm.notice(error.message ?: "模型連線失敗")
-                            else -> vm.notice("回答未完成，請稍後重試")
+                            is ChatException -> vm.notice(ui.modelError(error))
+                            else -> vm.notice(ui.replyFailed)
                         }
                     }
                 }

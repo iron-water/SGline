@@ -8,11 +8,11 @@ internal fun Notebook.stroke(points: List<Pt>, style: Brush, started: Long, seam
     if (points.isEmpty()) return null
     cursorSeam = seam
     if (move && selected.isNotEmpty()) {
-        if (selected.any { it.seam != seam }) { notice("請在相同紙層內移動"); return null }
+        if (selected.any { it.seam != seam }) { notice(ui.sameLayer); return null }
         val delta = points.last()
         val b = selected.map { it.box }.reduce(Box::union)
         val edit = Editing.moveInLayer(selected, delta.x - b.cx, delta.y - b.cy)
-        if (edit.put.isEmpty()) notice("請移到紙張範圍內") else commit(edit)
+        if (edit.put.isEmpty()) notice(ui.stayOnPaper) else commit(edit)
         return null
     }
     when (style.tool) {
@@ -37,7 +37,7 @@ internal fun Notebook.select(items: List<Item>) {
     resetSelection(); selected = items
     highlight = items.map { it.box }.reduceOrNull(Box::union)
     target = items.firstOrNull()?.targetId()
-    if (items.isEmpty()) notice("沒有選到內容")
+    if (items.isEmpty()) notice(ui.nothingSelected)
 }
 internal fun Notebook.tap(p: Pt, seam: Float? = null): Boolean {
     cursorSeam = seam

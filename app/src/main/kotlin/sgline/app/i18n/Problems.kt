@@ -18,14 +18,17 @@ internal fun UiLanguage.modelError(error: ChatException): String = when (error.s
 internal fun UiLanguage.problem(error: Throwable, fallback: String): String = when (error) {
     is ChatException -> modelError(error)
     else -> when (error.message) {
+        pageChanged, "已切換頁面，請重新選擇要匯入的檔案" -> pageChanged
+        frontFirst, "背面不能釘住題目" -> frontFirst
+        exitReplayError -> exitReplayError
+        noSource -> noSource
+        emptyReview -> emptyReview
         "更换服务地址时请重新输入密钥" -> replaceKey
         "密钥未保存，请检查 Android 密钥库", "密钥未能移除" -> keyStoreError
         "课程已在其他位置更新，请刷新后重试", "课程已更新，请刷新后重试" -> changedCourse
         "请先添加章节或引用正面原稿" -> chooseFront
         "原稿已移除或在回收站中", "原页已移除", "原笔迹已移除或未保留" -> pageLoadFailure
         "存檔失敗，請釋放空間後重試" -> saveFailed
-        "已切換頁面，請重新選擇要匯入的檔案" -> pageChanged
-        "背面不能釘住題目" -> frontFirst
         else -> fallback
     }
 }

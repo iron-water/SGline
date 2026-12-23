@@ -1,5 +1,6 @@
 package sgline.app.editor
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,8 +48,9 @@ internal fun EditorHeader(
     togglePin: () -> Unit,
     clearSelection: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val mode = when {
-        state.savingError -> HeaderMode.Notice("存檔失敗，請釋放空間後重試", true)
+        state.savingError -> HeaderMode.Notice(ui.saveFailed, true)
         state.needsKey && state.side == Side.FRONT -> HeaderMode.ModelSetup
         state.panel == EditorPanel.Correct -> HeaderMode.Correct
         state.aiBusy && state.side == Side.FRONT -> HeaderMode.Streaming
@@ -61,7 +63,7 @@ internal fun EditorHeader(
         val showDisk = state.diskEnabled && maxWidth >= 540.dp
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (mode != HeaderMode.Navigation) {
-                IconButton(onClick = { nav.command("menu") }) { Icon(SGlineIcons.Menu, "側欄") }
+                IconButton(onClick = { nav.command("menu") }) { Icon(SGlineIcons.Menu, ui.sidebar) }
             }
             AnimatedContent(
                 targetState = mode,
@@ -73,78 +75,78 @@ internal fun EditorHeader(
                         (fadeOut(SGlineMotion.tween(SGlineMotion.Exit)) +
                             slideOutVertically(SGlineMotion.tween(SGlineMotion.Exit)) { -direction * it / 4 })
                 },
-                label = "選取操作",
+                label = ui.selectionActions,
             ) { row ->
                 when (row) {
                     HeaderMode.Navigation -> {
                         val title = buildList {
-                            if (state.side == Side.BACK) add("背面草稿 · 不送出、不匯出、不沉澱")
+                            if (state.side == Side.BACK) add(ui.draftSide)
                             else {
-                                if (state.mine) add("只看我寫的")
-                                state.autoEvery?.let { add("主動 · 每 $it 筆") }
+                                if (state.mine) add(ui.onlyMine)
+                                state.autoEvery?.let { add(ui.autoCount(it)) }
                             }
-                            add(nav.book.title.ifBlank { "未命名" })
+                            add(nav.book.title.ifBlank { ui.untitled })
                         }.joinToString("  ·  ")
                         Header(title, nav.number, nav.book.pages, nav.command)
                     }
-                    HeaderMode.ModelSetup -> ContextRow("关闭", { nav.command("dismissNotice") }) {
+                    HeaderMode.ModelSetup -> ContextRow(ui.close, { nav.command("dismissNotice") }) {
                         TextButton(onClick = { nav.command("settings") }) {
-                            Text("去设置配置 AI", color = LocalSGlineColors.current.ai)
+                            Text(ui.configureAi, color = LocalSGlineColors.current.ai)
                         }
                     }
                     is HeaderMode.Notice -> Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.text, Modifier.weight(1f).padding(horizontal = SGlineSpacing.sm),
                             color = if (row.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (!row.error) Command("关闭", "dismissNotice", nav)
+                        if (!row.error) Command(ui.close, "dismissNotice", nav)
                     }
                     HeaderMode.Streaming -> Row(Modifier.fillMaxSize().padding(horizontal = SGlineSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { nav.command("cancelAI") }) { Text("停止回答") }
-                        Text(state.aiPreview().ifBlank { if (state.recorded) "本機回放中…" else "正在回答…" }, Modifier.weight(1f),
+                        TextButton(onClick = { nav.command("cancelAI") }) { Text(ui.stop) }
+                        Text(state.aiPreview().ifBlank { if (state.recorded) ui.replaying else ui.answering }, Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium, color = LocalSGlineColors.current.ai,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    HeaderMode.Correct -> ContextRow("取消", { nav.panel(EditorPanel.None) }) {
-                        Text("輕點正確的行或子式", style = MaterialTheme.typography.bodyMedium)
+                    HeaderMode.Correct -> ContextRow(ui.cancel, { nav.panel(EditorPanel.None) }) {
+                        Text(ui.selectTarget, style = MaterialTheme.typography.bodyMedium)
                     }
-                    is HeaderMode.Selection -> ContextRow("取消選取", clearSelection) {
+                    is HeaderMode.Selection -> ContextRow(ui.deselect, clearSelection) {
                         val front = state.side == Side.FRONT
                         val obj = row.items.filterIsInstance<Obj>().singleOrNull()
-                        if (front) Command("問", "ask", nav)
+                        if (front) Command(ui.ask, "ask", nav)
                         if (obj != null) {
-                            if (obj.kind != "image") Command("編輯", "editObject", nav)
-                            if (obj.source.contains('#')) Command("回原頁", "source", nav)
-                            if (front && obj.kind == "component") Command("存到元件庫", "saveComponent", nav)
+                            if (obj.kind != "image") Command(ui.edit, "editObject", nav)
+                            if (obj.source.contains('#')) Command(ui.goToSource, "source", nav)
+                            if (front && obj.kind == "component") Command(ui.saveComponent, "saveComponent", nav)
                         }
-                        Command("轉公式", "convert", nav)
-                        Command("移動", "move", nav)
-                        Command("複製", "copy", nav)
+                        Command(ui.convert, "convert", nav)
+                        Command(ui.move, "move", nav)
+                        Command(ui.copy, "copy", nav)
                         if (front) {
-                            Command("釘住", "pin", nav)
-                            Command("課程", "courses", nav)
+                            Command(ui.pin, "pin", nav)
+                            Command(ui.courses, "courses", nav)
                         }
-                        Command("刪除", "delete", nav)
+                        Command(ui.delete, "delete", nav)
                     }
-                    is HeaderMode.Answer -> ContextRow("完成", { nav.chooseAnswer("") }) {
-                        TextButton(onClick = { nav.panel(EditorPanel.Qa) }) { Text(if (state.recorded) "本機回放" else "問答") }
+                    is HeaderMode.Answer -> ContextRow(ui.finish, { nav.chooseAnswer("") }) {
+                        TextButton(onClick = { nav.panel(EditorPanel.Qa) }) { Text(if (state.recorded) ui.replay else ui.answers) }
                         val seams = row.items.filter { it.seam != null }
-                        if (seams.isNotEmpty()) Command(if (seams.any { it.folded }) "展開說明" else "收起說明", "fold", nav)
-                        if (row.items.any { !it.kept }) Command("留下", "keep", nav)
-                        Command("改指向", "correct", nav)
-                        Command("刪除回答", "drop", nav)
+                        if (seams.isNotEmpty()) Command(if (seams.any { it.folded }) ui.expandAnswer else ui.collapseAnswer, "fold", nav)
+                        if (row.items.any { !it.kept }) Command(ui.keep, "keep", nav)
+                        Command(ui.retarget, "correct", nav)
+                        Command(ui.deleteAnswer, "drop", nav)
                     }
                 }
             }
             if (state.pin.isNotBlank() && !expanded) {
-                val label = "展開題目"
+                val label = ui.expandPin
                 TextButton(onClick = togglePin, modifier = Modifier.widthIn(max = 124.dp)
                     .semantics { contentDescription = label }) {
                     Text(if (state.pin.startsWith("@asset:")) label else state.pin,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (showDisk) Command("圓盤", "disk", nav)
+            if (showDisk) Command(ui.disk, "disk", nav)
         }
     }
 }

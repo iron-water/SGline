@@ -1,5 +1,7 @@
 package sgline.app
 
+import sgline.app.i18n.problem
+
 import android.app.Application
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
@@ -48,6 +50,7 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
     var pin by mutableStateOf("")
     var ready by mutableStateOf(false)
     var input by mutableStateOf("")
+    val ui get() = settings.value.language
     var message by mutableStateOf("")
     var savingError by mutableStateOf(false)
     var busy by mutableStateOf(false)
@@ -56,7 +59,8 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
     var target by mutableStateOf<String?>(null)
     var selected by mutableStateOf<List<Item>>(emptyList())
     var highlight by mutableStateOf<Box?>(null)
-    var cursor = Pt(260f, 150f)
+    // A toolbar command before first contact must not target a fabricated pen position.
+    var cursor: Pt? = null
     var dialog: Dialogue? = null
     lateinit var objects: Objects
     var renameId = ""
@@ -74,6 +78,10 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
     fun configure(next: Preferences) {
         val old = settings.value
         settings.update(next)
+        if (old.language != next.language) {
+            message = ""
+            if (::objects.isInitialized) objects.language = next.language
+        }
         if (next.idle != old.idle || next.charging != old.charging) CourseJobs.configure(app, next.idle, next.charging)
         if (next.auto != old.auto || next.every != old.every || next.talk != old.talk) dialog?.configure()
     }
@@ -114,8 +122,8 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
     }
     fun task(work: suspend () -> Unit) = viewModelScope.launch {
         try { work() } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { notice(e.message?.take(90) ?: "操作未完成") }
-        catch (_: LinkageError) { notice("此引擎未能載入") }
+        catch (e: Exception) { notice(ui.problem(e, ui.operationFailed)) }
+        catch (_: LinkageError) { notice(ui.engineFailed) }
     }
     fun refresh() {
         val version = ++listVersion
@@ -152,10 +160,11 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
                 }
                 dialog?.close()
                 objects = Objects(app, d.dir)
+                objects.language = ui
                 doc = d; page = d.history.page; pin = d.pinned
                 side = Side.FRONT; mine = false; savingError = false; ready = false; resetSelection()
                 route = AppRoute.Editor; cursorSeam = null; aiPreview = ""; aiBusy = false; needsKey = false
-                cursor = Pt(164f, 104f)
+                cursor = null
                 answer = page.items.lastOrNull { it.qa.isNotBlank() }?.qa.orEmpty()
                 prefs.edit().putString("last", d.book.id).apply()
                 dialog = Dialogue(app, this@Notebook, d)
@@ -165,7 +174,7 @@ internal class Notebook(val app: Application) : AndroidViewModel(app) {
                     if (match?.folded == true) match.seam?.let(::toggleSeam)
                     match?.qa?.takeIf { it.isNotBlank() }?.let { answer = it }
                     val box = Targets.index(visible)[id] ?: visible.firstOrNull { it.id == id }?.box
-                    if (box != null || match != null) flash(match?.targetId() ?: id,box ?: match?.box) else notice("此落點已移除，已開啟原頁")
+                    if (box != null || match != null) flash(match?.targetId() ?: id,box ?: match?.box) else notice(ui.targetGone)
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {

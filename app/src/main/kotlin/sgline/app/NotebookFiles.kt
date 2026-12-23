@@ -16,6 +16,7 @@ import sgline.store.PageLog
 internal fun Notebook.allPages(d: Document) = (1..library.open(d.book.id).pages).map { PageLog(library.page(d.book.id, it)).readPage() }
 internal fun Notebook.archive(d: Document) {
     val style = paper
+    val language = ui
     val snapshot = page
     val backup = backupUri
     val readyToRead = writer.async { d.flush(); !d.failed }
@@ -24,9 +25,9 @@ internal fun Notebook.archive(d: Document) {
         archiveLock.withLock {
             withContext(Dispatchers.IO) { d.log.snapshot() }
             withContext(Dispatchers.IO) {
-                val cache = Objects(app, d.dir)
+                val cache = Objects(app, d.dir).also { it.language = language }
                 val pages = allPages(d)
-                File(d.dir, "note.md").replaceAtomically(Export.markdown(pages, d.book.title).encodeToByteArray())
+                File(d.dir, "note.md").replaceAtomically(Export.markdown(pages, d.book.title, language).encodeToByteArray())
                 val contents = snapshot.exportable()
                 contents.filterIsInstance<Obj>().forEach { runCatching { cache.prepare(it) } }
                 val img = Sheets.render(contents, style) { c, o -> cache.draw(c, o, false) }
@@ -35,7 +36,7 @@ internal fun Notebook.archive(d: Document) {
                 library.preview(d.book.id, d.number).replaceAtomically(bytes.toByteArray())
             }
             if (doc == null) refresh()
-            if (!backup.isNullOrEmpty()) withContext(Dispatchers.IO) { Backup.sync(app, Uri.parse(backup), d.dir) }
+            if (!backup.isNullOrEmpty()) withContext(Dispatchers.IO) { Backup.sync(app, Uri.parse(backup), d.dir, language) }
         }
     }
 }
@@ -57,7 +58,8 @@ internal fun Notebook.pin(value: String) {
 internal fun Notebook.insert(kind: String, body: String) = task { insertNow(kind, body) }
 internal suspend fun Notebook.insertNow(kind: String, body: String) {
     val d = checkNotNull(doc)
-    val at = cursor; val face = side; val cache = objects
+    val at = cursor ?: Pt(164f, 104f)
+    val face = side; val cache = objects
     require(kind != "text" || body.isNotBlank())
     withContext(Dispatchers.Main.immediate) {
         val (width,height) = withContext(Dispatchers.Default) {
@@ -68,7 +70,7 @@ internal suspend fun Notebook.insertNow(kind: String, body: String) {
                 else -> 460f to 198f
             }
         }
-        check(doc === d && face == side) { "頁面已改變，請重新插入" }
+        check(doc === d && face == side) { ui.pageChanged }
         val x = (at.x - width / 2f).coerceIn(14f, PAGE_W - width - 14f)
         val y = (at.y + 14f).coerceIn(12f, PAGE_H - height - 12f)
         val initial = Box(x,y,x+width,y+height)
@@ -76,7 +78,7 @@ internal suspend fun Notebook.insertNow(kind: String, body: String) {
         val pos = if (base.none { it.box.intersects(initial) }) initial else Targets.blank(base, initial, width, height) ?: initial
         val item = Obj(d.fresh(when(kind) { "formula" -> "F"; "image", "plot", "figure" -> "P"; else -> "C" }), kind, pos, body, side = face)
         withContext(Dispatchers.Default) { cache.prepare(item) }
-        check(doc === d && face == side) { "頁面已改變，請重新插入" }
+        check(doc === d && face == side) { ui.pageChanged }
         commit(Edit(listOf(item), action = if (kind == "image") "asset" else "insert"))
         cursor = Pt(pos.cx, pos.bottom)
         flash(item.id, pos)
@@ -104,7 +106,7 @@ internal fun Notebook.importFile(uri: Uri?) = task {
         dialog?.cancel()
         recorded = true
         dialog?.configure()
-        notice("已選用本機回放")
+        notice(ui.recordSelected)
     } else {
         val images = withContext(Dispatchers.IO) { Export.importAsset(app, uri, File(d.dir,"assets")) }
         target.checkCurrent(doc, side)
@@ -123,14 +125,14 @@ internal suspend fun Notebook.placeImages(names: List<String>, pinned: Boolean) 
     insertNow("image", names.first())
     if (names.size > 1) {
         d.appendImages(library, names.drop(1), face)
-        if (doc === d) notice("另 ${names.size - 1} 頁已附在末尾")
+        if (doc === d) notice(ui.appended(names.size - 1))
     }
 }
 internal fun Notebook.sample() = task {
     dialog?.cancel()
     withContext(Dispatchers.IO) {
         val file = File(app.filesDir, "response.json")
-        check(!file.exists() || file.delete()) { "無法退出回放，請稍後重試" }
+        check(!file.exists() || file.delete()) { ui.exitReplayError }
     }
     recorded = false
     dialog?.configure()
@@ -138,13 +140,14 @@ internal fun Notebook.sample() = task {
 internal fun Notebook.export(uri: Uri, kind: String) = task {
     val d = doc ?: return@task
     val style = paper
-    require(side == Side.FRONT) { "請先翻回正面" }
+    val language = ui
+    require(side == Side.FRONT) { ui.frontFirst }
     d.awaitSaved()
     withContext(Dispatchers.IO) {
         requireNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { out ->
-            if (kind == "md") out.write(Export.markdown(allPages(d), d.book.title).encodeToByteArray())
+            if (kind == "md") out.write(Export.markdown(allPages(d), d.book.title, language).encodeToByteArray())
             else {
-                val cache = Objects(app, d.dir)
+                val cache = Objects(app, d.dir).also { it.language = language }
                 Export.pdfPages(out) { consume ->
                     for (number in 1..library.open(d.book.id).pages) {
                         val p = PageLog(library.page(d.book.id, number)).readPage()
@@ -157,5 +160,5 @@ internal fun Notebook.export(uri: Uri, kind: String) = task {
             }
         }
     }
-    notice("已匯出正面與留下的回答")
+    notice(ui.exported)
 }

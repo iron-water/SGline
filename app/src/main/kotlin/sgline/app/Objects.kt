@@ -1,5 +1,6 @@
 package sgline.app
 
+import sgline.app.i18n.UiLanguage
 import android.content.Context
 import android.graphics.*
 import android.text.Layout
@@ -20,6 +21,7 @@ internal const val SAMPLE_FORMULA = "\\int_0^1 x^n\\,dx = \\frac{1}{n+1} \\longr
 
 /** Expensive layout and decoding are prepared on a worker. draw() only consumes ready assets. */
 internal class Objects(private val context: Context, private val dir: File) {
+    @Volatile var language = UiLanguage.Chinese
     val custom by lazy { Custom(File(context.filesDir,"components"), formula = ::formula, image = ::image) }
     private val typeface by lazy { Typeface.create(context.resources.getFont(R.font.noto_sans_sc), 400, false) }
     private val engine by lazy { FormulaEngine(context) }
@@ -45,7 +47,9 @@ internal class Objects(private val context: Context, private val dir: File) {
                 if (paragraphs[o to dark] != null) continue
                 val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 15f; color = ink(o, dark); typeface = this@Objects.typeface }
                 val layout = StaticLayout.Builder.obtain(o.body, 0, o.body.length, p, o.box.width.toInt().coerceIn(1, 595))
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(2f, 1f).build()
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setIncludePad(false)
+                    .setLineSpacing(2f, 1f).build()
                 paragraphs.put(o to dark, layout)
             }
         }
@@ -82,9 +86,9 @@ internal class Objects(private val context: Context, private val dir: File) {
                     val s = min(b.width / image.width, b.height / image.height)
                     c.drawBitmap(image, null, RectF(0f, 0f, image.width * s, image.height * s), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
-                "plot", "figure", "mindmap" -> Graphs.draw(c, o, dark)
+                "plot", "figure", "mindmap" -> Graphs.draw(c, o, dark, language)
                 "choice", "fill", "steps" -> Quiz.draw(c, o, dark)
-                "component" -> custom.draw(c, o, dark)
+                "component" -> custom.draw(c, o, dark, language)
                 else -> paragraphs[o to dark]?.draw(c)
             }
         } finally { c.restoreToCount(saved) }

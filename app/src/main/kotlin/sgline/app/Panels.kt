@@ -1,5 +1,6 @@
 package sgline.app
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +100,7 @@ private fun Notebook.bindEditor(document: Document): EditorPaper {
             val page = PageLog(library.page(bookId, number)).readPage()
             val items = page.visible(Side.FRONT, onlyMine).filter { it.seam == null }
             // The neighbor must not evict prepared ink-page assets from the active page cache.
-            val adjacent = Objects(app, document.dir)
+            val adjacent = Objects(app, document.dir).also { it.language = cache.language }
             for (obj in items.filterIsInstance<Obj>()) {
                 try {
                     adjacent.prepare(obj)
@@ -117,10 +118,11 @@ private fun Notebook.bindEditor(document: Document): EditorPaper {
 
 @Composable
 internal fun Panel(vm: Notebook, command: (String) -> Unit, close: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val panel = vm.panel
     val front = vm.side == Side.FRONT
     when (panel) {
-        EditorPanel.Insert -> InsertOptions(front, componentNames, command, close)
+        EditorPanel.Insert -> InsertOptions(front, componentNames(ui), command, close)
         EditorPanel.AskOptions -> AskOptions(front, vm.aiBusy, vm.mine, vm.recorded, command, close)
         EditorPanel.CustomLibrary -> ComponentLibraryPanel(vm, close)
         EditorPanel.Width -> WidthDialog(vm.brush.width, close) { mm -> vm.action("width", mm) }
@@ -154,7 +156,7 @@ private fun Notebook.saveInput(panel: EditorPanel, data: String) {
                     panel == EditorPanel.FillAnswer && obj.kind == "component" -> cache.custom.fill(obj, part, data)
                     panel == EditorPanel.FillAnswer -> Quiz.fill(obj, data)
                     else -> {
-                        if (obj.kind in componentNames) org.json.JSONObject(data)
+                        if (obj.kind in componentNames(ui)) org.json.JSONObject(data)
                         obj.copy(body = data)
                     }
                 }
@@ -166,6 +168,7 @@ private fun Notebook.saveInput(panel: EditorPanel, data: String) {
 
 @Composable
 private fun ComponentLibraryPanel(vm: Notebook, close: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val document = vm.doc ?: return
     val face = vm.side
     val cache = vm.objects
@@ -178,7 +181,7 @@ private fun ComponentLibraryPanel(vm: Notebook, close: () -> Unit) {
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
-                    vm.notice("無法讀取元件，請重新選擇。")
+                    vm.notice(ui.pickAgain)
                     return@task
                 }
                 if (vm.doc === document && vm.side == face) vm.insertNow("component", body)

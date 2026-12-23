@@ -1,5 +1,6 @@
 package sgline.app
 
+import sgline.app.i18n.UiLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sgline.app.graphs.Graphs
@@ -7,18 +8,19 @@ import sgline.app.quiz.Quiz
 import sgline.app.route.EditorPanel
 import sgline.scene.*
 
-internal val componentNames = linkedMapOf("choice" to "選擇題", "fill" to "填空題", "steps" to "分步提示", "plot" to "函數圖", "figure" to "幾何圖", "mindmap" to "思維導圖", "component" to "自製元件")
+internal fun componentNames(ui: UiLanguage) = linkedMapOf("choice" to ui.choice, "fill" to ui.fill, "steps" to ui.steps, "plot" to ui.plot, "figure" to ui.figure, "mindmap" to ui.mindMap, "component" to ui.custom)
 
 internal fun Notebook.insertComponent(kind: String) {
     val d = doc ?: return
     val cache = objects
     val face = side
+    val language = ui
     task {
         val data = withContext(Dispatchers.Default) {
             when (kind) {
-                "choice", "fill", "steps" -> Quiz.sample(kind)
-                "component" -> cache.custom.sample()
-                else -> Graphs.sample(kind)
+                "choice", "fill", "steps" -> Quiz.sample(kind, language)
+                "component" -> cache.custom.sample(language)
+                else -> Graphs.sample(kind, language)
             }
         }
         if (doc === d && face == side) insert(kind,data)
@@ -74,8 +76,8 @@ internal fun Notebook.editSelection(what: String) {
         "editObject" -> { editing = obj; input = obj.body; panel = EditorPanel.EditObject }
         "saveComponent" -> if (side == Side.FRONT && obj.kept) task {
             val name = withContext(Dispatchers.IO) { cache.custom.save(obj) }
-            notice("已存到元件庫 · $name")
-        } else notice("只能儲存正面已留下的元件")
+            notice(ui.savedComponent(name))
+        } else notice(ui.keepFirst)
         "source" -> {
             val page = obj.source.substringBefore('#').toIntOrNull() ?: return
             jump(doc?.book?.id ?: return, page, obj.source.substringAfter('#'))
