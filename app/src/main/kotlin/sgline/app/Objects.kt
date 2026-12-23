@@ -7,6 +7,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.LruCache
 import sgline.app.custom.Custom
+import sgline.app.design.PaperColors
 import sgline.app.graphs.Graphs
 import sgline.app.quiz.Quiz
 import sgline.math.Formula
@@ -15,16 +16,12 @@ import sgline.scene.*
 import java.io.File
 import kotlin.math.min
 
-internal const val AI_INK = 0xff00725a.toInt()
-internal const val BLUE = 0xff2854bd.toInt()
-internal const val BLACK = 0xff202124.toInt()
-internal const val RED = 0xffbb3038.toInt()
-internal const val YELLOW = 0x77ffd33c
 internal const val SAMPLE_FORMULA = "\\int_0^1 x^n\\,dx = \\frac{1}{n+1} \\longrightarrow 0"
 
 /** Expensive layout and decoding are prepared on a worker. draw() only consumes ready assets. */
 internal class Objects(private val context: Context, private val dir: File) {
-    val custom by lazy { Custom(File(context.filesDir,"components"), formula = ::formula) }
+    val custom by lazy { Custom(File(context.filesDir,"components"), formula = ::formula, image = ::image) }
+    private val typeface by lazy { Typeface.create(context.resources.getFont(R.font.noto_sans_sc), 400, false) }
     private val engine by lazy { FormulaEngine(context) }
     private val formulas = LruCache<String, Formula>(96)
     private val images = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
@@ -36,12 +33,7 @@ internal class Objects(private val context: Context, private val dir: File) {
         if (name != File(name).name || name.isBlank()) return null
         return images[name] ?: BitmapFactory.decodeFile(File(dir, "assets/$name").path)?.also { images.put(name, it) }
     }
-    private fun ink(o: Obj, dark: Boolean): Int = when {
-        o.author == Author.AI && !o.kept -> if (dark) 0xff80cbae.toInt() else 0xff438a74.toInt()
-        o.author == Author.AI -> if (dark) 0xff65dfaf.toInt() else AI_INK
-        dark -> Color.WHITE
-        else -> BLACK
-    }
+    private fun ink(o: Obj, dark: Boolean) = PaperColors.forMode(dark).ink(o)
     fun prepare(o: Obj) {
         when (o.kind) {
             "formula" -> formula(o.body)
@@ -51,7 +43,7 @@ internal class Objects(private val context: Context, private val dir: File) {
             "component" -> custom.prepare(o)
             else -> for (dark in listOf(false, true)) {
                 if (paragraphs[o to dark] != null) continue
-                val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 15f; color = ink(o, dark) }
+                val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 15f; color = ink(o, dark); typeface = this@Objects.typeface }
                 val layout = StaticLayout.Builder.obtain(o.body, 0, o.body.length, p, o.box.width.toInt().coerceIn(1, 595))
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(2f, 1f).build()
                 paragraphs.put(o to dark, layout)

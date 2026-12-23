@@ -168,14 +168,15 @@ object Quiz {
         }
     }
 
-    private fun color(tone: Tone, dark: Boolean): Int = when (tone) {
-        Tone.INK -> if (dark) 0xffe6e8ea.toInt() else 0xff202124.toInt()
-        Tone.MUTED -> if (dark) 0xff9aa0a6.toInt() else 0xff5f6368.toInt()
-        Tone.LINE -> if (dark) 0xff4c5158.toInt() else 0xffc9ced4.toInt()
-        Tone.SURFACE -> if (dark) 0xff2b2f33.toInt() else 0xfff4f6f8.toInt()
-        Tone.ACCENT -> if (dark) 0xffeeeeee.toInt() else 0xff222222.toInt()
-        Tone.ACCENT_SOFT -> if (dark) 0x22ffffff else 0x14000000
-        Tone.ON_ACCENT -> if (dark) 0xff181818.toInt() else 0xffffffff.toInt()
+    private fun color(tone: Tone, dark: Boolean): Int = with(sgline.app.design.PaperColors.forMode(dark)) {
+        when (tone) {
+            Tone.INK, Tone.ACCENT -> foreground
+            Tone.MUTED -> muted
+            Tone.LINE -> line
+            Tone.SURFACE -> surface
+            Tone.ACCENT_SOFT -> selection
+            Tone.ON_ACCENT -> paper
+        }
     }
 
     // ── 編號與命中 ──────────────────────────────────────────────────────────

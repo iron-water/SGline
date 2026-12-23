@@ -6,7 +6,12 @@ import kotlinx.coroutines.channels.Channel
 import org.json.JSONArray
 import org.json.JSONObject
 import sgline.ai.record.Recording
-import sgline.ai.replay.Replay
+import java.util.concurrent.atomic.AtomicLong
+import sgline.ai.network.ChatException
+import sgline.app.settings.AiService
+import sgline.app.settings.MissingKey
+import sgline.app.route.AppRoute
+import sgline.app.courses.courseMemory
 import sgline.ai.session.Session
 import sgline.app.operations.Operations
 import sgline.app.snapshot.Sheets
@@ -19,54 +24,82 @@ internal fun json(vararg pairs: Pair<String, Any?>) = JSONObject().apply { pairs
 internal class Dialogue(private val context: Context, private val vm: Notebook, private val doc: Document) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val session by lazy { Session(context, doc.dir, File(doc.dir, "harness")) }
-    private val replay by lazy { Replay(context) }
+    private val service by lazy { AiService(context) }
+    // Only the event reader starts a journal. A desk with no model and no recording
+    // must be able to write without running QuickJS or preparing page images.
+    @Volatile private var available: Boolean? = null
+    private var initialized = false
+    private val generation = AtomicLong()
+    @Volatile private var closed = false
+    private var requestGeneration = 0L
     private val events = Channel<suspend () -> Unit>(Channel.UNLIMITED)
-    private var model: Job? = null
-    private var timer: Job? = null
+    @Volatile private var model: Job? = null
+    @Volatile private var timer: Job? = null
     private var focus = ""
-    private var verb = "ask"
     private var original = emptyMap<String, Box>()
     private var atRequest = emptyList<Item>()
     private var prepared: Pair<Frame, JSONObject>? = null
     private var prepareJob: Job? = null
     private val objects = vm.objects
     private val recording = File(context.filesDir, "response.json")
-    private val front get() = vm.doc === doc && vm.side == Side.FRONT
+    private val front get() = !closed && vm.doc === doc && vm.side == Side.FRONT && vm.route == AppRoute.Editor
 
     init {
         scope.launch {
             for (work in events) try { work() } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                withContext(Dispatchers.Main) { if (vm.doc === doc) vm.notice("離線助理暫停 · ${e.message?.take(75)}") }
+                val site = e.stackTrace.firstOrNull { it.className.startsWith("sgline.") }
+                val reason = when ((e.cause ?: e).message) {
+                    "JavaScript execution timed out" -> "timeout"
+                    "JavaScript result exceeds the JSON output limit" -> "output-limit"
+                    else -> e.javaClass.simpleName
+                }
+                android.util.Log.w("SGlineDialogue", "$reason at $site")
+                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice("助理暫停，仍可書寫") } }
             } catch (_: LinkageError) {
-                withContext(Dispatchers.Main) { vm.notice("JS 引擎無法載入，仍可書寫") }
+                withContext(Dispatchers.Main) { if (front) { vm.aiBusy = false; vm.aiPreview = ""; vm.notice("JS 引擎無法載入，仍可書寫") } }
             }
-        }
-        submit {
-            handle(session.event("restart"))
-            handle(session.event("page", json("page" to doc.number)))
         }
         configure()
     }
 
     private fun submit(work: suspend () -> Unit) { events.trySend(work) }
     fun close() {
+        closed = true
+        generation.incrementAndGet()
         prepareJob?.cancel()
         model?.cancel()
         timer?.cancel()
-        submit { try { session.event("cancel") } finally { scope.cancel() } }
+        submit { try { if (initialized) session.event("cancel") } finally { scope.cancel() } }
         events.close()
+    }
+    private suspend fun activate(): Boolean {
+        val enabled = recording.isFile || service.configured()
+        available = enabled
+        if (!enabled || closed) {
+            prepared = null
+            return false
+        }
+        if (!initialized) {
+            handle(session.event("restart"))
+            handle(session.event("page", json("page" to doc.number)))
+            initialized = true
+        }
+        return true
     }
     fun configure() {
         val settings = json("auto" to vm.auto, "every" to vm.every, "talk" to vm.talk)
-        submit { handle(session.event("config", settings)) }
+        available = null
+        submit { if (activate()) handle(session.event("config", settings)) }
     }
     fun cancel() {
+        generation.incrementAndGet()
+        vm.aiBusy = false; vm.aiPreview = ""; vm.needsKey = false
         model?.cancel(); timer?.cancel(); prepareJob?.cancel()
-        submit { handle(session.event("cancel")) }
+        submit { prepared = null; if (initialized) handle(session.event("cancel")) }
     }
     fun edited(before: Page, change: Edit) {
-        if (!front) return
+        if (!front || change.action == "fold" || available == false) return
         val removed = before.visible(Side.FRONT).filter { it.id in change.remove }.map(Item::targetId)
         val added = change.put.filter { it.side == Side.FRONT && it.author == Author.USER }
         val count = when {
@@ -75,6 +108,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
             else -> 0
         }
         submit {
+            if (available != true || !front || !initialized) return@submit
             if (removed.isNotEmpty()) handle(session.event("erase", json("lines" to JSONArray(removed))))
             if (added.isNotEmpty()) handle(session.event("ink", json("lines" to JSONArray(added.map(Item::targetId)), "strokes" to count)))
         }
@@ -82,6 +116,7 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
         prepareJob = scope.launch {
             delay(600)
             submit {
+                if (available != true || !initialized) return@submit
                 val scene = current() ?: return@submit
                 val chosen = scene.chosen ?: scene.items.lastOrNull { it.author == Author.USER }?.targetId()
                 val frame = scene.copy(chosen = chosen)
@@ -95,17 +130,27 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
         if (!front) null else Frame(vm.page.visible(Side.FRONT), vm.pin, vm.paper, vm.target)
     }
     private fun index(items: List<Item>) = Targets.index(items) + objects.parts(items)
-    private fun capture(scene: Frame): JSONObject {
+    private fun capture(scene: Frame, cropOnly: Boolean = false): JSONObject {
+        scene.items.filterIsInstance<Obj>().forEach(objects::prepare)
         val table = index(scene.items)
         val recent = scene.chosen?.let { table[it] } ?: scene.items.lastOrNull { it.author == Author.USER }?.box
-        return Sheets.capture(scene.items, table, scene.pinned, doc.number, recent, scene.paper) { canvas, obj -> objects.draw(canvas, obj, false) }
+        return Sheets.captureTarget(scene.items, table, scene.pinned, doc.number, recent, scene.chosen, scene.paper,
+            { canvas, obj -> objects.draw(canvas, obj, false) }, cropOnly)
     }
     fun ask(action: String, cursor: Pt? = null) {
         if (!front) return
-        prepareJob?.cancel()
+        val layer = vm.cursorSeam
+        val epoch = generation.incrementAndGet()
+        model?.cancel(); prepareJob?.cancel()
+        vm.aiPreview = ""; vm.needsKey = false; vm.aiBusy = false
         submit {
+            if (epoch != generation.get()) return@submit
+            if (!activate()) {
+                withContext(Dispatchers.Main) { if (front && epoch == generation.get()) vm.needsKey = true }
+                return@submit
+            }
             val scene = current() ?: return@submit
-            val items = scene.items
+            val items = if (cursor == null) scene.items else scene.items.filter { it.seam == layer && !it.folded }
             val last = items.filterIsInstance<Stroke>().lastOrNull { it.author == Author.USER && it.brush.tool == Tool.PEN }
             val table = index(items)
             val key = scene.chosen?.takeIf { cursor == null && it in table }
@@ -120,9 +165,14 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
             val frame = scene.copy(chosen = key)
             val data = prepared?.takeIf { it.first == frame }?.second ?: capture(frame)
             withContext(Dispatchers.Main) { if (front) vm.flash(key, table[key]) }
-            focus = key; verb = action
-            handle(session.event("ask", json("page" to doc.number, "verb" to verb, "target" to key,
-                "context" to data.optJSONObject("snapshot"), "crop" to data.opt("crop"))))
+            val contextData = data.getJSONObject("snapshot")
+            val query = items.filterIsInstance<Obj>().find { it.id == key.substringBefore('.') }?.body ?: doc.book.title
+            val memory = courseMemory(context, query)
+            if (epoch != generation.get() || current() == null) return@submit
+            focus = key
+            requestGeneration = epoch
+            handle(session.event("ask", json("page" to doc.number, "verb" to action, "target" to key,
+                "context" to contextData.put("course", memory), "crop" to data.opt("crop"))))
         }
     }
     private suspend fun handle(actions: List<JSONObject>) {
@@ -142,13 +192,14 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
             "cancel" -> model?.cancel()
             "timer" -> {
                 timer?.cancel()
+                val epoch = generation.get()
                 timer = scope.launch {
                     delay(action.optLong("ms",600))
                     submit {
                         val scene = current() ?: return@submit
-                        if (!vm.auto) return@submit
+                        if (generation.get() != epoch || !vm.auto || (!recording.isFile && !service.configured())) return@submit
+                        requestGeneration = epoch
                         focus = scene.items.lastOrNull { it.author == Author.USER }?.targetId().orEmpty()
-                        verb = "ask"
                         val capture = capture(scene)
                         session.event("page", json("page" to doc.number, "snapshot" to capture.getJSONObject("snapshot")))
                         handle(session.event("timer", json("id" to action.get("id"), "crop" to capture.opt("crop"))))
@@ -158,46 +209,97 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
             "model" -> start(action)
             "script", "query" -> {
                 val scene = current()
-                val snapshot = scene?.let { capture(it).getJSONObject("snapshot").apply { remove("image") } } ?: JSONObject()
-                val result = if (action.getString("type") == "script") session.runScript(action, snapshot)
-                else vm.query(action, snapshot)
+                val result = when {
+                    scene == null || requestGeneration != generation.get() -> json("req" to action.getInt("req"),
+                        "id" to action.getString("id"), "ok" to false, "error" to "page closed")
+                    action.getString("type") == "script" -> session.runScript(action,
+                        capture(scene).getJSONObject("snapshot").apply { remove("image") })
+                    else -> vm.query(doc, action) { target ->
+                        if (target !in index(scene.items)) null else {
+                            val image = capture(scene.copy(chosen = target), cropOnly = true).opt("crop") as? String
+                            image?.let { json("target" to target, "image" to it, "page" to doc.number) }
+                        }
+                    }
+                }
                 handle(session.event("result", result))
             }
         }
     }
     private suspend fun start(action: JSONObject) {
         val req = action.getInt("id")
+        val epoch = requestGeneration
         val scene = current()
-        if (scene == null || action.optInt("page", doc.number) != doc.number) {
+        if (epoch != generation.get() || scene == null || action.optInt("page", doc.number) != doc.number) {
             session.event("error", json("req" to req, "error" to "page closed")); return
         }
         atRequest = scene.items
         original = index(atRequest)
         if (focus !in original) focus = atRequest.lastOrNull { it.author == Author.USER && it.targetId() in original }?.targetId().orEmpty()
         val target = focus
-        val choice = verb
         model?.cancel()
+        withContext(Dispatchers.Main) { if (front && generation.get() == epoch) { vm.aiBusy = true; vm.aiPreview = "" } }
         model = scope.launch {
+            val running = coroutineContext.job
+            val calls = mutableListOf<JSONObject>()
+            val end = json("req" to req)
             try {
-                val calls = when {
-                    target.isBlank() -> emptyList()
-                    recording.exists() -> Recording.parse(recording.readText(), target)
-                    else -> replay.calls(choice, target)
+                if (epoch != generation.get()) return@launch
+                if (recording.isFile) {
+                    Recording.parse(recording.readText(), target).forEachIndexed { i, call -> calls += call.put("id", "c$i") }
+                } else {
+                    val preview = StringBuilder()
+                    var lastUpdate = 0L
+                    val result = service.request(action.getJSONArray("messages"), action.getJSONArray("tools"), onText = { delta ->
+                        preview.append(delta)
+                        val now = System.nanoTime()
+                        if (now - lastUpdate >= 50_000_000L) {
+                            lastUpdate = now
+                            val text = preview.takeLast(120).toString()
+                            scope.launch(Dispatchers.Main) {
+                                if (front && running.isActive && epoch == generation.get()) vm.aiPreview = text
+                            }
+                        }
+                    }, onCall = { calls += it })
+                    end.put("tokens", result.tokens).put("cachedTokens", result.cachedTokens)
+                    if (calls.isEmpty() && result.text.isNotBlank() && target.isNotBlank()) {
+                        calls += json("name" to "write", "id" to "reply$req",
+                            "arguments" to json("near" to target, "text" to result.text))
+                    }
                 }
-                for ((i, call) in calls.withIndex()) {
-                    delay(if (i == 0) 90 else 170)
-                    submit { handle(session.event("call", call.put("req", req).put("id", "c$i"))) }
-                }
-                submit { handle(session.event("end", json("req" to req, "tokens" to 0))) }
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
+                ensureActive()
+                // A truncated stream must never leave half a tool invocation on paper.
                 submit {
-                    handle(session.event("error", json("req" to req, "error" to error.message)))
-                    withContext(Dispatchers.Main) { if (front) vm.notice("回放失敗 · ${error.message}") }
+                    if (epoch != generation.get() || current() == null) return@submit
+                    try {
+                        for (call in calls) {
+                            if (epoch != generation.get()) return@submit
+                            handle(session.event("call", call.put("req", req)))
+                        }
+                        handle(session.event("end", end))
+                    } finally { clearPreview(epoch, running) }
+                }
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (error: Exception) {
+                submit {
+                    if (epoch != generation.get()) return@submit
+                    try { handle(session.event("error", json("req" to req, "error" to "model unavailable"))) }
+                    finally { clearPreview(epoch, running) }
+                    withContext(Dispatchers.Main) {
+                        if (front && epoch == generation.get()) when (error) {
+                            is MissingKey -> vm.needsKey = true
+                            is ChatException -> vm.notice(error.message ?: "模型連線失敗")
+                            else -> vm.notice("回答未完成，請稍後重試")
+                        }
+                    }
                 }
             }
         }
     }
+
+    private suspend fun clearPreview(epoch: Long, running: Job) = withContext(Dispatchers.Main) {
+        if (front && generation.get() == epoch && model === running) { vm.aiBusy = false; vm.aiPreview = "" }
+    }
+
     private suspend fun land(batch: List<JSONObject>) {
         val scene = current() ?: error("頁面已關閉")
         require(batch.all { it.optInt("page", doc.number) == doc.number }) { "頁碼已改變" }
@@ -225,10 +327,10 @@ internal class Dialogue(private val context: Context, private val vm: Notebook, 
         })
         edit.put.filterIsInstance<Obj>().forEach(objects::prepare)
         withContext(Dispatchers.Main) {
-            require(front && unchanged(vm.page.items)) { "指向的內容已變動" }
+            require(front && requestGeneration == generation.get() && unchanged(vm.page.items)) { "指向的內容已變動" }
             vm.commit(edit, ai = true)
             vm.answer = edit.put.firstOrNull()?.qa.orEmpty()
         }
-        withContext(storage) { check(!doc.failed) { "未能寫入回答" } }
+        withContext(storage) { doc.flush(); check(!doc.failed) { "未能寫入回答" } }
     }
 }

@@ -158,14 +158,10 @@ internal enum class Align { LEFT, CENTER, RIGHT }
 
 private class GraphPaint(val canvas: Canvas, o: Obj, dark: Boolean) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
-    private val ink = when {
-        o.author == Author.AI && !o.kept -> if (dark) 0xff80cbae.toInt() else 0xff438a74.toInt()
-        o.author == Author.AI -> if (dark) 0xff65dfaf.toInt() else 0xff00725a.toInt()
-        dark -> 0xffeeeeee.toInt()
-        else -> 0xff202124.toInt()
-    }
-    private val middle = if (dark) 0xffaeaeae.toInt() else 0xff626262.toInt()
-    private val grid = if (dark) 0xff434343.toInt() else 0xffd4d4d4.toInt()
+    private val colors = sgline.app.design.PaperColors.forMode(dark)
+    private val ink = colors.ink(o)
+    private val middle = colors.muted
+    private val grid = colors.line
 
     fun paint(tone: Tone, width: Float): Paint = pen.apply {
         color = when (tone) {

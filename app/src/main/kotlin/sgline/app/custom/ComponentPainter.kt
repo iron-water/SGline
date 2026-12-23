@@ -22,14 +22,11 @@ internal fun formulaScale(f: Formula, box: Box): Float = minOf(
 )
 
 internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>?, art: ComponentArt) {
-    val foreground = if (dark) 0xffefefef.toInt() else 0xff252525.toInt()
-    val surface = if (dark) 0xff2e2e2e.toInt() else 0xffeeeeee.toInt()
-    val border = if (dark) 0xffaaaaaa.toInt() else 0xff686868.toInt()
-    val ink = when {
-        o.author != Author.AI -> foreground
-        dark -> 0xff80d7af.toInt()
-        else -> 0xff00725a.toInt()
-    }
+    val colors = sgline.app.design.PaperColors.forMode(dark)
+    val foreground = colors.foreground
+    val surface = colors.surface
+    val border = colors.muted
+    val ink = colors.ink(o)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         strokeWidth = 1.6f
         strokeCap = Paint.Cap.ROUND
@@ -155,7 +152,7 @@ private fun drawControl(c: Canvas, p: Paint, block: Block.Control, foreground: I
     p.color = foreground
     val label = when (block.kind) {
         "choice" -> (if (block.value == true) "● " else "○ ") + block.label
-        "fold" -> (if (block.value == true) "▾ " else "▸ ") + block.label
+        "fold" -> (if (block.value == true) "− " else "+ ") + block.label
         "fill" -> (block.value as String).ifEmpty { block.label.ifEmpty { "填空" } }
         else -> block.label
     }

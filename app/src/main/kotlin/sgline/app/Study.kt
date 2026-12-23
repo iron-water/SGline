@@ -1,98 +1,95 @@
 package sgline.app
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import java.io.File
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+import sgline.canvas.PaperRaster
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
-import sgline.app.knowledge.Knowledge
-import sgline.app.learn.Learn
+import sgline.app.courses.CoursePage
+import sgline.app.courses.CoursesScreen
 import sgline.app.notes.Notes
-import sgline.app.notes.Search
+import sgline.app.route.AppRoute
+import sgline.app.route.EditorPanel
 import sgline.scene.*
 import sgline.store.PageLog
 
-internal fun Notebook.jump(book: String, number: Int, id: String) {
-    pendingJump = id
-    open(book,number)
-}
+internal fun Notebook.jump(book: String, number: Int, id: String) = open(book, number, id)
 
 internal fun Notebook.organize() {
     val d = doc ?: return notice("請先開啟筆記")
     if (side == Side.BACK) return notice("草稿不參與整理")
-    panel = ""
+    organizePage(d.book.id, d.number, selected.map { it.id }.toSet())
+}
+
+private fun Notebook.organizePage(book: String, number: Int, ids: Set<String>) {
+    if (busy) return
+    panel = EditorPanel.None
+    busy = true
     task {
-        val pages = withContext(storage) {
-            d.flush(); check(!d.failed)
-            allPages(d).mapIndexed { i,p -> i+1 to Page(p.exportable()) }.toMap()
-        }
-        val draft = withContext(Dispatchers.Default) { Notes.organize(pages,d::fresh) }
-        check(draft.put.isNotEmpty()) { "沒有可整理的正面內容" }
-        if (doc !== d) return@task
-        val n = withContext(storage) {
-            val number = library.open(d.book.id).pages + 1
-            library.ensurePage(d.book.id,number)
-            PageLog(library.page(d.book.id,number)).append(draft)
-            number
-        }
-        open(d.book.id,n); notice("整理稿已另存，長按內容可回原頁")
+        val newNumber = try {
+            doc?.awaitSaved()
+            val source = withContext(storage) {
+                val info = library.open(book)
+                require(!info.trashed && number in 1..info.pages) { "找不到原頁" }
+                PageLog(library.page(book, number)).readPage().exportable().filter {
+                    ids.isEmpty() || it.id in ids || it.targetId() in ids
+                }
+            }
+            check(source.isNotEmpty()) { "沒有可整理的正面內容" }
+            val draft = withContext(Dispatchers.Default) {
+                val layout = Notes.organize(mapOf(number to Page(source))) { prefix -> "$prefix${UUID.randomUUID()}" }
+                val lines = source.filterIsInstance<Stroke>().filter { it.author == Author.USER }.groupBy(Item::targetId)
+                layout.copy(put = layout.put.map { item ->
+                    if (item !is Obj || item.kind != "source") return@map item
+                    val ink = lines[item.source.substringAfter('#')] ?: return@map item
+                    val bytes = inkExcerpt(ink)
+                    val name = "ink-${UUID.randomUUID()}.png"
+                    withContext(Dispatchers.IO) { library.asset(book, name).replaceAtomically(bytes) }
+                    item.copy(kind = "image", body = name)
+                })
+            }
+            check(draft.put.isNotEmpty()) { "沒有可整理的正面內容" }
+            withContext(storage) {
+                val n = library.open(book).pages + 1
+                library.ensurePage(book, n)
+                PageLog(library.page(book, n)).append(draft)
+                n
+            }
+        } finally { busy = false }
+        open(book, newNumber)
+        notice("整理稿已另存，長按內容可回原頁")
     }
 }
 
-@Composable internal fun Study(vm: Notebook) {
-    val panel = vm.panel
-    val back: () -> Unit = { vm.panel = "" }
-    Surface(Modifier.fillMaxSize()) {
-        if (panel == "search") {
-            Search(vm.library,vm::jump,back)
-        } else {
-            var state by remember { mutableStateOf<JSONObject?>(null) }
-            var memories by remember { mutableStateOf(JSONArray()) }
-            var error by remember { mutableStateOf("") }
-            var refresh by remember { mutableIntStateOf(0) }
-            val knowledge = remember { Knowledge(vm.app,File(vm.app.filesDir,"starry")) }
-            LaunchedEffect(refresh) {
-                try {
-                    val result = withContext(Dispatchers.IO) {
-                        val snapshot = knowledge.state()
-                        val titles = vm.library.list().associate { it.id to it.title }
-                        val sources = snapshot.optJSONObject("sources")
-                        if (sources != null) for (key in sources.keys()) {
-                            val raw = sources.optJSONObject(key) ?: continue
-                            titles[raw.optString("book")]?.let { raw.put("bookTitle", it) }
-                        }
-                        snapshot to knowledge.remember()
-                    }
-                    memories = result.second; state = result.first; error = ""
-                } catch (e: Exception) { error = e.message ?: "讀取失敗" }
-            }
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                val snapshot = state
-                if (snapshot == null && error.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                if (snapshot != null) Learn(panel,snapshot,memories,
-                    onEdit = { id,action,value -> vm.task {
-                        try { withContext(Dispatchers.IO) { knowledge.update(id,action,value) }; refresh++ }
-                        catch (e: Exception) { error = e.message ?: "未能更新" }
-                    } },onJump=vm::jump,onRecord={ topic, nature ->
-                        val doc = vm.doc
-                        val items = vm.selected.ifEmpty { vm.page.exportable() }
-                        if (doc == null || vm.side != Side.FRONT) error = "請先開啟筆記正面"
-                        else vm.task {
-                            try {
-                                withContext(storage) { doc.flush(); check(!doc.failed) }
-                                withContext(Dispatchers.IO) { knowledge.record(doc.book.id,doc.number,items,topic,nature) }
-                                refresh++
-                            } catch (e: Exception) { error = e.message ?: "沒有可記錄的筆跡" }
-                        }
-                    },onOrganize=vm::organize,onBack=back,onNew={vm.open()},onSearch={vm.panel="search"})
-                if (error.isNotBlank()) AlertDialog(onDismissRequest={error=""},text={Text(error)},confirmButton={ TextButton(onClick={error=""; if(state == null) back()}){ Text("知道了") } })
-            }
-        }
+/** Only the selected front strokes are rendered. Never crop neighboring ink or an overlapping layer. */
+private fun inkExcerpt(strokes: List<Stroke>): ByteArray {
+    val bounds = strokes.map { it.box }.reduce(Box::union).pad(3f)
+    val scale = minOf(1f, PAGE_W / bounds.width, PAGE_H / bounds.height)
+    val local = strokes.map { stroke ->
+        stroke.copy(seam = null, folded = false, brush = stroke.brush.copy(width = stroke.brush.width * scale),
+            points = stroke.points.map { it.copy(x = (it.x - bounds.left) * scale, y = (it.y - bounds.top) * scale) })
     }
+    val image = PaperRaster.render(local, Paper.PLAIN, { _, _ -> }, scale = 3f, maxEdge = 1200,
+        region = Box(0f, 0f, bounds.width * scale, bounds.height * scale))
+    return try {
+        ByteArrayOutputStream().use { stream ->
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, stream))
+            stream.toByteArray()
+        }
+    } finally { image.recycle() }
+}
+
+@Composable
+internal fun Study(vm: Notebook) {
+    val d = vm.doc
+    val current = if (d != null && vm.side == Side.FRONT) {
+        val chosen = vm.selected.map { it.id }.toSet()
+        CoursePage(d.book.id, d.number, vm.page.exportable().filter { chosen.isEmpty() || it.id in chosen })
+    } else null
+    CoursesScreen(library = vm.library, onJump = vm::jump, onBack = vm::back,
+        onOrganizePage = vm::organize, current = current, showHistory = vm.courseHistory,
+        onSettings = { vm.navigate(AppRoute.Settings) },
+        onOrganizeRef = { book, page, id -> vm.organizePage(book, page, setOf(id)) })
 }

@@ -28,7 +28,7 @@ object Operations {
     private const val STRIP_WIDTH = PAGE_W - 2 * STRIP_LEFT
     private const val INLINE_WIDTH = 300f
     private const val MAX_REQUEST = 9_007_199_254_740_991L
-    private val markBrush = Brush(color = 0xff00725a.toInt(), width = 1.8f)
+    private val markBrush = Brush(color = sgline.app.design.SGlineInk.AI, width = 1.8f)
 
     private data class Content(val kind: String, val body: String)
     private data class Call(val id: String, val target: String?, val style: String?, val content: List<Content>)
@@ -50,12 +50,12 @@ object Operations {
 
         val front = items.filter { it.side == Side.FRONT }
         val owners = front.associateBy(Item::targetId)
-        val strips = front.filterIsInstance<Obj>().filter { it.seam != null }
-        val paper = front.filterNot { it is Obj && it.seam != null }.toMutableList()
+        val strips = front.filter { it.seam != null }
+        val paper = front.filter { it.seam == null }.toMutableList()
         // The expanded strip boxes use a different coordinate space from paper content.
         val blankObstacles = strips.distinctBy { it.seam }.map { obj ->
             val seam = requireNotNull(obj.seam)
-            obj.copy(box = Box(0f, seam, PAGE_W, seam))
+            Obj("", "boundary", Box(0f, seam, PAGE_W, seam), "")
         }
 
         var lastAnchor: Anchor? = null
@@ -218,7 +218,7 @@ object Operations {
         val owner = owners[id] ?: owners[id.substringBefore('.')]
         val box = index[id]
         require(owner != null && box != null) { "目標不在目前的正面" }
-        val seam = (owner as? Obj)?.seam
+        val seam = owner.seam
         require(box.left.isFinite() && box.top.isFinite() && box.right.isFinite() && box.bottom.isFinite() &&
             box.left <= box.right && box.top <= box.bottom && box.right > 0f && box.left < PAGE_W &&
             (seam?.let { it > 0f && it < PAGE_H } ?: (box.bottom > 0f && box.top < PAGE_H))) { "目標位置無效" }
