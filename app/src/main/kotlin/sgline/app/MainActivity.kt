@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import sgline.app.courses.CourseJobs
 import sgline.app.design.*
 import sgline.app.disk.DiskMenu
+import sgline.app.i18n.LanguageProvider
 import sgline.app.notes.Search
 import sgline.app.route.*
 import sgline.app.settings.SettingsScreen
@@ -42,7 +43,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
                 onDispose { }
             }
-            SGlineTheme(dark, SGlineFontFamily) { Desk(notebook) }
+            LanguageProvider(notebook.settings.value.language) {
+                SGlineTheme(dark, SGlineFontFamily) { Desk(notebook) }
+            }
         }
     }
 

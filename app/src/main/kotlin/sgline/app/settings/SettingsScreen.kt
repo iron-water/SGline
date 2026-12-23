@@ -1,5 +1,8 @@
 package sgline.app.settings
 
+import sgline.app.i18n.LocalUiLanguage
+import sgline.app.i18n.UiLanguage
+import sgline.app.i18n.problem
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +28,7 @@ internal fun SettingsScreen(
     prefs: Preferences, change: (Preferences) -> Unit, hasBook: Boolean, backup: Boolean, transferOpen: Boolean,
     onTransfer: () -> Unit, onBackup: () -> Unit, onHistory: () -> Unit, onModelChanged: () -> Unit, onBack: () -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val context = LocalContext.current.applicationContext
     val ai = remember(context) { AiService(context) }
     var ready by remember { mutableStateOf(false) }
@@ -34,46 +38,54 @@ internal fun SettingsScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = SGlineSpacing.lg, vertical = SGlineSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SGlineSpacing.md)) {
         Row(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("设置", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
-            TextButton(onClick = onBack) { Text(if (hasBook) "返回笔记" else "返回") }
+            Text(ui.settings, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+            TextButton(onClick = onBack) { Text(if (hasBook) ui.backToNote else ui.back) }
         }
-        Group("AI 模型", if (ready) "密钥已加密保存" else "去设置配置 AI", expandedInitially = true) {
+        Surface(Modifier.widthIn(max = 760.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainerLow) {
+            FlowRow(Modifier.padding(horizontal = SGlineSpacing.lg, vertical = SGlineSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(SGlineSpacing.md), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(ui.chooseLanguage, style = MaterialTheme.typography.titleMedium)
+                Options(UiLanguage.entries.map { it to it.displayName }, prefs.language) { change(prefs.copy(language = it)) }
+            }
+        }
+        Group(ui.modelGroup, if (ready) ui.keySaved else ui.noKeySaved, expandedInitially = true) {
             ModelForm(ai, ready) { refresh++; onModelChanged() }
             HorizontalDivider()
-            Toggle("主动模式", prefs.auto, "关闭时仅在你提问后发送笔记正面。开启后也会按停笔和笔数触发。") {
+            Toggle(ui.proactive, prefs.auto, ui.proactiveHint) {
                 change(prefs.copy(auto = it))
             }
             AnimatedVisibility(prefs.auto) {
                 Column {
                     var every by remember(prefs.every) { mutableFloatStateOf(prefs.every.toFloat()) }
-                    Text("每 ${every.toInt()} 笔停笔后检查")
+                    Text(ui.pauseCount(every.toInt()))
                     Slider(every, { every = it }, valueRange = 20f..200f, steps = 17,
                         onValueChangeFinished = { change(prefs.copy(every = every.toInt())) })
-                    Options(listOf("quiet" to "安静", "normal" to "普通", "always" to "每次"), prefs.talk) { change(prefs.copy(talk = it)) }
+                    Options(listOf("quiet" to ui.quiet, "normal" to ui.normal, "always" to ui.always), prefs.talk) { change(prefs.copy(talk = it)) }
                 }
             }
         }
-        Group("外观与书写", if (prefs.dark) "深色" else "浅色") {
-            Text("思源黑体 · Noto Sans SC", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            Toggle("深色模式", prefs.dark) { change(prefs.copy(dark = it)) }
-            Text("纸型", style = MaterialTheme.typography.titleSmall)
-            Options(listOf(Paper.DOTS to "点阵", Paper.LINES to "横线", Paper.GRID to "方格", Paper.PLAIN to "空白"), prefs.paper) {
+        Group(ui.appearance, if (prefs.dark) ui.dark else ui.light) {
+            Text(ui.fontName, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Toggle(ui.darkMode, prefs.dark) { change(prefs.copy(dark = it)) }
+            Text(ui.paper, style = MaterialTheme.typography.titleSmall)
+            Options(listOf(Paper.DOTS to ui.dots, Paper.LINES to ui.ruled, Paper.GRID to ui.grid, Paper.PLAIN to ui.plain), prefs.paper) {
                 change(prefs.copy(paper = it))
             }
-            Toggle("左手书写", prefs.left) { change(prefs.copy(left = it)) }
-            Toggle("书写圆盘", prefs.disk, "在纸面呼出常用笔具与操作，左右手布局跟随上方设置。") { change(prefs.copy(disk = it)) }
+            Toggle(ui.leftHand, prefs.left) { change(prefs.copy(left = it)) }
+            Toggle(ui.radialMenu, prefs.disk, ui.radialHint) { change(prefs.copy(disk = it)) }
         }
-        Group("课程整理", if (prefs.idle || prefs.charging) "自动与手动" else "仅手动") {
-            Text("在课程内点 AI 整理可手动运行。自动整理需先在课程的更多菜单关联笔记本，仅发送已授权的正面内容，可能产生模型费用。", style = MaterialTheme.typography.bodyMedium)
-            Toggle("空闲 30 分钟后整理", prefs.idle) { change(prefs.copy(idle = it)) }
-            Toggle("充电时整理", prefs.charging, "任一已开启条件满足后，由系统在联网时安排。") { change(prefs.copy(charging = it)) }
-            OutlinedButton(onClick = onHistory) { Text("查看与回退历史快照") }
+        Group(ui.courseReview, if (prefs.idle || prefs.charging) ui.manualAndAuto else ui.manualOnly) {
+            Text(ui.reviewHelp, style = MaterialTheme.typography.bodyMedium)
+            Toggle(ui.reviewIdle, prefs.idle) { change(prefs.copy(idle = it)) }
+            Toggle(ui.reviewCharging, prefs.charging, ui.reviewWhen) { change(prefs.copy(charging = it)) }
+            OutlinedButton(onClick = onHistory) { Text(ui.restoreHistory) }
         }
-        Group("局域网互传与备份", if (transferOpen) "互传中" else "互传已关闭") {
-            Text(if (hasBook) "仅在互传窗口打开时提供配对，限可信局域网。" else "从笔记正面进入设置即可开启互传。")
-            OutlinedButton(onClick = onTransfer, enabled = hasBook) { Text("开启局域网互传") }
-            Text(if (backup) "已选择备份目录，离开笔记时同步。" else "还未设置备份目录。")
-            OutlinedButton(onClick = onBackup) { Text(if (backup) "更换备份目录" else "选择备份目录") }
+        Group(ui.transferGroup, if (transferOpen) ui.transferActive else ui.transferOff) {
+            Text(if (hasBook) ui.trustedNetwork else ui.openFromFront)
+            OutlinedButton(onClick = onTransfer, enabled = hasBook) { Text(ui.startTransfer) }
+            Text(if (backup) ui.backupOn else ui.backupOff)
+            OutlinedButton(onClick = onBackup) { Text(if (backup) ui.changeFolder else ui.selectFolder) }
         }
         Spacer(Modifier.height(SGlineSpacing.lg))
     }
@@ -102,10 +114,11 @@ private fun Group(title: String, detail: String, expandedInitially: Boolean = fa
 
 @Composable
 private fun ModelForm(service: AiService, ready: Boolean, onChanged: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val scope = rememberCoroutineScope()
     var config by remember { mutableStateOf(service.config()) }
     var key by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("") }
+    var status by remember(ui) { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf<Job?>(null) }
     val enabled = active == null
@@ -114,33 +127,34 @@ private fun ModelForm(service: AiService, ready: Boolean, onChanged: () -> Unit)
         status = ""; failed = false
         val job = scope.launch {
             try { status = work() }
-            catch (e: CancellationException) { status = "已取消"; throw e }
-            catch (e: Exception) { failed = true; status = e.message ?: "操作失败" }
+            catch (e: CancellationException) { status = ui.cancelled; throw e }
+            catch (_: MissingKey) { failed = true; status = ui.keyRequired }
+            catch (e: Exception) { failed = true; status = ui.problem(e, ui.failed) }
             finally { active = null }
         }
         if (job.isActive) active = job
     }
-    Text("DeepSeek Flash 默认关闭思考，也可填写兼容 OpenAI 的 HTTPS 网关。", style = MaterialTheme.typography.bodyMedium)
+    Text(ui.modelHelp, style = MaterialTheme.typography.bodyMedium)
     OutlinedTextField(config.baseUrl, { config = config.copy(baseUrl = it.take(500)) }, Modifier.fillMaxWidth(),
-        label = { Text("服务地址") }, enabled = enabled, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        label = { Text(ui.endpoint) }, enabled = enabled, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
     OutlinedTextField(config.model, { config = config.copy(model = it.take(128)) }, Modifier.fillMaxWidth(),
-        label = { Text("模型") }, enabled = enabled, singleLine = true)
+        label = { Text(ui.model) }, enabled = enabled, singleLine = true)
     OutlinedTextField(key, { key = it.take(4096) }, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
-        label = { Text(if (ready && config.baseUrl == service.config().baseUrl) "API Key · 留空保留原密钥" else "API Key") },
+        label = { Text(if (ready && config.baseUrl == service.config().baseUrl) ui.keepKey else ui.apiKey) },
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-    Toggle("流式回答", config.stream, enabled = enabled) { config = config.copy(stream = it) }
-    Row(horizontalArrangement = Arrangement.spacedBy(SGlineSpacing.sm)) {
+    Toggle(ui.stream, config.stream, enabled = enabled) { config = config.copy(stream = it) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SGlineSpacing.sm)) {
         Button(enabled = enabled, onClick = { runAction {
             config = config.copy(baseUrl = config.baseUrl.trim().trimEnd('/'), model = config.model.trim())
-            service.save(config, key); key = ""; onChanged(); "已保存"
-        } }) { Text("保存设置") }
+            service.save(config, key); key = ""; onChanged(); ui.saved
+        } }) { Text(ui.saveSettings) }
         OutlinedButton(onClick = { if (!enabled) active?.cancel() else runAction {
-            service.test(config, key); "连接成功，未发送笔记内容"
-        } }) { Text(if (enabled) "测试连接" else "取消") }
+            service.test(config, key); ui.connected
+        } }) { Text(if (enabled) ui.testConnection else ui.cancel) }
     }
     if (ready) TextButton(enabled = enabled, onClick = { runAction {
-        service.clear(); key = ""; onChanged(); "已移除密钥"
-    } }) { Text("移除密钥", color = MaterialTheme.colorScheme.error) }
+        service.clear(); key = ""; onChanged(); ui.keyRemoved
+    } }) { Text(ui.removeKey, color = MaterialTheme.colorScheme.error) }
     if (active != null) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (status.isNotEmpty()) Text(status, color = if (failed) MaterialTheme.colorScheme.error else LocalSGlineColors.current.ai)
 }

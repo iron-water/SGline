@@ -10,7 +10,7 @@ import sgline.ai.network.ChatClient
 import sgline.ai.network.ChatConfig
 import sgline.ai.network.ChatResult
 
-internal class MissingKey : IllegalStateException("去设置配置 AI")
+internal class MissingKey : IllegalStateException("Missing API key")
 
 /** Read the endpoint and the key together on a worker. No secret is written to SharedPreferences. */
 internal class AiService(context: Context) {

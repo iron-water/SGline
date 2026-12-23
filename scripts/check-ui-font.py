@@ -56,15 +56,19 @@ def weight_range(fvar):
 def interface_characters():
     ui = MAIN / 'kotlin/sgline/app'
     chars = set()
-    for area in ('chrome', 'editor', 'disk', 'route', 'shelf', 'settings', 'courses', 'notes', 'i18n', '.'):
-        for path in (ui / area).glob('*.kt'):
-            if path.stem in {'Problems', 'Document', 'NotebookQueries'}:
-                continue  # backend errors and protocol values are not displayed
-            for line in path.read_text(encoding='utf-8-sig').splitlines():
-                if line.strip().startswith(('*', '//', '/*')):
-                    continue
-                for text in re.findall(r'"((?:[^"\\]|\\.)*)"', line):
-                    chars.update(text)
+    for path in ui.rglob('*.kt'):
+        for line in path.read_text(encoding='utf-8-sig').splitlines():
+            if line.strip().startswith(('*', '//', '/*')):
+                continue
+            for text in re.findall(r'"((?:[^"\\]|\\.)*)"', line):
+                chars.update(text)
+    for path in (MAIN / 'res').glob('values*/*.xml'):
+        chars.update(path.read_text(encoding='utf-8-sig'))
+    # Include Han in multiline literals and downstream modules. The math renderer
+    # has its own formula fonts, so its TeX symbol tables are not UI text.
+    for module in ('app', 'canvas', 'scene', 'math', 'store', 'ai'):
+        for path in (ROOT / module / 'src/main/kotlin').rglob('*.kt'):
+            chars.update(re.findall(r'[\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]', path.read_text(encoding='utf-8-sig')))
     for file in (MAIN / 'assets/transfer').glob('*'):
         if file.suffix in ('.js', '.html'):
             chars.update(file.read_text(encoding='utf-8'))
@@ -80,7 +84,7 @@ if __name__ == '__main__':
     targets = interface_characters()
     missing = sorted(targets - covered)
     print(f'{FONT.name} {len(raw)} bytes, wght min/default/max {axes}, {len(covered)} Unicode mappings')
-    print(f'UI source characters {len(targets)}, missing {len(missing)}')
+    print(f'UI and source characters {len(targets)}, missing {len(missing)}')
     for code in missing:
         print(f'U+{code:04X} {chr(code)}')
     sys.exit(1 if missing or axes != (400, 400, 700) else 0)
