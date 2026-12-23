@@ -1,5 +1,6 @@
 package sgline.app.courses
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -41,20 +42,21 @@ internal fun CourseDetail(
     edit: () -> Unit, move: (() -> Unit)?, link: () -> Unit,
     open: (String) -> Unit, jump: (String) -> Unit, organize: (String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md)) {
         item {
             Text(entry.title, style = MaterialTheme.typography.headlineMedium)
-            Text(entry.status.label + if (entry.statusLocked) " · 已锁定" else "", color = entry.status.ink())
+            Text(entry.status.label(ui) + if (entry.statusLocked) ui.locked else "", color = entry.status.ink())
             if (entry.statusNote.isNotBlank()) Text(entry.statusNote, style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                FilledTonalButton(onClick = edit) { Text("编辑条目") }
-                OutlinedButton(onClick = link) { Text("引用原稿") }
-                if (move != null) TextButton(onClick = move) { Text("移至其他课程") }
+                FilledTonalButton(onClick = edit) { Text(ui.editEntry) }
+                OutlinedButton(onClick = link) { Text(ui.citeSource) }
+                if (move != null) TextButton(onClick = move) { Text(ui.moveEntry) }
             }
         }
         if (entry.prereqs.isNotEmpty()) item {
-            Text("先修条目", style = MaterialTheme.typography.titleMedium)
+            Text(ui.priorEntries, style = MaterialTheme.typography.titleMedium)
             for (edge in entry.prereqs) {
                 val other = course.items[edge.id] ?: continue
                 TextButton(onClick = { open(other.id) }) {
@@ -64,15 +66,15 @@ internal fun CourseDetail(
         }
         item {
             HorizontalDivider(Modifier.padding(bottom = Space.md))
-            Text(if (entry.wikiLocked) "Wiki · 已锁定" else "Wiki", style = MaterialTheme.typography.titleMedium)
-            if (entry.wiki.isBlank()) Text("编辑条目可以补充笔记与公式。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (entry.wikiLocked) ui.wikiLocked else "Wiki", style = MaterialTheme.typography.titleMedium)
+            if (entry.wiki.isBlank()) Text(ui.wikiHelp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else CourseWiki(entry.wiki)
         }
         if (entry.refs.isEmpty()) item {
-            Text("还没有原稿引用。添加后可直接回到原笔迹。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ui.sourceHelp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for ((tag, refs) in entry.refs.groupBy { it.tag }) {
-            item { Text("${tag.label} · ${refs.size}", style = MaterialTheme.typography.titleMedium) }
+            item { Text("${tag.label(ui)} · ${refs.size}", style = MaterialTheme.typography.titleMedium) }
             items(refs) { ref -> ReferenceCard(library, ref, { jump(ref.src) }, { organize(ref.src) }) }
         }
     }
@@ -80,6 +82,7 @@ internal fun CourseDetail(
 
 @Composable
 private fun ReferenceCard(library: Library, ref: CourseRef, jump: () -> Unit, organize: () -> Unit) {
+    val ui = LocalUiLanguage.current
     val address = remember(ref.src) { CourseAddress.parse(ref.src) }
     val source by produceState<CourseSource?>(null, library, ref.src) {
         if (address != null) value = withContext(Dispatchers.IO) {
@@ -87,20 +90,20 @@ private fun ReferenceCard(library: Library, ref: CourseRef, jump: () -> Unit, or
         }
     }
     val color = if (ref.by == RefAuthor.AI) LocalSGlineColors.current.ai else MaterialTheme.colorScheme.onSurface
-    OutlinedCard(Modifier.fillMaxWidth().sgClickable(enabled = address != null, onClickLabel = "返回原稿", onClick = jump)) {
+    OutlinedCard(Modifier.fillMaxWidth().sgClickable(enabled = address != null, onClickLabel = ui.returnSource, onClick = jump)) {
         Column(Modifier.padding(Space.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(ref.by.label, color = color, style = MaterialTheme.typography.titleSmall)
+                Text(ref.by.label(ui), color = color, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.width(Space.md))
-                Text(address?.let { "第 ${it.number} 页 · ${it.target}" } ?: ref.src, Modifier.weight(1f),
+                Text(address?.let { "${ui.page(it.number)} · ${it.target}" } ?: ref.src, Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (address != null) Icon(SGlineIcons.ChevronRight, "返回原稿")
+                if (address != null) Icon(SGlineIcons.ChevronRight, ui.returnSource)
             }
             if (ref.quote.isNotBlank()) Text(ref.quote, color = color)
             val ink = source?.items?.filterIsInstance<Stroke>().orEmpty()
             if (ink.isNotEmpty()) InkExcerpt(ink)
-            else if (ref.quote.isBlank()) Text(source?.description ?: "查看原稿", color = color)
-            if (source != null) TextButton(onClick = organize) { Text("整理一页") }
+            else if (ref.quote.isBlank()) Text(source?.description(ui) ?: ui.viewSource, color = color)
+            if (source != null) TextButton(onClick = organize) { Text(ui.organizePage) }
         }
     }
 }

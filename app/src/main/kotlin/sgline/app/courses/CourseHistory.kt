@@ -1,5 +1,6 @@
 package sgline.app.courses
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ internal fun HistoryForm(
     dismiss: () -> Unit,
     restore: (Course, String, Boolean) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     var deleted by remember { mutableStateOf<List<Course>>(emptyList()) }
     var course by remember { mutableStateOf(initial) }
     var snapshots by remember(course) { mutableStateOf<List<CourseSnapshot>?>(null) }
@@ -36,16 +38,16 @@ internal fun HistoryForm(
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
     }
-    CourseForm("历史快照", dismiss, { choice?.let { restore(course, it.name, course in deleted) } },
-        enabled = choice != null, action = "恢复所选版本") {
-        Choice("课程", course.title, options.map { if (it in deleted) "${it.title} · 已删除" else it.title }) {
+    CourseForm(ui.history, dismiss, { choice?.let { restore(course, it.name, course in deleted) } },
+        enabled = choice != null, action = ui.restoreVersion) {
+        Choice(ui.courses, course.displayTitle(ui), options.map { if (it in deleted) ui.deletedTitle(it.displayTitle(ui)) else it.displayTitle(ui) }) {
             course = options[it]
         }
-        Text("每门课程保留最近 20 份快照。恢复前会先保存当前版本。", style = MaterialTheme.typography.bodyMedium)
+        Text(ui.historyHelp, style = MaterialTheme.typography.bodyMedium)
         when {
-            failed -> Text("无法读取快照，请稍后重试", color = MaterialTheme.colorScheme.error)
-            snapshots == null -> Text("正在读取…")
-            snapshots.isNullOrEmpty() -> Text("这门课程还没有历史快照")
+            failed -> Text(ui.historyError, color = MaterialTheme.colorScheme.error)
+            snapshots == null -> Text(ui.loading)
+            snapshots.isNullOrEmpty() -> Text(ui.emptyHistory)
             else -> snapshots.orEmpty().forEachIndexed { index, snap ->
                 TextButton(onClick = { choice = snap }, modifier = Modifier.fillMaxWidth()) {
                     val selected = if (choice == snap) "✓ " else ""

@@ -1,5 +1,6 @@
 package sgline.app.courses
 
+import sgline.app.i18n.LocalUiLanguage
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -48,40 +49,41 @@ internal fun CourseOverview(
     newItem: (String?) -> Unit,
     openItem: (String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val done = course.items.values.count { it.status == CourseStatus.DONE }
     val weak = course.items.values.count { it.status == CourseStatus.WEAK }
     Column(Modifier.fillMaxSize().padding(horizontal = Space.lg)) {
         if (course.summary.isNotBlank()) {
-            Text(course.summary, style = MaterialTheme.typography.bodyLarge, maxLines = 3,
+            Text(course.displaySummary(ui), style = MaterialTheme.typography.bodyLarge, maxLines = 3,
                 overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (course.items.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(vertical = Space.sm),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text("条目已掌握 $done / ${course.items.size}", style = MaterialTheme.typography.labelMedium)
+                Text(ui.masteredCount(done, course.items.size), style = MaterialTheme.typography.labelMedium)
                 LinearProgressIndicator(progress = { done.toFloat() / course.items.size }, modifier = Modifier.weight(1f),
                     drawStopIndicator = {})
-                if (weak > 0) Text("薄弱 $weak", color = CourseStatus.WEAK.ink(), style = MaterialTheme.typography.labelMedium)
+                if (weak > 0) Text(ui.weakCount(weak), color = CourseStatus.WEAK.ink(), style = MaterialTheme.typography.labelMedium)
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(!graph, { toggleGraph(false) }, { Text("章节列表") })
-            FilterChip(graph, { toggleGraph(true) }, { Text("星图") })
+            FilterChip(!graph, { toggleGraph(false) }, { Text(ui.chapters) })
+            FilterChip(graph, { toggleGraph(true) }, { Text(ui.map) })
             TextButton(onClick = { editChapter(null) }) {
                 Icon(SGlineIcons.Plus, null, Modifier.size(18.dp))
-                Text("添加章节")
+                Text(ui.addChapter)
             }
         }
-        Crossfade(graph, Modifier.weight(1f), SGlineMotion.tween(), label = "课程视图") { stars ->
+        Crossfade(graph, Modifier.weight(1f), SGlineMotion.tween(), label = ui.courseView) { stars ->
             when {
                 course.chapters.isEmpty() -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(vertical = Space.xxl), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     Icon(SGlineIcons.Courses, null, Modifier.size(52.dp))
-                    Text("从第一条笔记开始", style = MaterialTheme.typography.titleLarge)
-                    Text("添加条目后，可以关联原笔迹、记录掌握程度和编辑 Wiki。")
-                    FilledTonalButton(onClick = { newItem(null) }) { Text("添加条目") }
+                    Text(ui.firstEntry, style = MaterialTheme.typography.titleLarge)
+                    Text(ui.entryHelp)
+                    FilledTonalButton(onClick = { newItem(null) }) { Text(ui.addEntry) }
                 }
                 stars -> StarMap(course, { editChapter(it) }, openItem)
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Space.md),
@@ -98,49 +100,52 @@ internal fun CourseOverview(
 @Composable
 private fun ChapterBlock(course: Course, chapter: CourseChapter, edit: () -> Unit,
     add: () -> Unit, open: (String) -> Unit) {
+    val ui = LocalUiLanguage.current
     var expanded by rememberSaveable { mutableStateOf(true) }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow)
         .animateContentSize(SGlineMotion.tween()).padding(Space.md)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).sgClickable { expanded = !expanded }.padding(vertical = Space.xs)) {
-                Text("第 ${chapter.order + 1} 章 · ${chapter.status.label} · ${chapter.items.size} 项",
-                    style = MaterialTheme.typography.labelMedium, color = chapter.status.ink())
-                Text(chapter.title, style = MaterialTheme.typography.titleLarge)
+                val status = chapter.displayStatus(course)
+                Text(ui.chapterSummary(chapter.order + 1, status.label(ui), chapter.items.size),
+                    style = MaterialTheme.typography.labelMedium, color = status.ink())
+                Text(chapter.displayTitle(ui), style = MaterialTheme.typography.titleLarge)
             }
-            TextButton(onClick = edit) { Text("编辑") }
+            TextButton(onClick = edit) { Text(ui.edit) }
             IconButton(onClick = { expanded = !expanded }) {
                 Icon(if (expanded) SGlineIcons.ChevronDown else SGlineIcons.ChevronRight,
-                    if (expanded) "收起章节" else "展开章节")
+                    if (expanded) ui.collapseChapter else ui.expandChapter)
             }
         }
         if (chapter.statusNote.isNotBlank()) Text(chapter.statusNote, color = colors.onSurfaceVariant)
         if (chapter.prereqs.isNotEmpty()) {
-            val prerequisites = course.chapters.filter { it.id in chapter.prereqs }.joinToString("、") { it.title }
-            Text("先修 · $prerequisites", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            val prerequisites = course.chapters.filter { it.id in chapter.prereqs }.joinToString(ui.separator) { it.displayTitle(ui) }
+            Text(ui.prerequisites(prerequisites), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         if (expanded) {
             chapter.items.mapNotNull(course.items::get).forEach { item ->
                 HorizontalDivider(Modifier.padding(vertical = Space.xs))
                 Row(Modifier.fillMaxWidth().heightIn(min = Space.touch).sgClickable { open(item.id) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    Text(item.status.label, color = item.status.ink(), style = MaterialTheme.typography.labelMedium)
+                    Text(item.status.label(ui), color = item.status.ink(), style = MaterialTheme.typography.labelMedium)
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.titleSmall)
                         if (item.statusNote.isNotBlank()) Text(item.statusNote, style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    if (item.refs.isNotEmpty()) Text("${item.refs.size} 则", style = MaterialTheme.typography.bodySmall)
-                    Icon(SGlineIcons.ChevronRight, "查看条目")
+                    if (item.refs.isNotEmpty()) Text(ui.refCount(item.refs.size), style = MaterialTheme.typography.bodySmall)
+                    Icon(SGlineIcons.ChevronRight, ui.viewEntry)
                 }
             }
-            TextButton(onClick = add) { Icon(SGlineIcons.Plus, null, Modifier.size(18.dp)); Text("添加条目") }
+            TextButton(onClick = add) { Icon(SGlineIcons.Plus, null, Modifier.size(18.dp)); Text(ui.addEntry) }
         }
     }
 }
 
 @Composable
 private fun StarMap(course: Course, chapter: (CourseChapter) -> Unit, item: (String) -> Unit) {
+    val ui = LocalUiLanguage.current
     var details by rememberSaveable { mutableStateOf(false) }
     val edges = remember(course, details) {
         if (details) course.items.mapValues { it.value.prereqs.map { link -> link.id } }
@@ -153,11 +158,11 @@ private fun StarMap(course: Course, chapter: (CourseChapter) -> Unit, item: (Str
     val width = 158.dp
     Column(Modifier.fillMaxSize()) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(!details, { details = false }, { Text("章节") })
-            FilterChip(details, { details = true }, { Text("条目") }, enabled = course.items.isNotEmpty())
-            Text("先修 → 后续", style = MaterialTheme.typography.labelMedium)
+            FilterChip(!details, { details = false }, { Text(ui.chapter) })
+            FilterChip(details, { details = true }, { Text(ui.entry) }, enabled = course.items.isNotEmpty())
+            Text(ui.edgeDirection, style = MaterialTheme.typography.labelMedium)
         }
-        if (edges.values.all { it.isEmpty() }) Text("尚无先修关系，可在编辑中添加。")
+        if (edges.values.all { it.isEmpty() }) Text(ui.noPrerequisites)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
             Box(Modifier.size(stride * (positions.values.maxOfOrNull { it.first + 1 } ?: 1),
                 height * (positions.values.maxOfOrNull { it.second + 1 } ?: 1))) {
@@ -182,14 +187,14 @@ private fun StarMap(course: Course, chapter: (CourseChapter) -> Unit, item: (Str
                 positions.forEach { (id, pos) ->
                     val ch = if (details) null else course.chapters.first { it.id == id }
                     val entry = if (details) course.items.getValue(id) else null
-                    val status = ch?.status ?: checkNotNull(entry).status
+                    val status = ch?.displayStatus(course) ?: checkNotNull(entry).status
                     Column(Modifier.offset(stride * pos.first + Space.xl, height * pos.second + 10.dp)
                         .size(width, height - 20.dp).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .sgClickable { if (ch != null) chapter(ch) else item(id) }.padding(horizontal = Space.md),
                         verticalArrangement = Arrangement.Center) {
-                        Text(status.label, style = MaterialTheme.typography.labelSmall, color = status.ink())
-                        Text(ch?.title ?: entry?.title.orEmpty(), style = MaterialTheme.typography.titleSmall,
+                        Text(status.label(ui), style = MaterialTheme.typography.labelSmall, color = status.ink())
+                        Text(ch?.displayTitle(ui) ?: entry?.title.orEmpty(), style = MaterialTheme.typography.titleSmall,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }

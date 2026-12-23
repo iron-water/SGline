@@ -117,7 +117,7 @@ internal fun Course.withChapter(chapter: CourseChapter, position: Int): Course {
 
 /** Moving an item must remove its earlier membership before sanitize picks the first occurrence. */
 internal fun Course.withItem(item: CourseItem, chapterId: String?, position: Int? = null): Course {
-    val chapters = chapters.ifEmpty { listOf(CourseChapter(newCourseId(), "未分章")) }
+    val chapters = chapters.ifEmpty { listOf(CourseChapter("ch-general", "未分章")) }
     val destination = chapterId ?: chapters.first().id
     require(chapters.any { it.id == destination }) { "目标章节不存在" }
     return copy(items = items + (item.id to item), chapters = chapters.map { chapter ->

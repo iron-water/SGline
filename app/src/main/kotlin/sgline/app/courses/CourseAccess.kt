@@ -1,5 +1,6 @@
 package sgline.app.courses
 
+import sgline.app.i18n.LocalUiLanguage
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ internal class LocalCourseAccess(context: Context) : CourseAccess {
 @Composable
 internal fun BookAccessForm(course: Course, library: Library, access: CourseAccess, dismiss: () -> Unit,
     save: (Set<String>) -> Unit) {
+    val ui = LocalUiLanguage.current
     var books by remember { mutableStateOf<List<Book>?>(null) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var failed by remember { mutableStateOf(false) }
@@ -61,19 +63,19 @@ internal fun BookAccessForm(course: Course, library: Library, access: CourseAcce
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
     }
-    CourseForm("关联笔记本", dismiss, { save(selected) }, enabled = books != null,
-        action = if (selected.isEmpty()) "取消全部授权" else "授权所选笔记本") {
-        Text("仅用于《${course.title}》的自动整理。还需在设置中开启空闲或充电整理。")
-        Text("开启后，会把课程内容和所选笔记本已有及后续更新的正面文字、公式、手写位置发送给设置中的 AI，可能产生费用。不会发送背面、原图或手写图像。",
+    CourseForm(ui.linkBooks, dismiss, { save(selected) }, enabled = books != null,
+        action = if (selected.isEmpty()) ui.revokeAll else ui.allowBooks) {
+        Text(ui.accessHint(course.displayTitle(ui)))
+        Text(ui.accessWarning,
             style = MaterialTheme.typography.bodyMedium)
-        Text("取消勾选并保存可停止后续发送。手动引用不会自动授权。", style = MaterialTheme.typography.bodyMedium)
+        Text(ui.revokeHelp, style = MaterialTheme.typography.bodyMedium)
         when {
-            failed -> Text("无法读取笔记本", color = MaterialTheme.colorScheme.error)
-            books == null -> Text("正在读取笔记本…")
-            books.isNullOrEmpty() -> Text("书架上没有可关联的笔记本")
+            failed -> Text(ui.bookReadError, color = MaterialTheme.colorScheme.error)
+            books == null -> Text(ui.readingBooks)
+            books.isNullOrEmpty() -> Text(ui.noBooksToLink)
             else -> books.orEmpty().forEach { book ->
-                val title = book.title.ifBlank { "未命名笔记" }
-                ToggleRow("$title · ${book.pages} 页 · ${book.id.take(6)}", book.id in selected) {
+                val title = book.title.ifBlank { ui.untitledBook }
+                ToggleRow("$title · ${ui.pagesCount(book.pages)} · ${book.id.take(6)}", book.id in selected) {
                     selected = if (it) selected + book.id else selected - book.id
                 }
             }

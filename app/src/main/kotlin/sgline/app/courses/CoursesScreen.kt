@@ -1,5 +1,7 @@
 package sgline.app.courses
 
+import sgline.app.i18n.LocalUiLanguage
+import sgline.app.i18n.problem
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.*
@@ -39,6 +41,7 @@ internal fun CoursesScreen(
     onSettings: () -> Unit,
     onOrganizeRef: (String, Int, String) -> Unit,
 ) {
+    val ui = LocalUiLanguage.current
     val app = LocalContext.current.applicationContext
     val repository = remember(app) { app.courseRepository() }
     val access = remember(app) { LocalCourseAccess(app) }
@@ -67,7 +70,7 @@ internal fun CoursesScreen(
             if (list.none { it.id == id }) id = list.firstOrNull()?.id
             failure = ""
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { failure = "无法读取课程" }
+        catch (_: Exception) { failure = ui.courseLoadFailure }
     }
     val back: () -> Unit = {
         when {
@@ -88,7 +91,7 @@ internal fun CoursesScreen(
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: MissingKey) { missingKey = true; form = null }
             catch (error: Exception) {
-                failure = error.message?.take(120) ?: "操作未完成，原课程已保留"
+                failure = ui.problem(error, ui.courseFailure)
             } finally { busy = false; aiJob = null }
         }
         if (organizing && job.isActive) aiJob = job
@@ -111,10 +114,10 @@ internal fun CoursesScreen(
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (aiJob != null) Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("正在整理课程…", Modifier.weight(1f))
-                TextButton(onClick = { aiJob?.cancel() }) { Text("取消整理") }
+                Text(ui.reviewing, Modifier.weight(1f))
+                TextButton(onClick = { aiJob?.cancel() }) { Text(ui.cancelReview) }
             }
-            Crossfade(entry, Modifier.weight(1f), SGlineMotion.tween(), label = "条目详情") { detail ->
+            Crossfade(entry, Modifier.weight(1f), SGlineMotion.tween(), label = ui.entryDetails) { detail ->
                 if (detail == null) CourseOverview(course, graph, { graph = it },
                     editChapter = { chapter -> if (!busy) { chapterId = chapter?.id; form = Form.Chapter } },
                     newItem = { chapter -> if (!busy) { chapterId = chapter; form = Form.Item } },
@@ -154,89 +157,90 @@ internal fun CoursesScreen(
             Form.Move -> if (entry != null) MoveItemForm(list.filterNot { it.id == course.id }, dismiss) { target, dest ->
                 perform { id = withContext(Dispatchers.IO) { repository.move(course, entry.id, target, dest).id } }
             }
-            Form.Delete -> CourseForm("删除课程？", dismiss, { perform {
+            Form.Delete -> CourseForm(ui.deleteCoursePrompt, dismiss, { perform {
                 withContext(Dispatchers.IO) {
                     access.setBooks(course.id, emptySet())
                     repository.delete(course)
                 }
                 entryId = null
                 id = null
-            } }, action = "删除") { Text("删除《${course.title}》前会保留快照，可在历史快照中恢复。") }
-            Form.DeleteChapter -> if (chapter != null) CourseForm("删除章节？", dismiss,
-                { save(course, course.copy(chapters = course.chapters - chapter)) }, action = "删除") {
-                Text("移除「${chapter.title}」及其先修关系。条目将移至首章或未分章。")
+            } }, action = ui.delete) { Text(ui.deleteCourseNotice(course.displayTitle(ui))) }
+            Form.DeleteChapter -> if (chapter != null) CourseForm(ui.deleteChapterPrompt, dismiss,
+                { save(course, course.copy(chapters = course.chapters - chapter)) }, action = ui.delete) {
+                Text(ui.deleteChapterNotice(chapter.displayTitle(ui)))
             }
-            Form.DeleteItem -> if (entry != null) CourseForm("删除条目？", dismiss,
-                { save(course, course.copy(items = course.items - entry.id), null) }, action = "删除") {
-                Text("移除「${entry.title}」及其先修关系。原笔记不会受影响。")
+            Form.DeleteItem -> if (entry != null) CourseForm(ui.deleteEntryPrompt, dismiss,
+                { save(course, course.copy(items = course.items - entry.id), null) }, action = ui.delete) {
+                Text(ui.deleteEntryNotice(entry.title))
             }
             Form.Books -> BookAccessForm(course, library, access, dismiss) { ids -> perform {
                 withContext(Dispatchers.IO) { access.setBooks(course.id, ids) }
-                notice(if (ids.isEmpty()) "已取消此课程的笔记本授权" else "已关联 ${ids.size} 本笔记，自动整理条件可在设置中调整")
+                notice(if (ids.isEmpty()) ui.revoked else ui.linkedCount(ids.size))
             } }
             Form.Organize -> CourseSourcesForm(library, current, true, dismiss) { sources, _ ->
                 form = null
                 perform(organizing = true) {
                     val result = withContext(Dispatchers.IO) { app.courseOrganizer(repository).organize(course, sources) }
-                    notice("整理完成 · 忽略 ${result.rejectedRefs} 条无效引用 · 保护 ${result.skippedLockedFields} 个锁定字段")
+                    notice(ui.reviewResult(result.rejectedRefs, result.skippedLockedFields))
                 }
             }
             Form.History -> HistoryForm(repository, course, list, dismiss) { selected, name, deleted -> perform {
                 id = withContext(Dispatchers.IO) { repository.rollback(selected, name, deleted).id }
                 entryId = null
-                notice("已恢复快照")
+                notice(ui.restored)
             } }
         }
     }
     if (missingKey) AlertDialog(onDismissRequest = { missingKey = false },
-        text = { Text("请先在设置中配置 AI 模型和密钥。") },
-        confirmButton = { Button(onClick = { missingKey = false; onSettings() }) { Text("去设置") } },
-        dismissButton = { TextButton(onClick = { missingKey = false }) { Text("取消") } })
+        text = { Text(ui.missingKey) },
+        confirmButton = { Button(onClick = { missingKey = false; onSettings() }) { Text(ui.openSettings) } },
+        dismissButton = { TextButton(onClick = { missingKey = false }) { Text(ui.cancel) } })
     if (failure.isNotEmpty()) AlertDialog(onDismissRequest = { failure = "" },
         text = { Text(failure) }, confirmButton = { TextButton(onClick = {
             failure = ""; form = null; retry++
-        }) { Text("刷新课程") } }, dismissButton = { TextButton(onClick = {
+        }) { Text(ui.refreshCourses) } }, dismissButton = { TextButton(onClick = {
             failure = ""; if (list.isEmpty()) onBack()
-        }) { Text(if (list.isEmpty()) "返回" else "关闭") } })
+        }) { Text(if (list.isEmpty()) ui.back else ui.close) } })
 }
 
 @Composable
 private fun CourseHeader(course: Course, courses: List<Course>, back: () -> Unit, select: (Course) -> Unit,
     show: (Form) -> Unit, organizePage: (() -> Unit)?, settings: () -> Unit) {
+    val ui = LocalUiLanguage.current
     var selecting by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.xs, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back) { Icon(SGlineIcons.ChevronLeft, "返回") }
+        IconButton(onClick = back) { Icon(SGlineIcons.ChevronLeft, ui.back) }
         Box(Modifier.weight(1f)) {
             Row(Modifier.heightIn(min = Space.touch).sgClickable { selecting = true },
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(course.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge,
+                Text(course.displayTitle(ui), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(SGlineIcons.ChevronDown, "切换课程")
+                Icon(SGlineIcons.ChevronDown, ui.switchCourse)
             }
             DropdownMenu(selecting, { selecting = false }) {
                 courses.forEach { option ->
-                    DropdownMenuItem(text = { Text(option.title) }, onClick = { selecting = false; select(option) })
+                    DropdownMenuItem(text = { Text(option.displayTitle(ui)) }, onClick = { selecting = false; select(option) })
                 }
                 HorizontalDivider()
-                DropdownMenuItem(text = { Text("新建课程") }, leadingIcon = { Icon(SGlineIcons.Plus, null) },
+                DropdownMenuItem(text = { Text(ui.createCourse) }, leadingIcon = { Icon(SGlineIcons.Plus, null) },
                     onClick = { selecting = false; show(Form.Create) })
             }
         }
-        Button(onClick = { show(Form.Organize) }) { Text("AI 整理") }
+        Button(onClick = { show(Form.Organize) }) { Text(ui.aiReview) }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(SGlineIcons.More, "课程操作") }
+            IconButton(onClick = { menu = true }) { Icon(SGlineIcons.More, ui.courseMenu) }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem(text = { Text("新建课程") }, onClick = { menu = false; show(Form.Create) })
-                DropdownMenuItem(text = { Text("编辑课程") }, onClick = { menu = false; show(Form.Edit) })
-                if (organizePage != null) DropdownMenuItem(text = { Text("整理一页") },
+                DropdownMenuItem(text = { Text(ui.createCourse) }, onClick = { menu = false; show(Form.Create) })
+                DropdownMenuItem(text = { Text(ui.editCourse) }, onClick = { menu = false; show(Form.Edit) })
+                if (organizePage != null) DropdownMenuItem(text = { Text(ui.organizePage) },
                     onClick = { menu = false; organizePage() })
-                DropdownMenuItem(text = { Text("历史快照") }, onClick = { menu = false; show(Form.History) })
-                DropdownMenuItem(text = { Text("关联笔记本") }, onClick = { menu = false; show(Form.Books) })
-                DropdownMenuItem(text = { Text("整理设置") }, onClick = { menu = false; settings() })
+                DropdownMenuItem(text = { Text(ui.history) }, onClick = { menu = false; show(Form.History) })
+                DropdownMenuItem(text = { Text(ui.linkBooks) }, onClick = { menu = false; show(Form.Books) })
+                DropdownMenuItem(text = { Text(ui.reviewSettings) }, onClick = { menu = false; settings() })
                 if (course.id != Course.INBOX_ID) DropdownMenuItem(text = {
-                    Text("删除课程", color = MaterialTheme.colorScheme.error)
+                    Text(ui.deleteCourse, color = MaterialTheme.colorScheme.error)
                 }, onClick = { menu = false; show(Form.Delete) })
             }
         }
