@@ -7,6 +7,7 @@ import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import org.json.JSONException
+import sgline.app.i18n.UiLanguage
 import sgline.app.library.Library
 import sgline.scene.Page
 
@@ -31,7 +32,8 @@ internal object DesktopSync {
         library: Library,
         bookId: String,
         previews: PreviewFactory,
-    ): SyncResult = attempt(context, baseUrl, code, library, bookId, previews)
+        ui: UiLanguage = UiLanguage.Chinese,
+    ): SyncResult = attempt(context, baseUrl, code, library, bookId, previews, ui)
 
     @Synchronized
     private fun attempt(
@@ -41,6 +43,7 @@ internal object DesktopSync {
         library: Library,
         bookId: String?,
         previews: PreviewFactory?,
+        ui: UiLanguage = UiLanguage.Chinese,
     ): SyncResult {
         var continuation = ""
         val error = try {
@@ -65,7 +68,7 @@ internal object DesktopSync {
                 val staging = Files.createTempDirectory(context.cacheDir.toPath(), "sgline-sync-").toFile()
                 try {
                     val render = requireNotNull(previews)(staging)
-                    val archive = stageArchive(library.directory(book.id), staging, render)
+                    val archive = stageArchive(library.directory(book.id), staging, render, ui)
                     peer.sync(book, archive) { continuation = it }
                 } finally {
                     staging.deleteRecursively()

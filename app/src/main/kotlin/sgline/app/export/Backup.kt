@@ -11,16 +11,17 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
+import sgline.app.i18n.UiLanguage
 
 object Backup {
     /** Blocking I/O. The selected tree must allow creating, renaming and deleting files. */
     @Synchronized
-    fun sync(context: Context, tree: Uri, note: File) {
+    fun sync(context: Context, tree: Uri, note: File, ui: UiLanguage = UiLanguage.Chinese) {
         val root = DocumentFile.fromTreeUri(context, tree) ?: throw IOException("Invalid backup directory")
         if (!root.isDirectory || !root.canWrite()) throw IOException("Backup directory is not writable")
         val staging = Files.createTempDirectory(context.cacheDir.toPath(), "sgline-backup-").toFile()
         try {
-            val public = stagePublicNote(note, staging)
+            val public = stagePublicNote(note, staging, ui)
             val destination = SafFolder(context.contentResolver, root.uri).directory(public.id)
             val assets = destination.directory("assets")
             val pages = destination.directory("pages")

@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import org.json.JSONException
 import org.json.JSONObject
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Edit
 import sgline.scene.Item
 import sgline.scene.Obj
@@ -23,7 +24,7 @@ internal data class PublicNote(
 private val noteId = Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 private const val PAGE_BATCH_BYTES = 8L * 1024 * 1024
 
-internal fun stagePublicNote(note: File, staging: File): PublicNote {
+internal fun stagePublicNote(note: File, staging: File, ui: UiLanguage = UiLanguage.Chinese): PublicNote {
     val id = note.name
     require(noteId.matches(id)) { "Invalid backup note id" }
     val source = directory(note)
@@ -83,7 +84,7 @@ internal fun stagePublicNote(note: File, staging: File): PublicNote {
     val metadata = File(staging, "note.json").apply {
         writeText(JSONObject().put("v", 1).put("id", id).put("title", title).put("pages", pageCount).toString())
     }
-    val markdown = File(staging, "note.md").apply { writeText(numberedNoteMarkdown(pages, title)) }
+    val markdown = File(staging, "note.md").apply { writeText(numberedNoteMarkdown(pages, title, ui)) }
     // Document allocates its next id above the restored counter.
     val numbers = File(staging, "numbers").apply { writeText(highestNumber.toString()) }
     return PublicNote(id, logs, assets, listOf(numbers, markdown, metadata))

@@ -1,5 +1,6 @@
 package sgline.app.custom
 
+import sgline.app.i18n.UiLanguage
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -21,7 +22,7 @@ internal fun formulaScale(f: Formula, box: Box): Float = minOf(
     1f, box.width / f.width.coerceAtLeast(1f), box.height / f.height.coerceAtLeast(1f),
 )
 
-internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>?, art: ComponentArt) {
+internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>?, art: ComponentArt, ui: UiLanguage) {
     val colors = sgline.app.design.PaperColors.forMode(dark)
     val foreground = colors.foreground
     val surface = colors.surface
@@ -34,7 +35,7 @@ internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>
     }
     if (blocks == null) {
         paint.color = foreground
-        drawLabel(c, paint, "元件無法顯示", 12f, 6f, 14f)
+        drawLabel(c, paint, ui.componentError, 12f, 6f, 14f)
         return
     }
     for (block in blocks) {
@@ -65,7 +66,7 @@ internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>
                 is Block.Image -> {
                     val image = art.images[block.id]
                     if (image == null || image.isRecycled) {
-                        drawLabel(c, paint, block.label.ifEmpty { "圖片不可用" }, box.left, box.top, 14f)
+                        drawLabel(c, paint, block.label.ifEmpty { ui.imageError }, box.left, box.top, 14f)
                     } else {
                         val scale = minOf(box.width / image.width, box.height / image.height)
                         val width = image.width * scale
@@ -74,7 +75,7 @@ internal fun drawComponent(c: Canvas, o: Obj, dark: Boolean, blocks: List<Block>
                             box.cx + width / 2f, box.cy + height / 2f), paint)
                     }
                 }
-                is Block.Control -> drawControl(c, paint, block, foreground, surface, border)
+                is Block.Control -> drawControl(c, paint, block, foreground, surface, border, ui)
             }
         } finally {
             c.restoreToCount(saved)
@@ -128,7 +129,7 @@ private fun drawShape(c: Canvas, paint: Paint, shape: Block.Shape) {
     if (shape.label.isNotEmpty()) drawLabel(c, paint, shape.label, box.left + 5f, box.top + 3f, 13f)
 }
 
-private fun drawControl(c: Canvas, p: Paint, block: Block.Control, foreground: Int, surface: Int, border: Int) {
+private fun drawControl(c: Canvas, p: Paint, block: Block.Control, foreground: Int, surface: Int, border: Int, ui: UiLanguage) {
     val box = block.box
     val slider = block.slider
     if (slider != null) {
@@ -153,7 +154,7 @@ private fun drawControl(c: Canvas, p: Paint, block: Block.Control, foreground: I
     val label = when (block.kind) {
         "choice" -> (if (block.value == true) "● " else "○ ") + block.label
         "fold" -> (if (block.value == true) "− " else "+ ") + block.label
-        "fill" -> (block.value as String).ifEmpty { block.label.ifEmpty { "填空" } }
+        "fill" -> (block.value as String).ifEmpty { block.label.ifEmpty { ui.fillHint } }
         else -> block.label
     }
     val height = minOf(box.height, 24f)

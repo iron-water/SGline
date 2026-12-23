@@ -1,5 +1,6 @@
 package sgline.app.graphs
 
+import sgline.app.i18n.UiLanguage
 import android.graphics.Canvas
 import android.graphics.Paint
 import org.json.JSONArray
@@ -20,10 +21,10 @@ object Graphs {
 
     private data class Key(val kind: String, val body: String, val width: Float, val height: Float)
 
-    fun sample(kind: String): String = when (kind) {
+    fun sample(kind: String, ui: UiLanguage = UiLanguage.Chinese): String = when (kind) {
         "plot" -> """{"expr":"x^n","x":[0,1],"y":[0,1.1],"sliders":[{"id":"n","min":1,"max":30,"step":1,"value":20}]}"""
         "figure" -> """{"points":[{"id":"A","x":0,"y":0,"fixed":true},{"id":"B","x":6,"y":0,"fixed":true},{"id":"C","x":2,"y":3},{"id":"D","x":3,"y":0,"constraint":{"type":"segment","from":"A","to":"B"}}],"edges":[["A","B"],["B","C"],["C","A"],["C","D"]]}"""
-        "mindmap" -> """{"nodes":[{"id":"limit","label":"函數列極限"},{"id":"pointwise","label":"逐點收斂"},{"id":"uniform","label":"一致收斂"},{"id":"sup","label":"上確界判準"},{"id":"integral","label":"逐項積分"}],"edges":[["limit","pointwise"],["limit","uniform"],["uniform","sup"],["uniform","integral"]]}"""
+        "mindmap" -> """{"nodes":[{"id":"limit","label":"${ui.limits}"},{"id":"pointwise","label":"${ui.pointwise}"},{"id":"uniform","label":"${ui.uniform}"},{"id":"sup","label":"${ui.supremum}"},{"id":"integral","label":"${ui.integrate}"}],"edges":[["limit","pointwise"],["limit","uniform"],["uniform","sup"],["uniform","integral"]]}"""
         else -> throw IllegalArgumentException("未知的圖形類型")
     }
 
@@ -46,9 +47,9 @@ object Graphs {
         synchronized(cache) { cache[key] = layout }
     }
 
-    fun draw(c: Canvas, o: Obj, dark: Boolean) {
+    fun draw(c: Canvas, o: Obj, dark: Boolean, ui: UiLanguage = UiLanguage.Chinese) {
         val layout = ready(o) ?: return
-        layout.draw(c, o, dark)
+        layout.draw(c, o, dark, ui)
     }
 
     fun parts(o: Obj): Map<String, Box> {
@@ -137,6 +138,11 @@ internal class GraphLayout {
         drawing += { drawLabel(text, x, y, size, maxWidth, align, tone) }
     }
 
+    fun caption(text: (UiLanguage) -> String, x: Float, y: Float, size: Float, maxWidth: Float,
+                align: Align = Align.LEFT) {
+        if (maxWidth > 0f) drawing += { drawLabel(text(ui), x, y, size, maxWidth, align, Tone.INK) }
+    }
+
     fun control(name: String, hit: Box, drag: (String, Pt, Pt) -> String?) {
         parts[name] = hit
         controls += GraphControl(hit, drag)
@@ -146,8 +152,8 @@ internal class GraphLayout {
         .filter { it.hit.contains(p.x, p.y) }
         .minByOrNull { (it.hit.cx - p.x) * (it.hit.cx - p.x) + (it.hit.cy - p.y) * (it.hit.cy - p.y) }
 
-    fun draw(c: Canvas, o: Obj, dark: Boolean) {
-        val painter = GraphPaint(c, o, dark)
+    fun draw(c: Canvas, o: Obj, dark: Boolean, ui: UiLanguage = UiLanguage.Chinese) {
+        val painter = GraphPaint(c, o, dark, ui)
         drawing.forEach { painter.it() }
     }
 }
@@ -156,7 +162,7 @@ internal data class GraphControl(val hit: Box, val drag: (String, Pt, Pt) -> Str
 internal enum class Tone { INK, MID, GRID }
 internal enum class Align { LEFT, CENTER, RIGHT }
 
-private class GraphPaint(val canvas: Canvas, o: Obj, dark: Boolean) {
+private class GraphPaint(val canvas: Canvas, o: Obj, dark: Boolean, val ui: UiLanguage) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val colors = sgline.app.design.PaperColors.forMode(dark)
     private val ink = colors.ink(o)
@@ -195,7 +201,7 @@ private class GraphPaint(val canvas: Canvas, o: Obj, dark: Boolean) {
 }
 
 internal fun unavailable(width: Float, height: Float) = GraphLayout().apply {
-    label("無法顯示圖形", 12f, 24f, 12f, (width - 24f).coerceAtLeast(0f).takeIf { height >= 24f } ?: 0f)
+    caption(UiLanguage::graphError, 12f, 24f, 12f, (width - 24f).coerceAtLeast(0f).takeIf { height >= 24f } ?: 0f)
 }
 
 internal data class XY(val x: Double, val y: Double)

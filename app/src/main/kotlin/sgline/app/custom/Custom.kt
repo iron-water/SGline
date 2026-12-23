@@ -1,5 +1,6 @@
 package sgline.app.custom
 
+import sgline.app.i18n.UiLanguage
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import java.io.File
@@ -33,7 +34,7 @@ class Custom internal constructor(
     private val frames = LinkedHashMap<Key, Frame?>(16, .75f, true)
     private var cachedImageBytes = 0L
 
-    fun sample(): String = counterDefinition.encode()
+    fun sample(ui: UiLanguage = UiLanguage.Chinese): String = counterDefinition(ui).encode()
 
     /** Expands the tool's {id, state} reference into a body that can open without the library. */
     fun materialize(body: String): String = resolve(body).encode()
@@ -61,10 +62,10 @@ class Custom internal constructor(
         }
     }
 
-    fun draw(c: Canvas, o: Obj, dark: Boolean) {
+    fun draw(c: Canvas, o: Obj, dark: Boolean, ui: UiLanguage = UiLanguage.Chinese) {
         if (o.kind != "component") return
         val frame = cached(o)
-        drawComponent(c, o, dark, frame?.blocks, frame?.art ?: emptyArt)
+        drawComponent(c, o, dark, frame?.blocks, frame?.art ?: emptyArt, ui)
     }
 
     fun parts(o: Obj): Map<String, Box> {
@@ -139,25 +140,25 @@ class Custom internal constructor(
     fun load(name: String): String = library.read(name).encode()
 
     /** Plain Markdown for public exports. It contains the rendered content and current control values. */
-    fun markdown(o: Obj): String {
+    fun markdown(o: Obj, ui: UiLanguage = UiLanguage.Chinese): String {
         if (o.kind != "component" || o.side != Side.FRONT || !o.kept) return ""
         val key = key(o)
         val frame = synchronized(frames) {
-            if (frames.containsKey(key)) frames[key] ?: return "[元件無法顯示]" else null
+            if (frames.containsKey(key)) frames[key] ?: return "[${ui.componentError}]" else null
         }
-        val definition = frame?.definition ?: recover { resolve(o.body) } ?: return "[元件無法顯示]"
-        val blocks = frame?.blocks ?: recover { run(definition, o.box).blocks } ?: return "[元件無法顯示]"
+        val definition = frame?.definition ?: recover { resolve(o.body) } ?: return "[${ui.componentError}]"
+        val blocks = frame?.blocks ?: recover { run(definition, o.box).blocks } ?: return "[${ui.componentError}]"
         return buildString {
             appendLine("**${plain(definition.title)}**")
             for (block in blocks) {
                 if (visible(o, block.box) == null) continue
                 val text = when (block) {
-                    is Block.Ink -> "手寫筆跡"
+                    is Block.Ink -> ui.inkStrokes
                     is Block.Text -> listOfNotNull(block.text.takeIf(String::isNotEmpty), block.latex).joinToString(" ")
-                    is Block.Shape -> block.label.ifEmpty { "圖形" }
-                    is Block.Link -> if (block.arrow) "箭頭" else "連線"
-                    is Block.Image -> block.label.ifEmpty { "圖片" }
-                    is Block.Control -> listOfNotNull(block.label.takeIf(String::isNotEmpty), controlValue(block)).joinToString(" ")
+                    is Block.Shape -> block.label.ifEmpty { ui.shape }
+                    is Block.Link -> if (block.arrow) ui.arrow else ui.connection
+                    is Block.Image -> block.label.ifEmpty { ui.image }
+                    is Block.Control -> listOfNotNull(block.label.takeIf(String::isNotEmpty), controlValue(block, ui)).joinToString(" ")
                 }
                 if (text.isNotBlank()) appendLine("- ${plain(text)}")
             }
@@ -234,9 +235,9 @@ private fun intersection(a: Box, b: Box): Box? {
     return clipped.takeIf { it.width > 0f && it.height > 0f }
 }
 
-private fun controlValue(block: Block.Control): String? = when (block.kind) {
-    "choice" -> if (block.value == true) "已選" else "未選"
-    "fold" -> if (block.value == true) "已展開" else "已收合"
+private fun controlValue(block: Block.Control, ui: UiLanguage): String? = when (block.kind) {
+    "choice" -> if (block.value == true) ui.checked else ui.unchecked
+    "fold" -> if (block.value == true) ui.expanded else ui.collapsed
     "slider" -> block.value.toString().removeSuffix(".0")
     "fill" -> (block.value as String).ifEmpty { "＿＿" }
     else -> null

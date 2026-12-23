@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import sgline.app.custom.Custom
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Obj
 import sgline.scene.Page
 import sgline.scene.Stroke
@@ -12,30 +13,32 @@ import sgline.scene.Stroke
 internal fun noteMarkdown(
     pages: List<Page>,
     title: String,
-    component: (Obj) -> String? = ::renderComponentMarkdown,
-): String = numberedNoteMarkdown(pages.mapIndexed { index, page -> (index + 1) to page }, title, component)
+    ui: UiLanguage = UiLanguage.Chinese,
+    component: (Obj) -> String? = { renderComponentMarkdown(it, ui) },
+): String = numberedNoteMarkdown(pages.mapIndexed { index, page -> (index + 1) to page }, title, ui, component)
 
 internal fun numberedNoteMarkdown(
     pages: List<Pair<Int, Page>>,
     title: String,
-    component: (Obj) -> String? = ::renderComponentMarkdown,
+    ui: UiLanguage = UiLanguage.Chinese,
+    component: (Obj) -> String? = { renderComponentMarkdown(it, ui) },
 ): String = buildString {
-    val heading = title.lineSequence().joinToString(" ").trim().ifBlank { "笔记" }
+    val heading = title.lineSequence().joinToString(" ").trim().ifBlank { ui.note }
     appendLine("# ${escapeInline(heading)}")
     for ((number, page) in pages) {
         appendLine()
-        appendLine("## 第 $number 页")
+        appendLine("## ${ui.page(number)}")
         val items = page.exportable()
         if (items.any { it is Stroke }) {
             appendLine()
-            appendLine("> 手写笔迹见本页原稿。")
+            appendLine("> ${ui.inkOnOriginal}")
         }
         val (onPage, onSeam) = items.filterIsInstance<Obj>().partition { it.seam == null }
-        for (obj in onPage.sortedWith(readingOrder)) appendObject(obj, component)
+        for (obj in onPage.sortedWith(readingOrder)) appendObject(obj, ui, component)
         if (onSeam.isNotEmpty()) {
             appendLine()
-            appendLine("### 纸缝附页")
-            for (obj in onSeam.sortedWith(compareBy<Obj> { it.seam }.then(readingOrder))) appendObject(obj, component)
+            appendLine("### ${ui.seamAppendix}")
+            for (obj in onSeam.sortedWith(compareBy<Obj> { it.seam }.then(readingOrder))) appendObject(obj, ui, component)
         }
     }
 }
@@ -48,13 +51,13 @@ internal fun numberedNoteMarkdown(
 private val exportComponents: Custom by lazy { Custom(File(".sgline-export-no-library")) }
 private val exportComponentsLock = Any()
 
-internal fun renderComponentMarkdown(obj: Obj): String? = synchronized(exportComponentsLock) {
-    runCatching { exportComponents.markdown(obj) }.getOrNull()?.takeIf { it.isNotBlank() }
+private fun renderComponentMarkdown(obj: Obj, ui: UiLanguage): String? = synchronized(exportComponentsLock) {
+    runCatching { exportComponents.markdown(obj, ui) }.getOrNull()?.takeIf { it.isNotBlank() }
 }
 
 private val readingOrder = compareBy<Obj>({ it.box.top }, { it.box.left })
 
-private fun StringBuilder.appendObject(obj: Obj, component: (Obj) -> String?) {
+private fun StringBuilder.appendObject(obj: Obj, ui: UiLanguage, component: (Obj) -> String?) {
     val body = obj.body.trim()
     if (body.isEmpty() && obj.kind != "image") return
     appendLine()
@@ -65,26 +68,20 @@ private fun StringBuilder.appendObject(obj: Obj, component: (Obj) -> String?) {
             appendLine(body)
             appendLine("\$\$")
         }
-        "image" -> appendLine(if (isPngAssetName(obj.body)) "![图片](assets/${obj.body})" else "[图片不可用]")
-        "component" -> appendCustom(obj, body, component)
-        else -> appendComponent(obj.kind, body)
+        "image" -> appendLine(if (isPngAssetName(obj.body)) "![${ui.image}](assets/${obj.body})" else "[${ui.imageError}]")
+        "component" -> appendCustom(obj, body, ui, component)
+        else -> appendComponent(obj.kind, body, ui)
     }
 }
 
-private const val UNAVAILABLE_COMPONENT = "[元件無法顯示]"
-
-private val componentLabels = mapOf(
-    "choice" to "选择题", "fill" to "填空题", "steps" to "分步提示", "plot" to "函数图",
-    "figure" to "图形", "mindmap" to "思维导图", "component" to "元件",
-)
-
-private fun StringBuilder.appendCustom(obj: Obj, body: String, component: (Obj) -> String?) {
+private fun StringBuilder.appendCustom(obj: Obj, body: String, ui: UiLanguage, component: (Obj) -> String?) {
+    val unavailable = "[${ui.componentError}]"
     val rendered = component(obj)?.trim().orEmpty()
-    if (rendered.isNotEmpty() && rendered != UNAVAILABLE_COMPONENT) {
+    if (rendered.isNotEmpty() && rendered != unavailable) {
         appendLine(rendered)
         return
     }
-    appendLine("**${componentLabels.getValue("component")}**")
+    appendLine("**${ui.component}**")
     val data = parseObject(body)
     if (data != null) {
         data.firstText("title", "label", "name", "id")?.let {
@@ -96,11 +93,20 @@ private fun StringBuilder.appendCustom(obj: Obj, body: String, component: (Obj) 
         appendLine(body)
     }
     appendLine()
-    appendLine(UNAVAILABLE_COMPONENT)
+    appendLine(unavailable)
 }
 
-private fun StringBuilder.appendComponent(kind: String, body: String) {
-    appendLine("**${componentLabels[kind] ?: "元件"}**")
+private fun StringBuilder.appendComponent(kind: String, body: String, ui: UiLanguage) {
+    val label = when (kind) {
+        "choice" -> ui.choice
+        "fill" -> ui.fill
+        "steps" -> ui.steps
+        "plot" -> ui.plot
+        "figure" -> ui.shape
+        "mindmap" -> ui.mindMap
+        else -> ui.component
+    }
+    appendLine("**$label**")
     val data = if (body.startsWith('{')) parseObject(body) else null
     if (data == null) {
         if (body.isNotEmpty()) {
@@ -111,9 +117,9 @@ private fun StringBuilder.appendComponent(kind: String, body: String) {
     }
     when (kind) {
         "choice" -> appendChoice(data)
-        "fill" -> appendFill(data)
+        "fill" -> appendFill(data, ui)
         "steps" -> appendSteps(data)
-        "plot" -> appendPlot(data)
+        "plot" -> appendPlot(data, ui)
         "figure" -> appendFigure(data)
         "mindmap" -> appendMindmap(data)
         else -> appendGeneric(data, body)
@@ -162,7 +168,7 @@ private fun StringBuilder.appendChoice(data: JSONObject) {
  * answers (`answers`; `value`/`response` are older single-answer fields). Every blank is listed
  * even when it is still empty so the exported Markdown never drops the answer the user wrote.
  */
-private fun StringBuilder.appendFill(data: JSONObject) {
+private fun StringBuilder.appendFill(data: JSONObject, ui: UiLanguage) {
     val question = data.firstText("question", "text", "prompt", "title", "label")
     if (question != null) {
         appendLine()
@@ -183,9 +189,9 @@ private fun StringBuilder.appendFill(data: JSONObject) {
         val answer = answers.getOrElse(index) { "" }.ifBlank { if (index == 0) legacy.orEmpty() else "" }
         val value = when {
             answer.isNotEmpty() && hint.isNotEmpty() && answer != hint ->
-                "${inlineMarkdown(answer)}（提示：${inlineMarkdown(hint)}）"
+                ui.answerWithHint(inlineMarkdown(answer), inlineMarkdown(hint))
             answer.isNotEmpty() -> inlineMarkdown(answer)
-            hint.isNotEmpty() -> "$BLANK（${inlineMarkdown(hint)}）"
+            hint.isNotEmpty() -> ui.blankWithHint(BLANK, inlineMarkdown(hint))
             else -> BLANK
         }
         appendLine("${index + 1}. $value")
@@ -291,13 +297,13 @@ private fun StringBuilder.appendStep(number: Int, label: String, content: String
 
 // ── plot ─────────────────────────────────────────────────────────────────
 
-private fun StringBuilder.appendPlot(data: JSONObject) {
+private fun StringBuilder.appendPlot(data: JSONObject, ui: UiLanguage) {
     val lines = ArrayList<String>()
     data.firstText("expression", "expr", "formula", "function")?.let { lines += it }
     val series = data.optJSONArray("series")
     if (series != null && series.length() > 0) {
         if ((0 until series.length()).any { isPoint(series.opt(it)) }) {
-            lines += "資料系列（${series.length()} 點）"
+            lines += ui.plotPoints(ui.dataSeries, series.length())
         } else {
             for (index in 0 until series.length()) {
                 when (val entry = series.opt(index)) {
@@ -307,23 +313,23 @@ private fun StringBuilder.appendPlot(data: JSONObject) {
                         val label = entry.firstText("label", "name")
                         val points = entry.optJSONArray("points")
                         when {
-                            expr != null && !label.isNullOrEmpty() && label != expr -> lines += "$label：$expr"
+                            expr != null && !label.isNullOrEmpty() && label != expr -> lines += ui.labeledValue(label, expr)
                             expr != null -> lines += expr
-                            points != null -> lines += "${label ?: "資料"}（${points.length()} 點）"
+                            points != null -> lines += ui.plotPoints(label ?: ui.dataSeries, points.length())
                         }
                     }
-                    is JSONArray -> lines += "資料系列（${entry.length()} 點）"
+                    is JSONArray -> lines += ui.plotPoints(ui.dataSeries, entry.length())
                 }
             }
         }
     }
-    lines += plotSliders(data)
+    lines += plotSliders(data, ui)
     if (lines.isEmpty()) return
     appendLine()
     for (line in lines) appendLine(line)
 }
 
-private fun plotSliders(data: JSONObject): List<String> {
+private fun plotSliders(data: JSONObject, ui: UiLanguage): List<String> {
     val values = data.optJSONObject("values")
     val out = ArrayList<String>()
     fun add(item: Any?) {
@@ -332,7 +338,7 @@ private fun plotSliders(data: JSONObject): List<String> {
         val label = slider.firstText("label") ?: name
         val value = numberText(values?.opt(name)) ?: numberText(slider.opt("value"))
             ?: numberText(slider.opt("min")) ?: return
-        out += "$label：$value"
+        out += ui.labeledValue(label, value)
     }
     data.optJSONArray("sliders")?.let { array -> for (index in 0 until array.length()) add(array.opt(index)) }
     data.optJSONArray("series")?.let { array ->

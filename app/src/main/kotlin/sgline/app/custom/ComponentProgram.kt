@@ -1,5 +1,6 @@
 package sgline.app.custom
 
+import sgline.app.i18n.UiLanguage
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -25,7 +26,7 @@ internal data class ComponentDefinition(val title: String, val code: String, val
 
     companion object {
         fun read(data: JSONObject, inherited: ComponentDefinition? = null): ComponentDefinition {
-            val title = data.field<String>("title") ?: inherited?.title ?: "自製元件"
+            val title = data.field<String>("title") ?: inherited?.title ?: "自定义组件"
             val code = data.field<String>("code") ?: requireNotNull(inherited).code
             require(title.isNotBlank() && title.length <= 96 && code.isNotBlank() && code.length <= MAX_CODE_CHARS)
             val state = data.field<JSONObject>("state") ?: inherited?.state ?: JSONObject()
@@ -229,8 +230,10 @@ private fun readControl(data: JSONObject, id: String, box: Box): Block.Control {
     return Block.Control(id, box, kind, data.label("label"), value, slider)
 }
 
-internal val counterDefinition: ComponentDefinition get() = ComponentDefinition(
-    "互動計數",
+internal val counterDefinition: ComponentDefinition get() = counterDefinition(UiLanguage.Chinese)
+
+internal fun counterDefinition(ui: UiLanguage): ComponentDefinition = ComponentDefinition(
+    ui.counter,
     """
         let count = Number.isInteger(state.count) ? state.count : 0;
         let open = state.open === true;
@@ -241,13 +244,13 @@ internal val counterDefinition: ComponentDefinition get() = ComponentDefinition(
         count = Math.max(0, Math.min(12, count));
         if (event) Object.assign(state, { count, open });
         const blocks = [
-            { id:'count', type:'text', box:[12,8,300,30], text:'目前計數 ' + count },
+            { id:'count', type:'text', box:[12,8,300,30], text:'${ui.currentCount} ' + count },
             { id:'minus', type:'control', kind:'button', box:[12,43,70,30], label:'− 1' },
             { id:'plus', type:'control', kind:'button', box:[92,43,70,30], label:'＋ 1' },
-            { id:'amount', type:'control', kind:'slider', box:[12,77,254,40], label:'調整計數', min:0, max:12, step:1, value:count },
-            { id:'details', type:'control', kind:'fold', box:[12,122,138,30], label:'操作說明', value:open },
+            { id:'amount', type:'control', kind:'slider', box:[12,77,254,40], label:'${ui.adjustCount}', min:0, max:12, step:1, value:count },
+            { id:'details', type:'control', kind:'fold', box:[12,122,138,30], label:'${ui.instructions}', value:open },
         ];
-        if (open) blocks.push({ id:'hint', type:'text', box:[12,154,360,24], text:'可以點按按鈕或滑桿。' });
+        if (open) blocks.push({ id:'hint', type:'text', box:[12,154,360,24], text:'${ui.counterHelp}' });
         return blocks;
     """.trimIndent(),
     JSONObject().put("count", 0).put("open", false),

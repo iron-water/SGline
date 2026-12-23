@@ -1,5 +1,6 @@
 package sgline.app.quiz
 
+import sgline.app.i18n.UiLanguage
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -268,28 +269,28 @@ object Quiz {
     // ── 示例 ────────────────────────────────────────────────────────────────
 
     /** 插入選單用的示例 body JSON，欄位與 D-ops 落紙的 arguments 一致。 */
-    fun sample(kind: String): String = when (kind) {
+    fun sample(kind: String, ui: UiLanguage = UiLanguage.Chinese): String = when (kind) {
         "choice" -> JSONObject()
             .put("near", "L1")
-            .put("question", "設 \$f_n(x)=x^n\$，\$x\\in[0,1]\$。下列哪一項是 \$\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,dx\$？")
+            .put("question", ui.sampleChoice)
             .put(
                 "options",
-                JSONArray().put("\$0\$").put("\$\\dfrac{1}{n}\$").put("\$1\$").put("極限不存在"),
+                JSONArray().put("\$0\$").put("\$\\dfrac{1}{n}\$").put("\$1\$").put(ui.noLimit),
             )
             .toString()
         "fill" -> JSONObject()
             .put("near", "L1")
-            .put("question", "若 \$\\sin x=\\frac{1}{2}\$ 且 \$0<x<\\frac{\\pi}{2}\$，則 \$x=\$ ___。")
-            .put("blanks", JSONArray().put("弧度"))
+            .put("question", ui.sampleFill)
+            .put("blanks", JSONArray().put(ui.radians))
             .toString()
         "steps" -> JSONObject()
             .put("near", "L1")
             .put(
                 "steps",
                 JSONArray()
-                    .put(JSONObject().put("label", "提示 1").put("body", "把 \$x^n\$ 看成指數函數。"))
-                    .put(JSONObject().put("label", "提示 2").put("body", "對 \$x\$ 積分得 \$\\frac{1}{n+1}\$。"))
-                    .put(JSONObject().put("label", "解答").put("body", "因此 \$\\lim_{n\\to\\infty}\\frac{1}{n+1}=0\$。")),
+                    .put(JSONObject().put("label", "${ui.hint} 1").put("body", ui.hintOne))
+                    .put(JSONObject().put("label", "${ui.hint} 2").put("body", ui.hintTwo))
+                    .put(JSONObject().put("label", ui.solution).put("body", ui.conclusion)),
             )
             .toString()
         else -> throw IllegalArgumentException("未知的題目類型：$kind")

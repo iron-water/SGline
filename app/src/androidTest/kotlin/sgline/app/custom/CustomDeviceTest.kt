@@ -41,7 +41,7 @@ class CustomDeviceTest {
         val reopened = Custom(temporary.root)
         val loaded = instance(reopened.load(name))
         reopened.prepare(loaded)
-        assertTrue(reopened.markdown(loaded).contains("目前計數 12"))
+        assertTrue(reopened.markdown(loaded).contains("当前计数 12"))
         assertTrue(reopened.parts(loaded).containsKey("C1.hint"))
     }
 

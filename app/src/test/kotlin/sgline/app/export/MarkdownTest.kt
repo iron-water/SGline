@@ -3,6 +3,7 @@ package sgline.app.export
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Author
 import sgline.scene.Box
 import sgline.scene.Obj
@@ -98,9 +99,9 @@ class MarkdownTest {
         assertFalse(rendered.contains("return [];"))
 
         val unavailable = numberedNoteMarkdown(listOf(1 to page), "Notebook") { null }
-        assertTrue(unavailable.contains("**元件**"))
+        assertTrue(unavailable.contains("**组件**"))
         assertTrue(unavailable.contains("互動計數"))
-        assertTrue(unavailable.contains("[元件無法顯示]"))
+        assertTrue(unavailable.contains("[无法显示组件]"))
 
         val viaExport = Export.markdown(listOf(page), "Notebook")
         assertTrue(viaExport.contains("互動計數"))
@@ -129,8 +130,25 @@ class MarkdownTest {
         assertTrue(markdown.contains("- A → B"))
         assertTrue(markdown.contains("- 函數列極限 → 逐點收斂"))
         assertTrue(markdown.contains("x^2"))
-        assertTrue(markdown.contains("資料（2 點）"))
+        assertTrue(markdown.contains("資料（2 点）"))
         assertTrue(markdown.contains("次方：3"))
+    }
+
+    @Test fun englishExportLocalizesOnlyGeneratedLabels() {
+        val page = Page(listOf(
+            obj("text", "題目原文"), obj("text", "draft").copy(side = Side.BACK),
+            obj("fill", """{"question":"___","blanks":["units"],"answers":["弧度"]}"""),
+            obj("component", """{"title":"範例"}"""),
+            obj("plot", """{"series":[[1,2],[2,3]]}""", seam = 12f),
+        ))
+        val result = numberedNoteMarkdown(listOf(7 to page), "標題", UiLanguage.English) { null }
+        assertTrue(result.startsWith("# 標題\n\n## Page 7"))
+        assertTrue(result.contains("題目原文"))
+        assertTrue(result.contains("弧度 (Hint: units)"))
+        assertTrue(result.contains("範例\n\n[Component unavailable]"))
+        assertTrue(result.contains("### Page inserts"))
+        assertTrue(result.contains("Series (2 points)"))
+        assertFalse(result.contains("draft"))
     }
 
     private fun obj(kind: String, body: String, y: Float = 0f, seam: Float? = null) =

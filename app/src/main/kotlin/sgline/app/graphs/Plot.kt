@@ -83,7 +83,7 @@ internal fun plot(data: JSONObject, width: Float, height: Float): GraphLayout {
                 visibleCurve = true
             }
         }
-        if (!visibleCurve) label("沒有可繪製的曲線", area.cx, area.cy, 12f, area.width - 12f, Align.CENTER)
+        if (!visibleCurve) caption(sgline.app.i18n.UiLanguage::noCurve, area.cx, area.cy, 12f, area.width - 12f, Align.CENTER)
         if (sliders.isNotEmpty()) plotSliders(sliders, area, height)
     }
 }
@@ -93,7 +93,7 @@ private fun readSeries(data: JSONObject, series: JSONArray?): List<Series> = bui
     if (series == null) return@buildList
     val entries = series.entries(MAX_SERIES)
     if (entries.any { it.pair() != null }) {
-        add(Series("資料", null, series.entries(MAX_POINTS).map { it.pair() }))
+        add(Series("#1", null, series.entries(MAX_POINTS).map { it.pair() }))
         return@buildList
     }
     for (item in entries) {
@@ -102,13 +102,13 @@ private fun readSeries(data: JSONObject, series: JSONArray?): List<Series> = bui
             is String -> if (item.isNotBlank()) add(Series(item, item))
             is JSONArray -> {
                 val points = item.entries(MAX_POINTS).map { it.pair() }
-                if (points.any { it != null }) add(Series("資料 ${size + 1}", null, points))
+                if (points.any { it != null }) add(Series("#${size + 1}", null, points))
             }
             is JSONObject -> {
                 val expr = item.word("expr", "expression")
                 val points = item.optJSONArray("points")?.entries(MAX_POINTS)?.map { it.pair() }.orEmpty()
                 if (expr != null || points.any { it != null }) {
-                    add(Series(item.word("label", "name") ?: expr ?: "資料 ${size + 1}", expr, points))
+                    add(Series(item.word("label", "name") ?: expr ?: "#${size + 1}", expr, points))
                 }
             }
         }

@@ -603,7 +603,7 @@ private fun steps(json: JSONObject, width: Float, m: TextMetrics, math: (String)
         val header = Box(QUIZ_PAD_X, y, width - QUIZ_PAD_X, y + STEP_H)
         val expanded = i in open
         b.shapes += Shape.Rect(header, 6f, if (expanded) Tone.SURFACE else null, Tone.LINE, 0.8f)
-        val label = fitText(step.label.ifBlank { "步驟 ${i + 1}" }, STEP_LABEL_SIZE, header.width - 40f, m)
+        val label = fitText(step.label.ifBlank { "${i + 1}." }, STEP_LABEL_SIZE, header.width - 40f, m)
         val baseline = header.cy + (m.ascent(STEP_LABEL_SIZE) - m.descent(STEP_LABEL_SIZE)) / 2f
         b.shapes += Shape.Text(label, QUIZ_PAD_X + 10f, baseline, STEP_LABEL_SIZE, Tone.INK)
         b.shapes += Shape.Chevron(header.right - 16f, header.cy, 4.5f, expanded, Tone.MUTED)

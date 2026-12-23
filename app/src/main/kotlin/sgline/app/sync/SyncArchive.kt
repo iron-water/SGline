@@ -6,6 +6,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.MessageDigest
 import sgline.app.export.pageNumber
 import sgline.app.export.stagePublicNote
+import sgline.app.i18n.UiLanguage
 import sgline.scene.Page
 import sgline.scene.Stroke
 import sgline.store.PageLog
@@ -23,8 +24,9 @@ internal fun stageArchive(
     note: File,
     staging: File,
     renderPreview: (Page, File) -> Unit,
+    ui: UiLanguage = UiLanguage.Chinese,
 ): SyncArchive {
-    val public = stagePublicNote(note, staging)
+    val public = stagePublicNote(note, staging, ui)
     if (public.assets.isNotEmpty()) Files.createDirectory(File(staging, "assets").toPath())
     for (source in public.assets) {
         val copy = File(staging, "assets/${source.name}")
@@ -50,10 +52,10 @@ internal fun stageArchive(
         append(markdown.readText())
         if (pages.isNotEmpty()) {
             appendLine()
-            appendLine("## 原稿預覽")
+            appendLine("## ${ui.sourcePreview}")
             for ((number, page) in pages) {
                 appendLine()
-                appendLine("![第 $number 頁](pages/${page.png.file.name})")
+                appendLine("![${ui.page(number)}](pages/${page.png.file.name})")
             }
         }
     }

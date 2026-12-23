@@ -11,12 +11,14 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import sgline.app.i18n.UiLanguage
 import sgline.scene.PAGE_H
 import sgline.scene.PAGE_W
 import sgline.scene.Page
 
 object Export {
-    fun markdown(pages: List<Page>, title: String): String = noteMarkdown(pages, title)
+    fun markdown(pages: List<Page>, title: String, ui: UiLanguage = UiLanguage.Chinese): String =
+        noteMarkdown(pages, title, ui)
 
     /** [images] are rendered from the public page items, with seam sheets in export order. */
     fun pdf(images: List<Bitmap>, output: OutputStream) {

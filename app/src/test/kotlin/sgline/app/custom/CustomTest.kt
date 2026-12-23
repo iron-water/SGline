@@ -56,7 +56,8 @@ class CustomTest {
         custom.prepare(moved)
         assertEquals(Box(117f, 193f, 131f, 203f), custom.parts(moved)["C8.ink"])
         assertEquals(1, evaluations)
-        assertTrue(custom.markdown(instance).contains("選項 已選"))
+        assertTrue(custom.markdown(instance).contains("選項 已选"))
+        assertTrue(custom.markdown(instance, sgline.app.i18n.UiLanguage.English).contains("選項 Selected"))
         assertTrue(custom.markdown(instance).contains("插圖"))
         assertFalse(custom.markdown(instance).contains("prepared.png"))
         assertEquals(1, evaluations)
@@ -144,13 +145,13 @@ class CustomTest {
             custom.prepare(obj())
             assertTrue(custom.parts(obj()).isEmpty())
             assertNull(custom.tap(obj(), Pt(110f, 210f)))
-            assertEquals("[元件無法顯示]", custom.markdown(obj()))
+            assertEquals("[无法显示组件]", custom.markdown(obj()))
         }
         val custom = custom { throw IllegalArgumentException("timed out") }
         custom.prepare(obj())
         assertTrue(custom.parts(obj()).isEmpty())
         assertNull(custom.tap(obj(), Pt(110f, 210f)))
-        assertEquals("[元件無法顯示]", custom.markdown(obj("{")))
+        assertEquals("[无法显示组件]", custom.markdown(obj("{")))
     }
 
     @Test
