@@ -121,5 +121,5 @@ if ($findings.Count -gt 0) {
     exit 1
 }
 
-$commitCount = if ($hasHead) { (Invoke-GitLines @('rev-list', '--count', 'HEAD'))[0] } else { '0' }
+$commitCount = if ($hasHead) { @(Invoke-GitLines @('rev-list', '--count', 'HEAD'))[0] } else { '0' }
 Write-Host "PRIVACY GUARD OK: $($trackedFiles.Count) tracked files and $commitCount HEAD commit(s) clean." -ForegroundColor Green
