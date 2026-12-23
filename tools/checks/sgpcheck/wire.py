@@ -63,6 +63,8 @@ class Stroke:
     width: float
     line: str
     points: Tuple[Point, ...]
+    seam: Optional[float] = None
+    folded: bool = False
 
     @property
     def tag(self) -> str:
@@ -263,21 +265,25 @@ def _decode_points(c: _Cursor) -> Tuple[Point, ...]:
 def _decode_item(c: _Cursor) -> Item:
     at = c.pos
     tag = c.u8()
-    if tag not in (1, 2):
+    if tag not in (1, 2, 3):
         raise FormatError(f"unknown item tag {tag} at byte {at}")
     item_id = c.string()
     author = _enum(c.u8(), AUTHOR_NAMES, "author", c.pos - 1)
     side = _enum(c.u8(), SIDE_NAMES, "side", c.pos - 1)
     qa = c.string()
     kept = c.flag()
-    if tag == 1:
+    if tag in (1, 3):
         started = c.i64()
         tool = _enum(c.u8(), TOOL_NAMES, "tool", c.pos - 1)
         color = c.i32()
         width = c.f32()
         line = c.string()
+        seam = c.f32() if tag == 3 else None
+        if seam is not None and not 0 < seam < 842:
+            raise FormatError(f"invalid strip anchor at byte {c.pos - 4}")
+        folded = c.flag() if tag == 3 else False
         points = _decode_points(c)
-        return Stroke(item_id, author, side, qa, kept, started, tool, color, width, line, points)
+        return Stroke(item_id, author, side, qa, kept, started, tool, color, width, line, points, seam, folded)
     kind = c.string()
     left = c.f32()
     top = c.f32()
@@ -442,7 +448,9 @@ def _encode_points(w: _Writer, points: Sequence[Point]) -> None:
 
 def _encode_item(w: _Writer, item: Item) -> None:
     if isinstance(item, Stroke):
-        w.u8(1)
+        if item.seam is None and item.folded:
+            raise FormatError("base stroke cannot be folded")
+        w.u8(1 if item.seam is None else 3)
         w.string(item.id)
         w.u8(item.author)
         w.u8(item.side)
@@ -453,6 +461,12 @@ def _encode_item(w: _Writer, item: Item) -> None:
         w.i32(item.color)
         w.f32(item.width)
         w.string(item.line)
+        if item.seam is not None:
+            anchor = struct.unpack("<f", struct.pack("<f", item.seam))[0]
+            if not 0 < anchor < 842:
+                raise FormatError("invalid strip anchor")
+            w.f32(anchor)
+            w.flag(item.folded)
         _encode_points(w, item.points)
     elif isinstance(item, Obj):
         w.u8(2)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 import struct
 import unittest
@@ -59,6 +60,31 @@ KOTLIN_GOLDEN_HEX = (
 
 
 class HandVectorTests(unittest.TestCase):
+    def strip_payload(self, anchor, folded):
+        return (ACTION + TIME + PUT_COUNT + b"\x03" + ITEM_ID + ENUMS + QA_FIELD + KEPT + STARTED
+                + TOOL + COLOR + WIDTH + LINE + struct.pack("<fB", anchor, folded)
+                + POINTS + REMOVE_COUNT + ANSWER_FLAG)
+
+    def test_strip_stroke_round_trip_preserves_fold_state_and_tag(self):
+        for folded in (False, True):
+            raw = self.strip_payload(241.5, folded)
+            stroke = replace(HAND_EDIT.put[0], seam=241.5, folded=folded)
+            expected = replace(HAND_EDIT, put=(stroke,))
+            self.assertEqual(wire.decode_edit(raw), expected)
+            self.assertEqual(wire.encode_edit(expected), raw)
+        self.assertEqual(wire.encode_edit(HAND_EDIT), HAND_PAYLOAD)
+
+    def test_invalid_strip_position_and_fold_are_rejected(self):
+        for invalid in (0, 842, -1, float("nan"), float("inf")):
+            with self.assertRaises(FormatError):
+                wire.decode_edit(self.strip_payload(invalid, 1))
+            with self.assertRaises(FormatError):
+                wire.encode_edit(replace(HAND_EDIT, put=(replace(HAND_EDIT.put[0], seam=invalid),)))
+        with self.assertRaises(FormatError):
+            wire.decode_edit(self.strip_payload(240, 2))
+        with self.assertRaises(FormatError):
+            wire.encode_edit(replace(HAND_EDIT, put=(replace(HAND_EDIT.put[0], folded=True),)))
+
     def test_hand_payload_length_and_decode(self):
         self.assertEqual(len(HAND_PAYLOAD), 52)
         self.assertEqual(wire.decode_edit(HAND_PAYLOAD), HAND_EDIT)
@@ -280,7 +306,7 @@ class PayloadNegativeTests(unittest.TestCase):
     def test_unknown_item_tag_is_rejected(self):
         tag_offset = len(ACTION + TIME + PUT_COUNT)
         with self.assertRaises(FormatError):
-            wire.decode_edit(self._patched(tag_offset, 3))
+            wire.decode_edit(self._patched(tag_offset, 4))
 
     def test_unknown_author_is_rejected(self):
         author_offset = len(ACTION + TIME + PUT_COUNT + TAG + ITEM_ID)

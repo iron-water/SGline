@@ -68,6 +68,8 @@ def _item_projection(item: Any) -> Dict[str, Any]:
             "brush": {"tool": TOOL_NAMES[item.tool], "color": argb_hex(item.color), "width": _f32(item.width)},
             "started": item.started,
             "line": item.line,
+            "seam": None if item.seam is None else _f32(item.seam),
+            "folded": item.folded,
         }
     obj: Obj = item
     return {
@@ -107,6 +109,8 @@ def _json_item_projection(doc: Dict[str, Any]) -> Dict[str, Any]:
             },
             "started": doc["started"],
             "line": doc["line"],
+            "seam": None if doc.get("seam") is None else _f32(doc["seam"]),
+            "folded": doc.get("folded", False),
         }
     return {
         "type": "obj",
