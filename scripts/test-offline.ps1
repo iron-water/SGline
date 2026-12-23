@@ -11,6 +11,7 @@ function Invoke-VerifiedCommand {
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     & "$PSScriptRoot/check-architecture.ps1"
+    Invoke-VerifiedCommand python @('scripts/check-ui-font.py')
     Invoke-VerifiedCommand python @('-m','unittest','discover','-s','tools/sgp/tests')
     Invoke-VerifiedCommand python @('tools/checks/run.py','selftest')
     foreach ($test in @('ai/src/test/js/harness.test.cjs','tools/starry/test.js','tools/mcp/test/run.js','tools/obsidian/test/run.js','tools/obsidian/scripts/check.mjs','tools/obsidian/scripts/build.mjs','tools/obsidian/scripts/smoke.mjs','tools/obsidian/scripts/simulate-10-pages.mjs')) {

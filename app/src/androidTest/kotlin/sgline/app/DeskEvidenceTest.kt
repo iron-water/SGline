@@ -3,6 +3,7 @@ package sgline.app
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.*
+import sgline.app.i18n.UiLanguage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -138,7 +139,8 @@ class DeskEvidenceTest {
             items = concepts.mapIndexed { i, title -> "i$i" to CourseItem("i$i", title,
                 status = listOf(CourseStatus.DONE, CourseStatus.LEARNING, CourseStatus.TODO)[i],
                 prereqs = if (i == 0) emptyList() else listOf(ItemPrereq("i${i-1}"))) }.toMap()))
-        waitFor("新的一頁")
+        waitFor("新的一页")
+        assertEquals(UiLanguage.Chinese, PreferencesStore(context).value.language)
         shot("01-shelf-light")
         ui.mainClock.autoAdvance = false
         try {
@@ -148,13 +150,31 @@ class DeskEvidenceTest {
             shot("01-tab-motion", false)
         } finally { ui.mainClock.autoAdvance = true }
         waitFor("保存设置"); shot("02-settings-light")
+        val beforeLanguageChange = PreferencesStore(context).value
+        tap("English"); waitFor("Language")
+        assertEquals(beforeLanguageChange.copy(language = UiLanguage.English), PreferencesStore(context).value)
+        ui.activityRule.scenario.recreate()
+        waitFor("Language")
+        ui.onNodeWithText("English").assertIsSelected()
+        ui.onNodeWithText("Save settings").assertExists()
+        ui.onAllNodesWithText("保存设置").assertCountEquals(0)
+        shot("en-settings")
+        tap("Courses"); waitFor("Chapters")
+        ui.onNodeWithText("数学分析").assertIsDisplayed()
+        ui.onNodeWithText("收敛的定义").assertIsDisplayed()
+        shot("en-chapters")
+        tap("Map"); waitFor("Prerequisite → Next"); shot("en-map")
+        tap("Search"); waitFor("Keyboard"); shot("en-search")
+        tap("Shelf"); waitFor("New page"); shot("en-shelf")
+        tap("Settings"); waitFor("Language"); tap("简体中文"); waitFor("语言")
+        assertEquals(beforeLanguageChange, PreferencesStore(context).value)
         toggle("外观与书写"); toggle("深色模式"); toggle("左手书写"); toggle("方格")
         shot("03-appearance-dark")
         with(PreferencesStore(context).value) { assertTrue(dark); assertTrue(left); assertEquals(Paper.GRID, paper) }
         tap("课程"); waitFor("收敛的定义"); shot("04-chapters-dark")
         tap("星图"); waitFor("先修 → 后续"); shot("05-prereqs-dark")
         tap("搜索"); shot("06-search-dark")
-        tap("新的一頁"); ui.waitUntil(15_000) { vm.route == AppRoute.Editor && !vm.busy }
+        tap("新的一页"); ui.waitUntil(15_000) { vm.route == AppRoute.Editor && !vm.busy }
         val doc = checkNotNull(vm.doc)
         val original = Obj("T101", "text", Box(48f, 52f, 536f, 93f), "第一章    极限与连续性")
         val terms = listOf(
@@ -180,7 +200,7 @@ class DeskEvidenceTest {
             assertFalse(vm.shown.any { it.seam == 120f }); assertTrue(vm.shown.any { it.seam == 350f })
             vm.toggleSeam(120f)
         }
-        ui.onNodeWithContentDescription("側欄").performClick(); shot("10-drawer")
+        ui.onNodeWithContentDescription("侧栏").performClick(); shot("10-drawer")
         for (panel in listOf(EditorPanel.Pages, EditorPanel.Outline, EditorPanel.Books, EditorPanel.Find, EditorPanel.Qa, EditorPanel.More)) {
             ui.runOnIdle { vm.panel = panel }; shot("drawer-${panel.name}")
         }
@@ -207,7 +227,20 @@ class DeskEvidenceTest {
         ui.runOnIdle { vm.needsKey = false; vm.shelf() }
         ui.waitUntil(15_000) { vm.route == AppRoute.Shelf && vm.books.any { it.id == doc.book.id && it.preview != null } }
         cover("15-shelf-dark", doc.book.id, dark = true)
-        tap("设置"); toggle("外观与书写"); toggle("深色模式")
+        tap("设置"); waitFor("语言"); tap("English"); waitFor("Language")
+        tap("Shelf"); waitFor("Continue writing"); shot("en-shelf-dark")
+        ui.runOnIdle { vm.open(doc.book.id, doc.number) }
+        ui.waitUntil(12_000) { vm.doc != null && !vm.busy }
+        ui.onNodeWithContentDescription("Ask AI").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Sidebar").performClick()
+        waitFor("Notebooks"); shot("en-drawer")
+        tap("More"); waitFor("Export PDF")
+        ui.runOnIdle { vm.back() }; ui.waitForIdle()
+        ui.runOnIdle { vm.action("disk") }; shot("en-radial")
+        ui.runOnIdle { vm.back(); vm.action("ask") }
+        waitFor("Set up AI in Settings"); shot("en-no-key")
+        tap("Set up AI in Settings"); waitFor("Language")
+        tap("简体中文"); waitFor("语言"); toggle("外观与书写"); toggle("深色模式")
         tap("书架"); cover("16-shelf-light-cover", doc.book.id, dark = false)
         ui.runOnIdle { vm.open(doc.book.id, doc.number) }
         ui.waitUntil(12_000) { vm.doc != null && !vm.busy }
@@ -232,7 +265,7 @@ class DeskEvidenceTest {
             assertEquals(original.id, vm.page.answers.last().target)
             assertTrue(sgline.store.PageLog(vm.library.page(doc.book.id, 1)).readPage().items.contains(landed))
             ui.runOnIdle { vm.resetSelection() }
-            ui.onNodeWithContentDescription("展開題目").assertIsDisplayed()
+            ui.onNodeWithContentDescription("展开题目").assertIsDisplayed()
             shot("17-replay")
         } finally {
             ui.runOnIdle { vm.sample() }
@@ -245,10 +278,15 @@ class DeskEvidenceTest {
         assertTrue(excerpts.all { vm.library.asset(doc.book.id, it.body).length() > 0 })
         assertFalse(vm.page.items.filterIsInstance<Obj>().any { it.body == reply })
         ui.waitUntil(6_000) { vm.message.isEmpty() }
+        ui.onNodeWithContentDescription("展开题目").assertIsDisplayed()
         shot("17-organized")
         instrumentation.uiAutomation.setRotation(android.app.UiAutomation.ROTATION_FREEZE_90)
         try {
-            SystemClock.sleep(1500)
+            waitFor("第 1 页 · 点按书写")
+            val sheet = ui.onNodeWithContentDescription("A4 书写区").fetchSemanticsNode().boundsInRoot
+            val caption = ui.onNodeWithText("第 1 页 · 点按书写").fetchSemanticsNode().boundsInRoot
+            assertTrue("Spread captions must not cover the manuscript", caption.top >= sheet.bottom)
+            ui.onNodeWithContentDescription("展开题目").assertIsDisplayed()
             shot("18-landscape-spread")
         } finally { instrumentation.uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE) }
     }
