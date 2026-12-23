@@ -25,6 +25,7 @@ class SGlineThemeTest {
         for (dark in listOf(false, true)) {
             val colors = SGlineColors(dark)
             assertEquals(colors.paper, colors.scheme.surface)
+            assertTrue(contrast(colors.onCover, colors.cover) >= 4.5f)
             assertEquals(colors.ink, colors.scheme.onSurface)
             assertEquals(colors.bar, colors.scheme.background)
             assertEquals(colors.mute, colors.scheme.onSurfaceVariant)
@@ -44,7 +45,7 @@ class SGlineThemeTest {
     @Test
     fun bundledFaceUsesItsWeightAxisForEveryRole() {
         val fonts = SGlineFontFamily as FontListFontFamily
-        assertEquals(listOf(100, 200, 300, 400, 500, 600, 700, 800, 900), fonts.map { it.weight.weight })
+        assertEquals(listOf(400, 500, 600, 700), fonts.map { it.weight.weight })
         for (font in fonts) {
             val face = font as ResourceFont
             assertEquals(R.font.noto_sans_sc, face.resId)
@@ -64,6 +65,7 @@ class SGlineThemeTest {
         )
         for (style in styles) {
             assertEquals(FontFamily.Serif, style.fontFamily)
+            assertTrue(style.fontWeight?.weight in setOf(400, 500, 600, 700))
             assertTrue(style.lineHeight.value > style.fontSize.value)
         }
     }

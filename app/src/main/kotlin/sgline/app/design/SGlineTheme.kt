@@ -56,8 +56,10 @@ object SGlineInk {
 /** 紙、墨、工具底色與分隔線的唯一來源。彈窗、選單和工具條共用同一組角色。 */
 @Immutable
 internal class SGlineColors(val dark: Boolean) {
-    val bar = if (dark) Color(0xFF202020) else Color(0xFFECECEC)
-    val paper = if (dark) Color(0xFF292929) else Color.White
+    val bar = if (dark) Color(0xFF202020) else Color(0xFFEAEAEA)
+    val paper = if (dark) Color(0xFF292929) else Color(0xFFFAFAFA)
+    val cover = if (dark) Color(0xFF404040) else Color(0xFF303030)
+    val onCover = Color(0xFFFAFAFA)
     val ink = if (dark) Color(0xFFEEEEEE) else Color(0xFF191919)
     val mute = if (dark) Color(0xFFB3B3B3) else Color(0xFF595959)
     val line = if (dark) Color(0xFF484848) else Color(0xFFCDCDCD)
@@ -123,10 +125,10 @@ internal fun sglineTypography(family: FontFamily): Typography {
     )
 }
 
-/** 同一份本機可變字型，將九個標準字重逐一映射到 wght 軸，避免合成粗體。 */
+/** 将界面使用的四个字重映射到本地字体子集的 wght 轴。 */
 @OptIn(ExperimentalTextApi::class)
 internal fun sglineFontFamily(@FontRes font: Int) = FontFamily(
-    (100..900 step 100).map { weight ->
+    (400..700 step 100).map { weight ->
         Font(
             resId = font,
             weight = FontWeight(weight),

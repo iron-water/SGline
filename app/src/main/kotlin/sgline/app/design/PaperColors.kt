@@ -13,12 +13,10 @@ internal class PaperColors private constructor(colors: SGlineColors) {
     val surface = colors.scheme.surfaceContainerLow.toArgb()
     val selection = colors.sel.toArgb()
     private val ai = colors.ai.toArgb()
-    private val suggestion = colors.ai.copy(alpha = .78f).toArgb()
 
     fun ink(item: Obj) = when {
         item.author != Author.AI -> foreground
-        item.kept -> ai
-        else -> suggestion
+        else -> ai
     }
 
     companion object {
