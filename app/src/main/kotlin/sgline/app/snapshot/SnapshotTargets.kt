@@ -19,9 +19,10 @@ internal class SnapshotTargets(items: List<Item>, index: Map<String, Box>) {
     private val front = items.filter { it.side == Side.FRONT }
     private val objectItems = front.filterIsInstance<Obj>().filter { it.box.hasArea() }
     private val objectIds = objectItems.mapTo(hashSetOf(), Obj::id)
-    private val lineIds = front.filterIsInstance<Stroke>()
+    private val lineOwners = front.filterIsInstance<Stroke>()
         .filter { it.author == Author.USER && it.brush.tool == Tool.PEN && it.line.isNotBlank() }
-        .mapTo(hashSetOf(), Stroke::line)
+        .associateBy(Stroke::line)
+    private val lineIds = lineOwners.keys
     // Rebuild with public inputs so a caller's stale index cannot disclose a back-side line.
     private val numbered = Targets.index(front).filterValues(Box::hasArea)
     private val wholeLines = numbered.filterKeys { it in lineIds && it !in objectIds }
@@ -30,7 +31,7 @@ internal class SnapshotTargets(items: List<Item>, index: Map<String, Box>) {
     private val formulaParts = index.entries.filter { '.' in it.key && it.key !in numbered && it.value.hasArea() }
         .groupBy { it.key.substringBefore('.') }
 
-    fun labels(layout: OpenStrips) = wholeLines.map { (id, box) -> SnapshotTarget(id, layout.projectPage(box)) } +
+    fun labels(layout: OpenStrips) = wholeLines.map { (id, box) -> SnapshotTarget(id, layout.projectObject(box, lineOwners.getValue(id))) } +
         objectItems.map { SnapshotTarget(it.id, layout.projectObject(it.box, it)) }
 
     fun metadata(pinned: String, page: Int): JSONObject = JSONObject()
@@ -38,7 +39,9 @@ internal class SnapshotTargets(items: List<Item>, index: Map<String, Box>) {
             for ((id, box) in wholeLines) {
                 val children = JSONArray()
                 for ((group, bounds) in groups[id].orEmpty()) children.put(SnapshotTarget(group, bounds).json())
-                put(SnapshotTarget(id, box).json().put("groups", children))
+                val row = SnapshotTarget(id, box).json().put("groups", children)
+                lineOwners[id]?.seam?.let { row.put("seam", it.toDouble()) }
+                put(row)
             }
         })
         .put("objects", JSONArray().apply {
@@ -58,7 +61,10 @@ internal class SnapshotTargets(items: List<Item>, index: Map<String, Box>) {
         .put("page", page)
 
     /** An indexed object or formula part follows its painting transform in the model image. */
-    fun focus(box: Box, layout: OpenStrips): Box {
+    fun focus(box: Box, layout: OpenStrips, target: String? = null): Box {
+        val root = target?.substringBefore('.')
+        val owner = objectItems.firstOrNull { it.id == root } ?: lineOwners[root]
+        if (owner != null) return layout.projectObject(box, owner)
         val obj = objectItems.firstOrNull { it.box == box || parts(it).any { part -> part.value == box } }
         return if (obj == null) layout.projectPage(box) else layout.projectObject(box, obj)
     }

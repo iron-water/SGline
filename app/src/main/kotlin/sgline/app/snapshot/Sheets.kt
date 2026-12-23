@@ -12,32 +12,34 @@ import sgline.scene.PAGE_W
 import sgline.scene.Page
 import sgline.scene.Paper
 import sgline.scene.Side
+import sgline.scene.Stroke
 
 /** Synchronous offscreen work. Call with prepared objects on a worker and recycle returned bitmaps. */
 object Sheets {
-    /** Static front-page preview, with the first open strip as in the editor. */
+    /** Static front-page preview with every unfolded strip. */
     fun render(items: List<Item>, paper: Paper, draw: (Canvas, Obj) -> Unit): Bitmap {
-        val visible = items.filter { it.side == Side.FRONT && (it !is Obj || !it.folded) }
-        val open = visible.filterIsInstance<Obj>().firstNotNullOfOrNull { it.seam }
-        val strip = paperStrips(visible).firstOrNull { it.seam == open }
-        val body = visible.filter { it !is Obj || it.seam == null || it.seam == strip?.seam }
-        val gaps = strip?.let { mapOf(it.seam to it.height) }.orEmpty()
-        return PaperRaster.render(body, paper, draw, seams = gaps)
+        val visible = items.filter { it.side == Side.FRONT && !it.folded }
+        val gaps = OpenStrips(paperStrips(visible)).gaps
+        return PaperRaster.render(visible.filter { it.seam == null || it.seam in gaps }, paper, draw, seams = gaps)
     }
 
     fun export(page: Page, paper: Paper, draw: (Canvas, Obj) -> Unit): List<Bitmap> {
-        val kept = page.exportable()
-        val body = kept.filter { it !is Obj || it.seam == null }
         val pages = mutableListOf<Bitmap>()
         try {
-            pages.add(PaperRaster.render(body, paper, draw))
-            for (strip in paperStrips(kept)) {
-                for (appendix in strip.appendices()) pages.add(renderAppendix(appendix, paper, draw))
-            }
+            forEachSheet(page, paper, draw) { pages.add(it) }
             return pages
         } catch (error: Throwable) {
             pages.forEach(Bitmap::recycle)
             throw error
+        }
+    }
+
+    /** Ownership of one rendered page at a time passes to the consumer. */
+    fun forEachSheet(page: Page, paper: Paper, draw: (Canvas, Obj) -> Unit, consume: (Bitmap) -> Unit) {
+        val kept = page.exportable()
+        consume(PaperRaster.render(kept.filter { it.seam == null }, paper, draw))
+        for (strip in paperStrips(kept)) {
+            for (appendix in strip.appendices()) consume(renderAppendix(appendix, paper, draw))
         }
     }
 
@@ -50,10 +52,15 @@ object Sheets {
         recent: Box?,
         paper: Paper,
         draw: (Canvas, Obj) -> Unit,
+    ): JSONObject = captureTarget(items, index, pinned, number, recent, null, paper, draw)
+
+    fun captureTarget(
+        items: List<Item>, index: Map<String, Box>, pinned: String, number: Int, recent: Box?,
+        target: String?, paper: Paper, draw: (Canvas, Obj) -> Unit, cropOnly: Boolean = false,
     ): JSONObject {
         val front = items.filter { it.side == Side.FRONT }
         val layout = OpenStrips(paperStrips(front))
-        val drawable = front.filter { it !is Obj || it.seam == null || it.seam in layout.gaps }
+        val drawable = front.filter { it.seam == null || it.seam in layout.gaps }
         val targets = SnapshotTargets(drawable, index)
         val labels = targets.labels(layout)
         val bounds = Box(0f, 0f, PAGE_W, layout.height)
@@ -69,15 +76,28 @@ object Sheets {
             }
         }
 
-        val snapshot = targets.metadata(pinned, number).put("image", image(bounds, 2f))
-        val focus = recent?.let { targets.focus(it, layout) }
+        val snapshot = targets.metadata(pinned, number)
+        if (!cropOnly) snapshot.put("image", image(bounds, 2f))
+        val focus = recent?.let { targets.focus(it, layout, target) }
         val crop = focus?.let { cropArea(it, bounds) }?.let { image(it, 3f) }
         return JSONObject().put("snapshot", snapshot).put("crop", crop ?: JSONObject.NULL)
     }
 
     private fun renderAppendix(placement: List<ObjectPlacement>, paper: Paper, draw: (Canvas, Obj) -> Unit): Bitmap {
         val byId = placement.associateBy { it.source.id }
-        val items = placement.map { it.source.copy(box = it.position, seam = null) }
+        val items = placement.map { placed ->
+            val b = placed.position
+            val scale = placed.scale
+            when (val source = placed.source) {
+                is Obj -> source.copy(box = b, seam = null, folded = false)
+                is Stroke -> source.copy(seam = null, folded = false,
+                    brush = source.brush.copy(width = source.brush.width * scale),
+                    points = source.points.map { point -> point.copy(
+                        x = b.left + (point.x - source.box.left) * scale,
+                        y = b.top + (point.y - source.box.top) * scale,
+                    ) })
+            }
+        }
         return PaperRaster.render(items, paper, { canvas, obj ->
             val original = byId.getValue(obj.id)
             val saved = canvas.save()
@@ -85,7 +105,7 @@ object Sheets {
                 canvas.translate(obj.box.left, obj.box.top)
                 canvas.scale(original.scale, original.scale)
                 canvas.translate(-original.source.box.left, -original.source.box.top)
-                draw(canvas, original.source)
+                draw(canvas, original.source as Obj)
             } finally {
                 canvas.restoreToCount(saved)
             }

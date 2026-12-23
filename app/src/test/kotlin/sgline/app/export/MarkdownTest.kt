@@ -56,6 +56,83 @@ class MarkdownTest {
         assertFalse(markdown.contains("手写笔迹"))
     }
 
+    @Test fun fillExportsEveryBlankHintAndAnswer() {
+        val answered = obj("fill",
+            """{"question":"若 ${'$'}\\sin x=\\frac{1}{2}${'$'} 且 ${'$'}0<x<\\frac{\\pi}{2}${'$'}，則 ${'$'}x=${'$'} ___。","blanks":["弧度"],"answers":["π/6"],"active":0}""",
+            y = 10f)
+        val unanswered = obj("fill", """{"question":"若 ${'$'}x=${'$'} ___。","blanks":["弧度"]}""", y = 20f)
+        val two = obj("fill", """{"question":"先 ___ 再 ___","blanks":["甲","乙"],"answers":["第一",""]}""", y = 30f)
+
+        val markdown = Export.markdown(listOf(Page(listOf(answered, unanswered, two))), "Notebook")
+
+        assertTrue(markdown.contains(
+            """若 ${'$'}\sin x=\frac{1}{2}${'$'} 且 ${'$'}0<x<\frac{\pi}{2}${'$'}，則 ${'$'}x=${'$'} ___。"""
+        ))
+        assertTrue(markdown.contains("1. π/6（提示：弧度）"))
+        assertTrue(markdown.contains("1. \\_\\_\\_\\_（弧度）"))
+        assertTrue(markdown.contains("1. 第一（提示：甲）\n2. \\_\\_\\_\\_（乙）"))
+    }
+
+    @Test fun stepsExportLabelsAndBodiesForObjectAndStringForms() {
+        val body = """{"steps":[
+            {"label":"提示 1","body":"把 ${'$'}x^n${'$'} 看成指數函數。"},
+            {"label":"提示 2"},
+            {"body":"直接算"},
+            "先求極限"
+        ]}"""
+        val markdown = Export.markdown(listOf(Page(listOf(obj("steps", body, y = 10f)))), "Notebook")
+
+        assertTrue(markdown.contains("**分步提示**"))
+        assertTrue(markdown.contains("1. **提示 1**\n   把 \$x^n\$ 看成指數函數。"))
+        assertTrue(markdown.contains("2. **提示 2**"))
+        assertTrue(markdown.contains("3. 直接算"))
+        assertTrue(markdown.contains("4. 先求極限"))
+    }
+
+    @Test fun componentsUseRenderedBlocksAndFallBackWithoutLosingTitle() {
+        val page = Page(listOf(obj("component",
+            """{"title":"互動計數","code":"return [];","state":{"count":7}}""", y = 10f)))
+
+        val rendered = numberedNoteMarkdown(listOf(1 to page), "Notebook") { "**互動計數**\n- 目前計數 7" }
+        assertTrue(rendered.contains("**互動計數**\n- 目前計數 7"))
+        assertFalse(rendered.contains("return [];"))
+
+        val unavailable = numberedNoteMarkdown(listOf(1 to page), "Notebook") { null }
+        assertTrue(unavailable.contains("**元件**"))
+        assertTrue(unavailable.contains("互動計數"))
+        assertTrue(unavailable.contains("[元件無法顯示]"))
+
+        val viaExport = Export.markdown(listOf(page), "Notebook")
+        assertTrue(viaExport.contains("互動計數"))
+        assertFalse(viaExport.contains("return [];"))
+    }
+
+    @Test fun choiceKeepsMathOptionsAndPickedIndex() {
+        val body = """{"question":"哪一項？","options":["${'$'}x^2${'$'}",{"latex":"\\frac{1}{n}"},{"label":"文字選項"}],"picked":1}"""
+        val markdown = Export.markdown(listOf(Page(listOf(obj("choice", body)))), "Notebook")
+
+        assertTrue(markdown.contains("- [ ] \$x^2\$"))
+        assertTrue(markdown.contains("- [x] \$\\frac{1}{n}\$"))
+        assertTrue(markdown.contains("- [ ] 文字選項"))
+    }
+
+    @Test fun diagramsKeepPointsEdgesSeriesAndControlValues() {
+        val page = Page(listOf(
+            obj("figure", """{"points":[{"id":"A","x":0,"y":0},{"id":"B","x":6,"y":0},{"id":"C","x":2,"y":3}],"edges":[["A","B"],["B","C"]]}""", y = 10f),
+            obj("mindmap", """{"nodes":[{"id":"limit","label":"函數列極限"},{"id":"pointwise","label":"逐點收斂"}],"edges":[["limit","pointwise"]]}""", y = 20f),
+            obj("plot", """{"series":["x^2",{"label":"資料","points":[[0,0],[1,1]]}],"sliders":[{"id":"n","label":"次方","min":1,"max":9,"value":3}]}""", y = 30f),
+        ))
+        val markdown = Export.markdown(listOf(page), "Notebook")
+
+        assertTrue(markdown.contains("- A (0, 0)"))
+        assertTrue(markdown.contains("- C (2, 3)"))
+        assertTrue(markdown.contains("- A → B"))
+        assertTrue(markdown.contains("- 函數列極限 → 逐點收斂"))
+        assertTrue(markdown.contains("x^2"))
+        assertTrue(markdown.contains("資料（2 點）"))
+        assertTrue(markdown.contains("次方：3"))
+    }
+
     private fun obj(kind: String, body: String, y: Float = 0f, seam: Float? = null) =
         Obj(kind, kind, Box(5f, y, 35f, y + 16f), body, seam = seam)
 }

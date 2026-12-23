@@ -2,23 +2,23 @@ package sgline.app.snapshot
 
 import sgline.scene.Box
 import sgline.scene.Item
-import sgline.scene.Obj
+import sgline.scene.Stroke
 import sgline.scene.PAGE_H
 import sgline.scene.PAGE_W
 
 private const val STRIP_PAD = 12f
 
-internal class PaperStrip(val seam: Float, val objects: List<Obj>) {
+internal class PaperStrip(val seam: Float, val objects: List<Item>) {
     val height = objects.maxOf { it.box.bottom } - seam + STRIP_PAD
 }
 
-internal fun paperStrips(items: List<Item>): List<PaperStrip> = items.filterIsInstance<Obj>()
-    .filter { obj -> obj.seam?.let { it > 0f && it < PAGE_H && obj.box.top >= it } == true && obj.box.hasArea() }
+internal fun paperStrips(items: List<Item>): List<PaperStrip> = items
+    .filter { obj -> obj.seam?.let { it > 0f && it < PAGE_H && (obj is Stroke || obj.box.top >= it) } == true && obj.box.hasArea() }
     .groupBy { requireNotNull(it.seam) }
     .toSortedMap()
     .map { (seam, objects) -> PaperStrip(seam, objects) }
 
-internal data class ObjectPlacement(val source: Obj, val position: Box, val scale: Float)
+internal data class ObjectPlacement(val source: Item, val position: Box, val scale: Float)
 
 /** Each strip begins on a new A4 sheet. Later sheets in the strip break between objects. */
 internal fun PaperStrip.appendices(): List<List<ObjectPlacement>> = buildList {
@@ -64,7 +64,7 @@ internal class OpenStrips(strips: List<PaperStrip>) {
         return Box(box.left, top, box.right, bottom)
     }
 
-    fun projectObject(box: Box, owner: Obj): Box {
+    fun projectObject(box: Box, owner: Item): Box {
         val offset = if (owner.seam == null) offsetAt(owner.box.top, includeSeam = true)
         else openings.firstOrNull { it.strip.seam == owner.seam }?.offset ?: 0f
         return box.translate(0f, offset)

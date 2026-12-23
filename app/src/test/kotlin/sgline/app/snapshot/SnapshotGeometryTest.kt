@@ -73,6 +73,19 @@ class SnapshotGeometryTest {
         assertEquals(b, appendices[1].single().source)
     }
 
+    @Test fun stripInkKeepsItsLayerAcrossFoldExportAndMagnification() {
+        val first = strip("T1", 100f, 112f, 140f)
+        val ink = Stroke("S1", listOf(Pt(35f, 222f), Pt(50f, 230f)), line = "L2", seam = 200f, folded = true)
+        val items = listOf(first, ink)
+        val strips = paperStrips(items)
+        assertEquals(2, strips.size)
+        assertEquals(ink, strips.last().appendices().single().single().source)
+        val targets = SnapshotTargets(items, Targets.index(items))
+        val index = targets.metadata("", 1)
+        assertEquals(200.0, index.getJSONArray("lines").getJSONObject(0).getDouble("seam"), .01)
+        assertEquals(ink.box.translate(0f, 52f), targets.focus(ink.box, OpenStrips(strips), "L2"))
+    }
+
     @Test fun cropPadsPointAndClipsToPaperEdges() {
         val page = Box(0f, 0f, PAGE_W, PAGE_H)
         assertEquals(Box(0f, PAGE_H - 19f, 19f, PAGE_H), cropArea(Box(1f, PAGE_H - 1f, 1f, PAGE_H - 1f), page))
